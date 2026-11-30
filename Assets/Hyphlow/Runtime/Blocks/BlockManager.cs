@@ -69,12 +69,42 @@ namespace AtMycelia.Hyphlow
 			RefreshLookup();
 		}
 
+		/// <summary>
+		/// Block references are saved as ids, so a Block must keep its id unless that id is
+		/// invalid or another Block has it. That means running this repeatedly changes nothing.
+		/// </summary>
 		private void EnsureValidIdsForAllOurBlocks()
+		{
+			// Entries left over from an earlier pass would make Blocks collide with themselves
+			_lookup ??= new Dictionary<byte, IBlock>();
+			_lookup.Clear();
+
+			// Every Block that can keep its id must claim it before we hand out new ones.
+			// Otherwise, a new id could take one that belongs to a Block later in the list.
+			LetBlocksClaimTheirCurrentIds();
+			GiveNewIdsToBlocksWithoutOne();
+		}
+
+		private void LetBlocksClaimTheirCurrentIds()
+		{
+			for (int i = 0; i < _legacyBlocks.Count; i++)
+			{
+				Block current = _legacyBlocks[i];
+				byte currentId = current.ItemId;
+				if (currentId != Block.InvalidId && !_lookup.ContainsKey(currentId))
+				{
+					_lookup[currentId] = current;
+				}
+			}
+		}
+
+		private void GiveNewIdsToBlocksWithoutOne()
 		{
 			for (int i = 0; i < _legacyBlocks.Count; i++)
 			{
 				Block current = _legacyBlocks[i];
 				EnsureValidIdFor(current);
+				_lookup[current.ItemId] = current;
 			}
 		}
 
@@ -86,10 +116,16 @@ namespace AtMycelia.Hyphlow
 				return;
 			}
 
-			while (block.ItemId == Block.InvalidId || _lookup.ContainsKey(block.ItemId))
+			while (block.ItemId == Block.InvalidId || IsIdTakenByAnotherBlock(block))
 			{
 				block.ItemId = NextValidBlockId();
 			}
+		}
+
+		private bool IsIdTakenByAnotherBlock(IBlock block)
+		{
+			bool isTaken = _lookup.TryGetValue(block.ItemId, out IBlock holder);
+			return isTaken && !ReferenceEquals(holder, block);
 		}
 
 		private void RefreshLookup()

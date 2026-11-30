@@ -21,7 +21,7 @@ namespace AtMycelia.Hyphlow.Legacy
     {
         [Tooltip("Wait for a number of frames after startup before executing the Block. Can help fix startup order issues.")]
         [SerializeField] [FormerlySerializedAs("waitForFrames")]
-        protected int waitForFrames = 1;
+        protected int _waitForFrames = 1;
 
         public virtual void Trigger()
         {
@@ -30,7 +30,7 @@ namespace AtMycelia.Hyphlow.Legacy
 
         protected virtual IEnumerator GameStartCoroutine()
         {
-            int frameCount = waitForFrames;
+            int frameCount = _waitForFrames;
             while (frameCount > 0)
             {
                 yield return new WaitForEndOfFrame();
@@ -43,9 +43,9 @@ namespace AtMycelia.Hyphlow.Legacy
         protected override void OnValidate()
         {
             base.OnValidate();
-            if (waitForFrames <= 0)
+            if (_waitForFrames <= 0)
             {
-                waitForFrames = 1;
+                _waitForFrames = 1;
             }
         }
     }

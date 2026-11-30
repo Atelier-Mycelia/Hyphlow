@@ -164,7 +164,7 @@ MonoBehaviour:
     _itemId: 1
     _owningSource: {fileID: 114094183539183980}
   _suppressBlockAutoSelect: 0
-  waitForFrames: 1
+  _waitForFrames: 1
 --- !u!114 &114220456410977536
 MonoBehaviour:
   m_ObjectHideFlags: 2
