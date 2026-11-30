@@ -26,6 +26,12 @@ namespace AtMycelia.Hyphlow.EditorExt.FcWindow
                 return;
             }
 
+            _panelRoot.pickingMode = PickingMode.Ignore;
+            // ^This is to fix a bug that made it so that the should-be-click-ignoring parts
+            // of this panel captured clicks anyways. Was a bit of a problem when this kept
+            // clicks from properly reaching Blocks, even when it looked like the panel wasn't
+            // expanded enough to be in the way.
+
             BuildManager(_window.Flowchart);
             SetSubs(true);
             _panelRoot.BringToFront();
