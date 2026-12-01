@@ -127,7 +127,7 @@ namespace AtMycelia.Hyphlow.EditorExt
                 RegisterOtherPublicVarsToShowInDropdown();
                 void RegisterOtherPublicVarsToShowInDropdown()
                 {
-                    IReadOnlyList<Flowchart> fcList = FlowchartRegistry.GetFlowcharts();
+                    IReadOnlyList<Flowchart> fcList = FlowchartRegistry.GetFlowchartsReachableFrom(flowchartBelongingToCommand);
 
                     for (int fcListIndex = 0; fcListIndex < fcList.Count; fcListIndex++)
                     {

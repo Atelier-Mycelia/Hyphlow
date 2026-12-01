@@ -391,6 +391,12 @@ namespace AtMycelia.Hyphlow
         private static readonly Dictionary<string, Flowchart> _prefabModeFlowcharts =
             new Dictionary<string, Flowchart>(StringComparer.Ordinal);
 
+        /// <summary>
+        /// Every Flowchart the registry knows of: prefab mode, scene and prefab asset ones
+        /// together. Anything that lets the user pick a Block or variable should use
+        /// <see cref="GetFlowchartsReachableFrom"/> instead, since not all of these can be
+        /// referenced from wherever the user is editing.
+        /// </summary>
         public static IReadOnlyList<Flowchart> GetFlowcharts()
         {
             lock (_syncLock)
@@ -398,6 +404,100 @@ namespace AtMycelia.Hyphlow
                 return _flowchartLookup.Values.ToList();
             }
         }
+
+        /// <summary>
+        /// The Flowcharts that something on the given object may refer to. In prefab mode,
+        /// that's the Flowcharts in the same prefab mode hierarchy. For a prefab asset
+        /// that isn't open in prefab mode, it's the ones in that same asset. Otherwise, it's
+        /// the ones in the loaded scenes. A Flowchart anywhere else (a different prefab
+        /// asset, say) is left out: a reference to it would point at the asset itself instead
+        /// of anything that's live. A null context counts as whatever is being edited in
+        /// prefab mode, or else the scenes.
+        /// </summary>
+        public static IReadOnlyList<Flowchart> GetFlowchartsReachableFrom(UnityObj context)
+        {
+#if UNITY_EDITOR
+            GameObject contextObject = FindGameObjectOf(context);
+            PrefabStage stage = contextObject != null ?
+                PrefabStageUtility.GetPrefabStage(contextObject) :
+                PrefabStageUtility.GetCurrentPrefabStage();
+            if (stage != null)
+            {
+                return FindPrefabModeFlowchartsIn(stage);
+            }
+
+            bool isPrefabAsset = contextObject != null && EditorUtility.IsPersistent(contextObject);
+            if (isPrefabAsset)
+            {
+                return FindAssetFlowchartsInSameAssetAs(contextObject);
+            }
+#endif
+            return GetSceneFlowcharts();
+        }
+
+        private static GameObject FindGameObjectOf(UnityObj context)
+        {
+            if (context is GameObject gameObject && gameObject != null)
+            {
+                return gameObject;
+            }
+
+            if (context is Component component && component != null)
+            {
+                return component.gameObject;
+            }
+
+            return null;
+        }
+
+#if UNITY_EDITOR
+        private static IReadOnlyList<Flowchart> FindPrefabModeFlowchartsIn(PrefabStage stage)
+        {
+            IReadOnlyList<Flowchart> inPrefabMode = GetPrefabModeFlowcharts();
+            var result = new List<Flowchart>(inPrefabMode.Count);
+            for (int i = 0; i < inPrefabMode.Count; i++)
+            {
+                Flowchart flowchart = inPrefabMode[i];
+                if (flowchart == null)
+                {
+                    continue;
+                }
+
+                GameObject flowchartObject = flowchart.gameObject;
+                if (PrefabStageUtility.GetPrefabStage(flowchartObject) == stage)
+                {
+                    result.Add(flowchart);
+                }
+            }
+
+            return result;
+        }
+
+        private static IReadOnlyList<Flowchart> FindAssetFlowchartsInSameAssetAs(GameObject contextObject)
+        {
+            Transform contextTransform = contextObject.transform;
+            Transform contextRoot = contextTransform.root;
+
+            IReadOnlyList<Flowchart> inAssets = GetAssetFlowcharts();
+            var result = new List<Flowchart>(inAssets.Count);
+            for (int i = 0; i < inAssets.Count; i++)
+            {
+                Flowchart flowchart = inAssets[i];
+                if (flowchart == null)
+                {
+                    continue;
+                }
+
+                Transform flowchartTransform = flowchart.transform;
+                if (flowchartTransform.root == contextRoot)
+                {
+                    result.Add(flowchart);
+                }
+            }
+
+            return result;
+        }
+#endif
 
         public static IReadOnlyList<Flowchart> GetSceneFlowcharts()
         {

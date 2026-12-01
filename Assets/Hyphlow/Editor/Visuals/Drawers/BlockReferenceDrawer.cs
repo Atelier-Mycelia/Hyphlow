@@ -33,7 +33,7 @@ namespace AtMycelia.Hyphlow.EditorExt
             }
 
             Flowchart localFlowchart = GetLocalFlowchart(targetObject);
-            IReadOnlyList<Flowchart> flowcharts = FlowchartRegistry.GetFlowcharts();
+            IReadOnlyList<Flowchart> flowcharts = FlowchartRegistry.GetFlowchartsReachableFrom(targetObject);
 
             List<IBlock> candidates = new List<IBlock>();
             List<string> options = new List<string> { "<None>" };

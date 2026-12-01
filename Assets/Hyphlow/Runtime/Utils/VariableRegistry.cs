@@ -46,6 +46,8 @@ namespace AtMycelia.Hyphlow
                 AssemblyReloadEvents.afterAssemblyReload += InitializeDelayed;
                 EditorSceneManager.sceneOpened += OnSceneOpened;
                 EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
+                PrefabStage.prefabStageOpened += OnPrefabStageChanged;
+                PrefabStage.prefabStageClosing += OnPrefabStageChanged;
             }
             else
             {
@@ -53,11 +55,19 @@ namespace AtMycelia.Hyphlow
                 AssemblyReloadEvents.afterAssemblyReload -= InitializeDelayed;
                 EditorSceneManager.sceneOpened -= OnSceneOpened;
                 EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
+                PrefabStage.prefabStageOpened -= OnPrefabStageChanged;
+                PrefabStage.prefabStageClosing -= OnPrefabStageChanged;
             }
 #endif
         }
 
 #if UNITY_EDITOR
+        // Which Flowcharts' variables can be picked depends on whether prefab mode is open
+        private static void OnPrefabStageChanged(PrefabStage _)
+        {
+            RequestRebuild();
+        }
+
         private static void OnPlayModeStateChanged(PlayModeStateChange change)
         {
             if (change == PlayModeStateChange.ExitingPlayMode)
@@ -267,7 +277,10 @@ namespace AtMycelia.Hyphlow
                 IReadOnlyList<Flowchart> otherFcs = FindFlowchartsToGoThrough();
                 IReadOnlyList<Flowchart> FindFlowchartsToGoThrough()
                 {
-                    IReadOnlyList<Flowchart> cachedFcs = FlowchartRegistry.GetFlowcharts();
+                    // Only the ones the source being edited could actually refer to; see
+                    // FlowchartRegistry.GetFlowchartsReachableFrom
+                    IReadOnlyList<Flowchart> cachedFcs = FlowchartRegistry.GetFlowchartsReachableFrom(
+                        localSource as UnityEngine.Object);
                     List<Flowchart> toGoThrough = new List<Flowchart>(cachedFcs.Count);
 
                     for (int i = 0; i < cachedFcs.Count; i++)
