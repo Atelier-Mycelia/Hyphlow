@@ -316,7 +316,20 @@ namespace AtMycelia.Hyphlow.EditorExt
                 }
                 else
                 {
-                    var vOwner = chosenNow.Owner;
+                    var vOwner = chosenNow.Owner as UnityObj;
+                    if (vOwner == null)
+                    {
+                        // An ID with no owner can't be looked up later, and would show up as the
+                        // field silently reverting to its literal value.
+                        warningMessage = $"Could not set {varDataProp.propertyPath} to {chosenNow.Key}: " +
+                            $"its owner (a Flowchart or Variable Set) is unknown right now, so the " +
+                            $"reference couldn't be saved. Try refreshing or reopening what holds it.";
+                        Debug.LogWarning(warningMessage);
+                        RestoreLayout();
+                        EditorGUI.EndProperty();
+                        return;
+                    }
+
                     anyVarData = varDataProp.boxedValue as AnyVariableData;
 
                     if (anyVarData != null)
@@ -336,7 +349,7 @@ namespace AtMycelia.Hyphlow.EditorExt
                         }
                     }
 
-                    ownerProp.objectReferenceValue = vOwner as UnityObj;
+                    ownerProp.objectReferenceValue = vOwner;
                     itemIdProp.intValue = chosenNow.ItemId;
                 }
             }

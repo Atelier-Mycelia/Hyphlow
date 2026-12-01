@@ -254,6 +254,7 @@ namespace AtMycelia.Hyphlow
                         string key = string.Format(_localSourceKeyFormat,
                             localSource.Name, toRegister.Key);
                         Register(key, toRegister);
+                        StampOwner(toRegister, localSource);
                     }
                 }
             }
@@ -300,6 +301,7 @@ namespace AtMycelia.Hyphlow
                         string key = string.Format(_nonLocalFlowchartKeyFormat,
                             otherElem.gameObject.name, toRegister.Key);
                         Register(key, toRegister);
+                        StampOwner(toRegister, otherElem);
                     }
                 }
             }
@@ -321,16 +323,30 @@ namespace AtMycelia.Hyphlow
                         IVariable toRegister = sourceVariables[j];
                         string key = string.Format(_globalSourceKeyFormat, source.name, toRegister.Key);
                         Register(key, toRegister);
-                        bool isLegacyVariable = toRegister is Variable;
-                        if (!isLegacyVariable)
-                        {
-                            toRegister.Owner = source;
-                        }
+                        StampOwner(toRegister, source);
                     }
                 }
             }
 
             RegistryChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// Owners aren't serialized, and the cached one can be missing or wrong (for example
+        /// after a load). The registry knows which source each variable came from, so it
+        /// makes sure the variable agrees. Otherwise, something that saves a reference to
+        /// the variable (like a variable data field) would record it without an owner.
+        /// </summary>
+        private static void StampOwner(IVariable variable, IVariableSource source)
+        {
+            bool isLegacyVariable = variable is Variable;
+            // Legacy variables always belong to the Flowchart they're on, and refuse setting it
+            if (isLegacyVariable || ReferenceEquals(variable.Owner, source))
+            {
+                return;
+            }
+
+            variable.Owner = source;
         }
 
 
