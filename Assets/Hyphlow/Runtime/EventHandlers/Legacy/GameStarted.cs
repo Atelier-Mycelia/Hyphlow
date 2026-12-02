@@ -2,7 +2,6 @@ using UnityEngine.Serialization;
 using UnityEngine;
 using System.Collections;
 
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow.Legacy
 {
@@ -16,7 +15,6 @@ namespace AtMycelia.Hyphlow.Legacy
                       "The block will execute when the game starts playing.",
                       showInMenu: false)]
     [AddComponentMenu("")]
-    [MovedFrom("AtMycelia.Hyphlow")]
     public class GameStarted : EventHandler, IGameStartedHandler
     {
         [Tooltip("Wait for a number of frames after startup before executing the Block. Can help fix startup order issues.")]
