@@ -42,7 +42,8 @@ namespace AtMycelia.Hyphlow
                 }
 
                 Type valueType = value.GetType();
-                if (_data.ContentType.Equals(valueType))
+                // Subclasses count, such as a RectTransform for a Transform
+                if (_data.ContentType.IsAssignableFrom(valueType))
                 {
                     _data.BoxedValue = value;
                 }

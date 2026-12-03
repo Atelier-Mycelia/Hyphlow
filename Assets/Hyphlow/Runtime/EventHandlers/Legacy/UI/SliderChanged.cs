@@ -10,7 +10,8 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [EventHandlerInfo("UI",
                       "Slider Changed",
-                      "The block will execute when the user changes the value of target UI slider.")]
+                      "The block will execute when the user changes the value of target UI slider.",
+                      showInMenu: false)]
     [AddComponentMenu("")]
     [MovedFrom("AtMycelia.Hyphlow")]
     public class SliderChanged : EventHandler

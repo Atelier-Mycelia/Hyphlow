@@ -10,7 +10,8 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [EventHandlerInfo("UI",
                       "End Edit",
-                      "The block will execute when the user finishes editing the text in the input field.")]
+                      "The block will execute when the user finishes editing the text in the input field.",
+                      showInMenu: false)]
     [AddComponentMenu("")]
     [MovedFrom("AtMycelia.Hyphlow")]
     public class EndEdit : EventHandler

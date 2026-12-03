@@ -8,7 +8,8 @@ namespace AtMycelia.Hyphlow.Legacy
 {
     [EventHandlerInfo("UI",
         "InputFieldTextChanged",
-        "Executes this block when an input field's text changes.")]
+        "Executes this block when an input field's text changes.",
+        showInMenu: false)]
     [MovedFrom("AtMycelia.Hyphlow")]
     public class InputFieldTextChanged : EventHandler
     {

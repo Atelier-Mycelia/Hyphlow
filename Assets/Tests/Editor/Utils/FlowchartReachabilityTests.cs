@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -14,10 +15,12 @@ namespace VScriptingTests.Utils
     /// </summary>
     public sealed class FlowchartReachabilityTests
     {
-        private const string _tempFolder = "Assets/_FlowchartReachabilityTemp";
-        // ^The registry only reads prefab assets that are under a Resources folder
-        private const string _resourcesFolder = _tempFolder + "/Resources";
-        private const string _assetPrefabPath = _resourcesFolder + "/AssetFlowchart.prefab";
+        // Named afresh for every test. Recreating a folder at a path that was just deleted is
+        // unreliable: AssetDatabase.IsValidFolder can still report it, or it can go missing.
+        private string _tempFolderName;
+        private string _tempFolder;
+        private string _resourcesFolder;
+        private string _assetPrefabPath;
 
         private readonly List<GameObject> _createdObjects = new List<GameObject>();
         private Flowchart _sceneFlowchart;
@@ -26,6 +29,12 @@ namespace VScriptingTests.Utils
         [SetUp]
         public void SetUp()
         {
+            _tempFolderName = "_FlowchartReachabilityTemp_" + System.Guid.NewGuid().ToString("N");
+            _tempFolder = "Assets/" + _tempFolderName;
+            // ^The registry only reads prefab assets that are under a Resources folder
+            _resourcesFolder = _tempFolder + "/Resources";
+            _assetPrefabPath = _resourcesFolder + "/AssetFlowchart.prefab";
+
             // Created in whatever scene is active, and destroyed again in TearDown. Not a scene of
             // its own, since adding one isn't allowed next to an unsaved untitled scene.
             _sceneFlowchart = CreateFlowchart("SceneFlowchart", "sceneVar");
@@ -38,7 +47,7 @@ namespace VScriptingTests.Utils
         [TearDown]
         public void TearDown()
         {
-            AssetDatabase.DeleteAsset(_tempFolder);
+            DeleteTempFolder();
 
             for (int i = _createdObjects.Count - 1; i >= 0; i--)
             {
@@ -52,6 +61,18 @@ namespace VScriptingTests.Utils
 
             FlowchartRegistry.Recapture();
             VariableRegistry.Rebuild();
+        }
+
+        // DeleteAsset occasionally leaves the emptied folder behind
+        private void DeleteTempFolder()
+        {
+            AssetDatabase.DeleteAsset(_tempFolder);
+            if (Directory.Exists(_tempFolder))
+            {
+                Directory.Delete(_tempFolder, true);
+                File.Delete(_tempFolder + ".meta");
+                AssetDatabase.Refresh();
+            }
         }
 
         [Test]
@@ -121,8 +142,8 @@ namespace VScriptingTests.Utils
 
         private void CreatePrefabAssetFlowchart(string flowchartName, string variableKey)
         {
-            CreateFolder(_tempFolder);
-            CreateFolder(_resourcesFolder);
+            AssetDatabase.CreateFolder("Assets", _tempFolderName);
+            AssetDatabase.CreateFolder(_tempFolder, "Resources");
 
             Flowchart template = CreateFlowchart(flowchartName, variableKey);
             GameObject templateObject = template.gameObject;
@@ -132,19 +153,6 @@ namespace VScriptingTests.Utils
             // with the same name
             _createdObjects.Remove(templateObject);
             UnityObject.DestroyImmediate(templateObject);
-        }
-
-        private static void CreateFolder(string path)
-        {
-            if (AssetDatabase.IsValidFolder(path))
-            {
-                return;
-            }
-
-            int lastSlash = path.LastIndexOf('/');
-            string parent = path.Substring(0, lastSlash);
-            string folderName = path.Substring(lastSlash + 1);
-            AssetDatabase.CreateFolder(parent, folderName);
         }
 
         private static List<string> NamesOf(IReadOnlyList<Flowchart> flowcharts)

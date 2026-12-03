@@ -7,17 +7,15 @@ namespace AtMycelia.Hyphlow.EditorExt
 {
     public class ClipboardObject
     {
-        internal SerializedObject serializedObject;
         internal Type type;
         internal string json;
         internal IList<ObjectReferenceSnapshot> objectReferences = new List<ObjectReferenceSnapshot>();
 
         internal ClipboardObject(UnityObj obj)
         {
-            serializedObject = new SerializedObject(obj);
             type = obj.GetType();
             json = EditorJsonUtility.ToJson(obj);
-            CacheObjectReferences(serializedObject, objectReferences);
+            CacheObjectReferences(new SerializedObject(obj), objectReferences);
         }
 
         private static void CacheObjectReferences(SerializedObject source, IList<ObjectReferenceSnapshot> dest)
@@ -52,6 +50,10 @@ namespace AtMycelia.Hyphlow.EditorExt
                         flowchart.UniqueId,
                         flowchart.name));
                 }
+                else if (obj != null)
+                {
+                    dest.Add(new ObjectReferenceSnapshot(prop.propertyPath, obj));
+                }
             }
         }
 
@@ -75,7 +77,17 @@ namespace AtMycelia.Hyphlow.EditorExt
                 IsBlock = false;
             }
 
+            public ObjectReferenceSnapshot(string propertyPath, UnityObj other)
+            {
+                PropertyPath = propertyPath;
+                Other = other;
+            }
+
             public string PropertyPath { get; }
+            /// <summary>
+            /// A referenced object that's neither a Block nor a Flowchart.
+            /// </summary>
+            public UnityObj Other { get; }
             public bool IsBlock { get; }
             public byte BlockId { get; }
             public string BlockName { get; }
