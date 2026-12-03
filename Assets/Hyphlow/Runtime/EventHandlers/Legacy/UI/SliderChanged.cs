@@ -1,7 +1,6 @@
 using UnityEngine.Serialization;
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow.Legacy
 {
@@ -13,7 +12,6 @@ namespace AtMycelia.Hyphlow.Legacy
                       "The block will execute when the user changes the value of target UI slider.",
                       showInMenu: false)]
     [AddComponentMenu("")]
-    [MovedFrom("AtMycelia.Hyphlow")]
     public class SliderChanged : EventHandler
     {
         [Tooltip("The UI Slider that the user can click on")]

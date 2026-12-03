@@ -1,7 +1,6 @@
 using UnityEngine.Serialization;
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow.Legacy
 {
@@ -13,7 +12,6 @@ namespace AtMycelia.Hyphlow.Legacy
                       "The block will execute when the user finishes editing the text in the input field.",
                       showInMenu: false)]
     [AddComponentMenu("")]
-    [MovedFrom("AtMycelia.Hyphlow")]
     public class EndEdit : EventHandler
     {   
         [Tooltip("The UI Input Field that the user can enter text into")]

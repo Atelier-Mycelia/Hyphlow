@@ -2,7 +2,6 @@ using UnityEngine.Serialization;
 using UnityEngine;
 using UnityEngine.UI;
 
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow.Legacy
 {
@@ -10,7 +9,6 @@ namespace AtMycelia.Hyphlow.Legacy
         "InputFieldTextChanged",
         "Executes this block when an input field's text changes.",
         showInMenu: false)]
-    [MovedFrom("AtMycelia.Hyphlow")]
     public class InputFieldTextChanged : EventHandler
     {
         [SerializeField] [VariableProperty(typeof(GameObjectVariable))]
