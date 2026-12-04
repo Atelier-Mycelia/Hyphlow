@@ -9,7 +9,7 @@ using UnityObj = UnityEngine.Object;
 namespace VScriptingTests.FlowchartLifecycle
 {
     /// <summary>
-    /// Covers the real ticker (added by the HyphlowManager) driving a tick-based Hyphandler.
+    /// Covers the real ticker (CommonLib's) driving a tick-based Hyphandler.
     /// </summary>
     public class UpdateTickHyphandlerTests
     {
@@ -42,7 +42,6 @@ namespace VScriptingTests.FlowchartLifecycle
             _execStartedCount = 0;
             _fcHolder = new GameObject("UpdateTickHyphandlerTests_Flowchart");
             _flowchart = _fcHolder.AddComponent<Flowchart>();
-            _flowchart.AlwaysKeepGuid = false;
             var block = _flowchart.CreateBlock(Vector2.zero) as Block;
 
             // A Block with no Commands refuses to execute, so give it something harmless to run

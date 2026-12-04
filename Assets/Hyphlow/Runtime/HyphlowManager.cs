@@ -31,12 +31,6 @@ namespace AtMycelia.Hyphlow
 
             _s = this;
             EventDispatcher = this.gameObject.GetOrAddComponent<EventDispatcher>();
-
-            // Nothing ticks in edit mode, where adding it would just dirty the scene
-            if (Application.isPlaying)
-            {
-                this.gameObject.GetOrAddComponent<HyphlowTicker>();
-            }
         }
 
         public static HyphlowManager S
