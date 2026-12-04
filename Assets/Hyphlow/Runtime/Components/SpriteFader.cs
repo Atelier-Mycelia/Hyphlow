@@ -75,18 +75,6 @@ namespace AtMycelia.Amanita
                 return;
             }
 
-            // Fade child sprite renderers
-            var spriteRenderers = spriteRenderer.gameObject.GetComponentsInChildren<SpriteRenderer>();
-            for (int i = 0; i < spriteRenderers.Length; i++)
-            {
-                var sr = spriteRenderers[i];
-                if (sr == spriteRenderer)
-                {
-                    continue;
-                }
-                tweener.FadeColor(spriteRenderer, targetColor, duration);
-            }
-
             // Destroy any existing fader component
             SpriteFader oldSpriteFader = spriteRenderer.GetComponent<SpriteFader>();
             if (oldSpriteFader != null)
@@ -94,12 +82,28 @@ namespace AtMycelia.Amanita
                 Destroy(oldSpriteFader);
             }
 
+            // Includes the one passed in
+            var spriteRenderers = spriteRenderer.GetComponentsInChildren<SpriteRenderer>();
+
             // Early out if duration is zero
             if (Mathf.Approximately(duration, 0f))
             {
+                foreach (SpriteRenderer sr in spriteRenderers)
+                {
+                    sr.color = targetColor;
+                }
+
                 spriteRenderer.color = targetColor;
                 onComplete?.Invoke();
                 return;
+            }
+
+            foreach (SpriteRenderer sr in spriteRenderers)
+            {
+                if (sr != spriteRenderer)
+                {
+                    tweener.FadeColor(sr, targetColor, duration);
+                }
             }
 
             // Set up color transition to be applied during update

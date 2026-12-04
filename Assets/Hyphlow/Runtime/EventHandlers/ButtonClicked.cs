@@ -117,33 +117,35 @@ namespace AtMycelia.Hyphlow
         {
             base.Validate();
 
-            RemoveTargetDupes();
+            SeparateSharedTargets();
         }
 
-        private void RemoveTargetDupes()
+        private void SeparateSharedTargets()
         {
-            // Adding an entry in the inspector (through the built-in + button) 
-            // duplicates the last one. We want to remove those dupes to avoid
-            // double-listening to the same button.
+            // Adding an entry in the inspector (through the built-in + button) copies
+            // the last one, leaving both sharing the same data. The copy gets replaced
+            // with an empty entry, so that editing it doesn't change the original.
             for (int i = 1; i < _targets.Count; i++)
             {
-                var baseTarget = _targets[i];
-                for (int j = 0; j < i; j++) 
+                if (SharesDataWithEarlierTarget(i))
                 {
-                    // We detect the dupes by checking all targs before the base, 
-                    // comparing their data.
-                    var secondTargetEl = _targets[j];
-                    bool dupeFound = baseTarget.SharesDataWith(secondTargetEl);
-                    if (baseTarget != null && dupeFound)
-                    {
-                        _targets.RemoveAt(i); 
-                        // ^The target at index i (baseTarget) is the one later in 
-                        // the list, hence why we remove that one.
-                        i--;
-                        break;
-                    }
+                    _targets[i] = new AnyVariableData();
                 }
             }
+        }
+
+        private bool SharesDataWithEarlierTarget(int index)
+        {
+            AnyVariableData target = _targets[index];
+            for (int i = 0; i < index; i++)
+            {
+                if (target != null && target.SharesDataWith(_targets[i]))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public override string GetSummary()

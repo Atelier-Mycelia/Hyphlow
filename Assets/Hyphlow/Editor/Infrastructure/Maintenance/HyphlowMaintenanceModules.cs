@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEditor;
 using HyphaTweenOrder = AtMycelia.HyphaTween.MaintenanceOrder;
 
@@ -7,17 +8,20 @@ namespace AtMycelia.Hyphlow.EditorExt
     /// them automatically and runs them in ascending Priority order. That order is the only
     /// thing deciding what runs when, so these tasks don't use their own lifecycle hooks or
     /// frame delays. Later steps may rely on assets that earlier ones ensure exist.
+    /// None of them yield, so each phase finishes within the frame it starts in.
 
     public class EditorAssetMaintenanceModule : MaintenanceModule
     {
         public override int Priority => MaintenanceOrder.EditorAssets;
 
-        public override void RunSceneMaintenance()
+        public override IEnumerator RunSceneMaintenance()
         {
             if (!MaintenanceOrder.IsPlayModeActive)
             {
                 DefaultEditorAssetMaintenance.Run();
             }
+
+            yield break;
         }
     }
 
@@ -48,17 +52,20 @@ namespace AtMycelia.Hyphlow.EditorExt
         public override int Priority => MaintenanceOrder.DefaultAssets;
 
         // The singletons have to exist before the first scene loads.
-        public override void RunStartup()
+        public override IEnumerator RunStartup()
         {
             DefaultAssetMaintenance.Run();
+            yield break;
         }
 
-        public override void RunSceneMaintenance()
+        public override IEnumerator RunSceneMaintenance()
         {
             if (!MaintenanceOrder.IsPlayModeActive)
             {
                 DefaultAssetMaintenance.Run();
             }
+
+            yield break;
         }
     }
 
@@ -66,9 +73,10 @@ namespace AtMycelia.Hyphlow.EditorExt
     {
         public override int Priority => MaintenanceOrder.LegacyVariableMigration;
 
-        public override void RunSceneMaintenance()
+        public override IEnumerator RunSceneMaintenance()
         {
             LegacyVariableAutoMigrator.Run();
+            yield break;
         }
     }
 
@@ -76,12 +84,14 @@ namespace AtMycelia.Hyphlow.EditorExt
     {
         public override int Priority => MaintenanceOrder.OldFungusStateRemoval;
 
-        public override void RunSceneMaintenance()
+        public override IEnumerator RunSceneMaintenance()
         {
             if (!MaintenanceOrder.IsPlayModeActive)
             {
                 OldFungusStateRemover.Run();
             }
+
+            yield break;
         }
     }
 }
