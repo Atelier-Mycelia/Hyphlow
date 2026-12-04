@@ -35,7 +35,6 @@ namespace VScriptingTests.FlowchartLifecycle
         {
             _fcHolder = new GameObject("GameStartedHyphandlerTests_Flowchart");
             _flowchart = _fcHolder.AddComponent<Flowchart>();
-            _flowchart.AlwaysKeepGuid = false;
             _block = _flowchart.CreateBlock(Vector2.zero) as Block;
 
             // A Block with no Commands refuses to execute, so give it something harmless to run

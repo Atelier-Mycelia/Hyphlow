@@ -52,7 +52,6 @@ namespace AtMycelia.Hyphlow.EditorExt
 
             SetUpToggle("IncludeInSaves", set.IncludeInSaves, value => set.IncludeInSaves = value);
             SetUpToggle("IncludeInRegistry", set.IncludeInRegistry, value => set.IncludeInRegistry = value);
-            SetUpToggle("AlwaysKeepGuid", set.AlwaysKeepGuid, value => set.AlwaysKeepGuid = value);
 
             void SetUpToggle(string elementName, bool current, System.Action<bool> apply)
             {

@@ -233,9 +233,9 @@ MonoBehaviour:
   _saveBlocks: 1
   _saveVariables: 1
   _loadPriority: 0
-  _alwaysKeepGuid: 1
   nextValidVarID: 9
   _uniqueId: 
+  _uniqueIdOwnerGuid: 
   references:
     version: 2
     RefIds: []

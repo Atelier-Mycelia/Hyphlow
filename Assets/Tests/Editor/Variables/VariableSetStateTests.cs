@@ -256,13 +256,11 @@ namespace VScriptingTests.VariableOperations
             string originalName = _original.name;
             VariableSet copy = MakeCopy();
             copy.IncludeInSaves = !_original.IncludeInSaves;
-            copy.AlwaysKeepGuid = !_original.AlwaysKeepGuid;
             copy.name = "SomethingElse";
 
             _original.ApplyStateFrom(copy);
 
             Assert.AreEqual(copy.IncludeInSaves, _original.IncludeInSaves);
-            Assert.AreEqual(copy.AlwaysKeepGuid, _original.AlwaysKeepGuid);
             Assert.AreEqual(originalId, _original.UniqueId);
             Assert.AreEqual(originalName, _original.name);
         }

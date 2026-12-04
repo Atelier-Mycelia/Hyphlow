@@ -193,9 +193,9 @@ MonoBehaviour:
   _saveBlocks: 1
   _saveVariables: 1
   _loadPriority: 0
-  _alwaysKeepGuid: 1
   nextValidVarID: 11
   _uniqueId: 8f74769d-ea80-471c-9940-169d9fbf2090
+  _uniqueIdOwnerGuid: 5db9b59ebaddb664eac17f8dd52f454a
   references:
     version: 2
     RefIds: []
@@ -1813,9 +1813,9 @@ MonoBehaviour:
   _saveBlocks: 1
   _saveVariables: 1
   _loadPriority: 0
-  _alwaysKeepGuid: 1
   nextValidVarID: 1
   _uniqueId: 4bc81dcd-f145-4043-9e5b-a72656e622f9
+  _uniqueIdOwnerGuid: 5db9b59ebaddb664eac17f8dd52f454a
   references:
     version: 2
     RefIds: []

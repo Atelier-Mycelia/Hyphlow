@@ -32,7 +32,6 @@ namespace VScriptingTests.FlowchartLifecycle
             fcHolder = new GameObject("TestFlowchart_InstantiationTestHolder");
             toDestroyOnTearDown.Add(fcHolder);
             testFc = fcHolder.AddComponent<Flowchart>();
-            testFc.AlwaysKeepGuid = false;
             Block blockAdded = testFc.CreateBlock(new Vector2(0, 0)) as Block;
             TestGameStarted testGameStarted = fcHolder.AddComponent<TestGameStarted>();
             blockAdded.EventHandler = testGameStarted;
