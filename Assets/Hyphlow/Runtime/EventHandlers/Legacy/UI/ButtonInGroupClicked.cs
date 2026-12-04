@@ -9,7 +9,8 @@ namespace AtMycelia.Hyphlow.Legacy
 {
     [EventHandlerInfo("UI/ButtonInGroupClicked", 
         "Button In Group Clicked",
-        "Called when any buttons parented to specified GameObjects are clicked.")]
+        "Called when any buttons parented to specified GameObjects are clicked.",
+        showInMenu: false)]
     [MovedFrom("AtMycelia.Hyphlow")]
     public class ButtonInGroupClicked : EventHandler
     {

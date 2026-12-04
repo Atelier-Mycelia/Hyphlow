@@ -14,7 +14,7 @@ namespace AtMycelia.Hyphlow
                       "End Edit",
                       "The block will execute when the user finishes editing the text in the input field.")]
     [Serializable]
-    public class EndEdit : UiHyphandler
+    public class EndEdit : SingleTargetUiHyphandler
     {
         protected override string RequiredControlName => "an InputField or TMP_InputField";
 

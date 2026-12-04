@@ -62,7 +62,7 @@ namespace VScriptingTests.FlowchartStructure
         [Test]
         public void Entries_StillListLegacyHandlersWithoutAReplacement()
         {
-            CollectionAssert.IsNotEmpty(SelectorProbe.MenuPathsFor(typeof(AtMycelia.Hyphlow.Legacy.KeyPressed)));
+            CollectionAssert.IsNotEmpty(SelectorProbe.MenuPathsFor(typeof(AtMycelia.Hyphlow.Legacy.MessageReceived)));
         }
 
         [Test]

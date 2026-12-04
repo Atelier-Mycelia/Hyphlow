@@ -14,7 +14,7 @@ namespace AtMycelia.Hyphlow
                       "InputFieldTextChanged",
                       "Executes this block when an input field's text changes.")]
     [Serializable]
-    public class InputFieldTextChanged : UiHyphandler
+    public class InputFieldTextChanged : SingleTargetUiHyphandler
     {
         [Tooltip("Optional. String variable that gets the new text before the Block executes.")]
         [ContentTypeConstraint(typeof(string))]

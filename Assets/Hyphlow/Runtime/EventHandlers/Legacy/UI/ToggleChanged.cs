@@ -2,8 +2,6 @@ using UnityEngine.Serialization;
 using UnityEngine;
 using UnityEngine.UI;
 
-using UnityEngine.Scripting.APIUpdating;
-
 namespace AtMycelia.Hyphlow.Legacy
 {
     /// <summary>
@@ -13,9 +11,9 @@ namespace AtMycelia.Hyphlow.Legacy
                       "Toggle Changed",
                       "The block will execute when the state of the target UI " +
                       "toggle object changes. The state of the toggle is stored in the " +
-                      "Toggle State boolean variable.")]
+                      "Toggle State boolean variable.",
+                      showInMenu: false)]
     [AddComponentMenu("")]
-    [MovedFrom("AtMycelia.Hyphlow")]
     public class ToggleChanged : EventHandler
     {   
         [Tooltip("The block will execute when the state of the target UI toggle object changes.")]

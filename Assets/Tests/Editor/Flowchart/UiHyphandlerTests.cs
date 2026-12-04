@@ -40,7 +40,7 @@ namespace VScriptingTests.FlowchartStructure
         }
 
         private static THandler Targeting<THandler>(THandler handler, GameObject target)
-            where THandler : UiHyphandler
+            where THandler : SingleTargetUiHyphandler
         {
             handler.Target.SetFor(typeof(GameObject));
             handler.Target.BoxedValue = target;
@@ -312,6 +312,188 @@ namespace VScriptingTests.FlowchartStructure
         }
 
         #endregion
+
+        #region Button Clicked
+
+        private static AnyVariableData TargetData(GameObject target)
+        {
+            var data = new AnyVariableData();
+            data.SetFor(typeof(GameObject));
+            data.BoxedValue = target;
+            return data;
+        }
+
+        private static Button AddButton(GameObject parent)
+        {
+            var holder = new GameObject("Button");
+            holder.transform.SetParent(parent.transform);
+            return holder.AddComponent<Button>();
+        }
+
+        private TestButtonClicked HostButtonHandler(params GameObject[] targets)
+        {
+            var handler = new TestButtonClicked();
+            foreach (GameObject target in targets)
+            {
+                handler.Targets.Add(TargetData(target));
+            }
+
+            _block.EventHandler = handler;
+            return handler;
+        }
+
+        [Test]
+        public void ButtonClicked_RespondsToButtonsOnAndUnderEveryTarget()
+        {
+            var onTarget = _uiHolder.AddComponent<Button>();
+            var child = AddButton(_uiHolder);
+            var inactive = AddButton(_otherUiHolder);
+            inactive.gameObject.SetActive(false);
+            var handler = HostButtonHandler(_uiHolder, _otherUiHolder);
+
+            onTarget.onClick.Invoke();
+            child.onClick.Invoke();
+            inactive.onClick.Invoke();
+
+            Assert.AreEqual(3, handler.Executions);
+        }
+
+        [Test]
+        public void ButtonClicked_OverlappingTargets_ExecuteOncePerClick()
+        {
+            var button = AddButton(_uiHolder);
+            var handler = HostButtonHandler(_uiHolder, button.gameObject);
+
+            button.onClick.Invoke();
+
+            Assert.AreEqual(1, handler.Executions);
+        }
+
+        [Test]
+        public void ButtonClicked_LaterGathering_PicksUpNewButtonsWithoutDoubling()
+        {
+            var early = AddButton(_uiHolder);
+            var handler = HostButtonHandler(_uiHolder);
+            var late = AddButton(_uiHolder);
+
+            handler.GatherAgain();
+            early.onClick.Invoke();
+            late.onClick.Invoke();
+
+            Assert.AreEqual(2, handler.Executions);
+        }
+
+        [Test]
+        public void ButtonClicked_DisabledBlock_Unsubscribes()
+        {
+            var button = AddButton(_uiHolder);
+            var handler = HostButtonHandler(_uiHolder);
+
+            _block.enabled = false;
+            button.onClick.Invoke();
+
+            Assert.AreEqual(0, handler.Executions);
+        }
+
+        [Test]
+        public void ButtonClicked_TargetsSurviveSerialization()
+        {
+            HostButtonHandler(_uiHolder, _otherUiHolder);
+
+            GameObject cloneHolder = UnityObj.Instantiate(_fcHolder);
+            try
+            {
+                var clone = (TestButtonClicked)cloneHolder.GetComponent<Block>().EventHandler;
+                Assert.AreEqual(2, clone.Targets.Count);
+                Assert.AreSame(_uiHolder, clone.Targets[0].BoxedValue);
+                Assert.AreSame(_otherUiHolder, clone.Targets[1].BoxedValue);
+            }
+            finally
+            {
+                UnityObj.DestroyImmediate(cloneHolder);
+            }
+        }
+
+        // What adding a list entry in the inspector leaves behind
+        [Test]
+        public void ButtonClicked_Validate_SeparatesEntriesSharingData()
+        {
+            var handler = new TestButtonClicked();
+            handler.Targets.Add(TargetData(_uiHolder));
+            handler.Targets.Add(handler.Targets[0]);
+
+            handler.Validate();
+
+            Assert.AreSame(_uiHolder, handler.Targets[0].BoxedValue);
+            Assert.AreNotSame(handler.Targets[0], handler.Targets[1]);
+            Assert.IsNull(handler.Targets[1].BoxedValue);
+        }
+
+        #endregion
+
+        #region Toggle Changed
+
+        [Test]
+        public void ToggleChanged_WritesOutputAndExecutes()
+        {
+            var toggle = _uiHolder.AddComponent<Toggle>();
+            var output = _flowchart.AddNewVariableOfContentType<bool>("toggleState", false);
+            var handler = Targeting(new TestToggleChanged(), _uiHolder);
+            handler.Output.Variable = output;
+            _block.EventHandler = handler;
+
+            toggle.onValueChanged.Invoke(true);
+
+            Assert.AreEqual(1, handler.Executions);
+            Assert.AreEqual(true, output.BoxedValue);
+        }
+
+        [Test]
+        public void ToggleChanged_DisabledBlock_Unsubscribes()
+        {
+            var toggle = _uiHolder.AddComponent<Toggle>();
+            var handler = Targeting(new TestToggleChanged(), _uiHolder);
+            _block.EventHandler = handler;
+
+            _block.enabled = false;
+            toggle.onValueChanged.Invoke(true);
+
+            Assert.AreEqual(0, handler.Executions);
+        }
+
+        #endregion
+    }
+
+    [EventHandlerInfo("TestOnly", "Test Button Clicked", "", showInMenu: false, isTest: true)]
+    [Serializable]
+    public class TestButtonClicked : ButtonClicked
+    {
+        [NonSerialized] public int Executions;
+
+        protected override bool SetSubsOnlyInRuntime => false;
+
+        public void GatherAgain() => ListenToButtons();
+
+        public override bool ExecuteBlock()
+        {
+            Executions++;
+            return true;
+        }
+    }
+
+    [EventHandlerInfo("TestOnly", "Test Toggle Changed", "", showInMenu: false, isTest: true)]
+    [Serializable]
+    public class TestToggleChanged : ToggleChanged
+    {
+        [NonSerialized] public int Executions;
+
+        protected override bool SetSubsOnlyInRuntime => false;
+
+        public override bool ExecuteBlock()
+        {
+            Executions++;
+            return true;
+        }
     }
 
     [EventHandlerInfo("TestOnly", "Test End Edit", "", showInMenu: false, isTest: true)]

@@ -5,20 +5,14 @@ using UnityObj = UnityEngine.Object;
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
-    /// Base for Hyphandlers that listen to a UI control on a target object. The target can be a
+    /// Base for Hyphandlers that listen to UI controls on target objects. A target can be a
     /// GameObject, Transform or Component, given directly or through a variable.
     /// </summary>
     [Serializable]
     public abstract class UiHyphandler : Hyphandler
     {
-        [Tooltip("The object with the UI control to listen to")]
-        [ContentTypeConstraint(typeof(GameObject), typeof(Transform), typeof(Component))]
-        [SerializeField] protected AnyVariableData _target = new AnyVariableData();
-
-        public virtual AnyVariableData Target => _target;
-
         /// <summary>
-        /// The control is looked up when subscribing, so call this after changing the target (or
+        /// Controls are looked up when subscribing, so call this after changing a target (or
         /// the value of the variable it uses) to move the subscription over right away.
         /// </summary>
         public virtual void RefreshSubscription()
@@ -35,28 +29,33 @@ namespace AtMycelia.Hyphlow
             base.SetSubs(on);
             if (!on)
             {
-                // Mustn't depend on the target, which may have been changed or destroyed
+                // Mustn't depend on the targets, which may have been changed or destroyed
                 StopListening();
                 return;
             }
 
-            if (!TryStartListening() && Application.isPlaying)
+            if (!TryStartListening())
             {
-                string logMessage = $"{GetType().Name} event handler requires a target with " +
-                    $"{RequiredControlName}.";
-                Debug.LogError(logMessage, ParentFlowchart);
+                LogMissingControl();
             }
         }
 
         /// <summary>
-        /// Subscribe to the control on the target. Return false if there's no such control.
+        /// Subscribe to the controls on the targets. Return false if there are none.
         /// </summary>
         protected abstract bool TryStartListening();
 
-        /// <summary>
-        /// Unsubscribe from whatever <see cref="TryStartListening"/> subscribed to, if anything.
-        /// </summary>
-        protected abstract void StopListening();
+        protected void LogMissingControl()
+        {
+            if (!Application.isPlaying)
+            {
+                return;
+            }
+
+            string logMessage = $"{GetType().Name} event handler requires a target with " +
+                $"{RequiredControlName}.";
+            Debug.LogError(logMessage, ParentFlowchart);
+        }
 
         /// <summary>
         /// For error messages, such as "a Slider".
@@ -64,43 +63,43 @@ namespace AtMycelia.Hyphlow
         protected abstract string RequiredControlName { get; }
 
         /// <summary>
-        /// The target itself if it's a TControl, or else the TControl on its GameObject.
+        /// Unsubscribe from whatever <see cref="TryStartListening"/> subscribed to, if anything.
         /// </summary>
-        protected TControl FindOnTarget<TControl>() where TControl : Component
+        protected abstract void StopListening();
+
+        /// <summary>
+        /// The GameObject a target value refers to, or null if there isn't a living one.
+        /// </summary>
+        protected static GameObject HolderOf(object targetValue)
         {
-            object value = _target.BoxedValue;
-            // The casts to UnityObj make the null checks catch destroyed objects too
-            if (value as UnityObj == null)
+            // The cast to UnityObj makes the null check catch destroyed objects too
+            if (targetValue as UnityObj == null)
             {
                 return null;
             }
 
-            if (value is TControl control)
-            {
-                return control;
-            }
-
-            GameObject holder = value is Component component ?
+            return targetValue is Component component ?
                 component.gameObject :
-                value as GameObject;
-
-            return holder != null ?
-                holder.GetComponent<TControl>() :
-                null;
+                targetValue as GameObject;
         }
 
-        public override string GetSummary()
+        /// <summary>
+        /// What to call a target in summaries, or null if it isn't set.
+        /// </summary>
+        protected static string NameOf(AnyVariableData target)
         {
-            IVariable variable = _target.VarRef;
+            IVariable variable = target?.VarRef;
             if (variable != null)
             {
                 return variable.Key;
             }
 
-            UnityObj value = _target.BoxedValue as UnityObj;
+            UnityObj value = target?.BoxedValue as UnityObj;
             return value != null ?
                 value.name :
-                "Error: no target set.";
+                null;
         }
+
+        protected const string NoTargetSummary = "Error: no target set.";
     }
 }

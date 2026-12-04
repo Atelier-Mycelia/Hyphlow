@@ -1,8 +1,6 @@
 using UnityEngine.Serialization;
 using UnityEngine;
 
-using UnityEngine.Scripting.APIUpdating;
-
 namespace AtMycelia.Hyphlow.Legacy
 {
     /// <summary>
@@ -10,9 +8,9 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [EventHandlerInfo("MonoBehaviour",
                       "Update",
-                      "The block will execute every chosen Update, or FixedUpdate or LateUpdate.")]
+                      "The block will execute every chosen Update, or FixedUpdate or LateUpdate.",
+                      showInMenu: false)]
     [AddComponentMenu("")]
-    [MovedFrom("AtMycelia.Hyphlow")]
     public class UpdateTick : EventHandler
     {
         [System.Flags]

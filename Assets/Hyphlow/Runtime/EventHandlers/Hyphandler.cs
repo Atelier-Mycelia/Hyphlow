@@ -127,6 +127,20 @@ namespace AtMycelia.Hyphlow
         }
 
         /// <summary>
+        /// For events that can arrive often, or after the handler's been disabled: false when
+        /// responding would be pointless, so callers can stay quiet instead of having
+        /// <see cref="ExecuteBlock"/> warn each time.
+        /// </summary>
+        protected bool CanRespond
+        {
+            get
+            {
+                Flowchart flowchart = ParentFlowchart;
+                return IsEnabled && flowchart != null && flowchart.isActiveAndEnabled;
+            }
+        }
+
+        /// <summary>
         /// Some handlers would rather not react to anything in edit mode, so they only subscribe
         /// while playing. Override to return false for ones that should work in edit mode too.
         /// </summary>
@@ -176,12 +190,22 @@ namespace AtMycelia.Hyphlow
                 return false;
             }
 
+            string logMessage = null;
+            
             Flowchart flowchart = ParentFlowchart;
             // If somehow the flowchart is invalid or has been disabled we don't want to continue
             if (flowchart == null || !flowchart.isActiveAndEnabled)
             {
-                string logMessage = $"{GetType().Name} attempted to execute its Block, " +
+                logMessage = $"{GetType().Name} attempted to execute its Block, " +
                     "but the Flowchart was not valid.";
+                Debug.LogWarning(logMessage, flowchart);
+                return false;
+            }
+
+            if (!this.IsEnabled)
+            {
+                logMessage = $"{GetType().Name} attempted to execute its Block, " +
+                    "but the handler was not enabled.";
                 Debug.LogWarning(logMessage, flowchart);
                 return false;
             }

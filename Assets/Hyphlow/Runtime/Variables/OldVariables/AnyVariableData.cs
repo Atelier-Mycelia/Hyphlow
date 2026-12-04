@@ -139,6 +139,11 @@ namespace AtMycelia.Hyphlow
 
         public override Type ContentType => _data?.ContentType;
 
+        internal bool SharesDataWith(AnyVariableData other)
+        {
+            return _data != null && ReferenceEquals(_data, other?._data);
+        }
+
         public bool HasReference(IVariable var)
         {
             bool result = false;

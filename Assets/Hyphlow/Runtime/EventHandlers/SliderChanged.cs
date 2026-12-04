@@ -12,7 +12,7 @@ namespace AtMycelia.Hyphlow
                       "Slider Changed",
                       "The block will execute when the user changes the value of target UI slider.")]
     [Serializable]
-    public class SliderChanged : UiHyphandler
+    public class SliderChanged : SingleTargetUiHyphandler
     {
         [Tooltip("Optional. Number variable that gets the slider's new value before the Block executes.")]
         [ContentTypeConstraint(typeof(float), typeof(double))]

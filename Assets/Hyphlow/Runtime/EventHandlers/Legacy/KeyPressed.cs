@@ -1,8 +1,6 @@
 using UnityEngine.Serialization;
 using UnityEngine;
 
-using UnityEngine.Scripting.APIUpdating;
-
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
@@ -27,9 +25,9 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [EventHandlerInfo("Input",
                       "Key Pressed",
-                      "The block will execute when a key press event occurs.")]
+                      "The block will execute when a key press event occurs.",
+                      showInMenu: false)]
     [AddComponentMenu("")]
-    [MovedFrom("AtMycelia.Hyphlow")]
     public class KeyPressed : EventHandler
     {
         [Tooltip("The type of keypress to activate on")]

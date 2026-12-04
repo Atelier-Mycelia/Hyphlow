@@ -1,7 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Serialization;
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow.Legacy
 {
@@ -10,9 +9,9 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [EventHandlerInfo("UI",
                       "Button Clicked",
-                      "The block will execute when the user clicks on the target UI button object.")]
+                      "The block will execute when the user clicks on the target UI button object.",
+                      showInMenu: false)]
     [AddComponentMenu("")]
-    [MovedFrom("AtMycelia.Hyphlow")]
     public class ButtonClicked : EventHandler
     {
         [Tooltip("The UI Button that the user can click on")]
