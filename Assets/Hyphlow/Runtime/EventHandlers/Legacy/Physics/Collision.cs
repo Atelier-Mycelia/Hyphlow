@@ -1,7 +1,6 @@
 using UnityEngine.Serialization;
 using AtMycelia.Events;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
 using UnityCollision = UnityEngine.Collision;
 
 namespace AtMycelia.Hyphlow.Legacy
@@ -11,9 +10,9 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [EventHandlerInfo("MonoBehaviour",
                       "Collision",
-                      "The block will execute when a 2d or 3d physics collision matching some basic conditions is met.")]
+                      "The block will execute when a 2d or 3d physics collision matching some basic conditions is met.",
+                      showInMenu: false)]
     [AddComponentMenu("")]
-    [MovedFrom("AtMycelia.Hyphlow")]
     public class Collision : BasePhysicsEventHandler
     {
         [Tooltip("Optional variable to store the collision that caused the collision to occur.")]
@@ -112,37 +111,6 @@ namespace AtMycelia.Hyphlow.Legacy
             }
 
             _notifier = toAttachTo.GetOrAddComponent<PhysicsEventNotifier>();
-        }
-
-        protected override void SetSubs(bool on)
-        {
-            base.SetSubs(on);
-            if (_notifier == null)
-            {
-                // Expected to trigger when OnDisable gets called before Awake
-                return;
-            }
-
-            if (on)
-            {
-                _notifier.CollisionEnter += OnCollisionEnterResponse;
-                _notifier.CollisionStay += OnCollisionStayResponse;
-                _notifier.CollisionExit += OnCollisionExitResponse;
-
-                _notifier.CollisionEnter2D += OnCollisionEnterTwoDResponse;
-                _notifier.CollisionStay2D += OnCollisionStayTwoDResponse;
-                _notifier.CollisionExit2D += OnCollisionExitTwoDResponse;
-            }
-            else
-            {
-                _notifier.CollisionEnter -= OnCollisionEnterResponse;
-                _notifier.CollisionStay -= OnCollisionStayResponse;
-                _notifier.CollisionExit -= OnCollisionExitResponse;
-
-                _notifier.CollisionEnter2D -= OnCollisionEnterTwoDResponse;
-                _notifier.CollisionStay2D -= OnCollisionStayTwoDResponse;
-                _notifier.CollisionExit2D -= OnCollisionExitTwoDResponse;
-            }
         }
 
         protected override void OnAfterDeserializeBackwardsCompat()

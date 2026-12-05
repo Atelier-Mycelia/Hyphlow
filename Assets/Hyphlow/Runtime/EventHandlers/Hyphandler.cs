@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Reflection;
 using UnityEngine;
+using UnityObj = UnityEngine.Object;
 
 namespace AtMycelia.Hyphlow
 {
@@ -65,6 +66,43 @@ namespace AtMycelia.Hyphlow
                 flowchart.gameObject : 
                 null;
             }
+        }
+
+        #endregion
+
+        #region Targets
+
+        /// <summary>
+        /// The GameObject a target value refers to, or null if there isn't a living one.
+        /// </summary>
+        protected static GameObject HolderOf(object targetValue)
+        {
+            // The cast to UnityObj makes the null check catch destroyed objects too
+            if (targetValue as UnityObj == null)
+            {
+                return null;
+            }
+
+            return targetValue is Component component ?
+                component.gameObject :
+                targetValue as GameObject;
+        }
+
+        /// <summary>
+        /// What to call a target in summaries, or null if it isn't set.
+        /// </summary>
+        protected static string NameOf(AnyVariableData target)
+        {
+            IVariable variable = target?.VarRef;
+            if (variable != null)
+            {
+                return variable.Key;
+            }
+
+            UnityObj value = target?.BoxedValue as UnityObj;
+            return value != null ?
+                value.name :
+                null;
         }
 
         #endregion
@@ -221,12 +259,15 @@ namespace AtMycelia.Hyphlow
 
         /// <summary>
         /// Runs a coroutine on the parent Flowchart, since a POCO can't run its own. It stops
-        /// when the Flowchart is disabled. Returns null when there's no active Flowchart to run on.
+        /// when the Flowchart's GameObject is deactivated. Returns null when there's no active
+        /// GameObject to run on.
         /// </summary>
         protected Coroutine StartCoroutine(IEnumerator routine)
         {
             Flowchart flowchart = ParentFlowchart;
-            if (flowchart == null || !flowchart.isActiveAndEnabled)
+            // Not isActiveAndEnabled: as a scene loads, the Block (and so this) can get enabled
+            // before the Flowchart does
+            if (flowchart == null || !flowchart.gameObject.activeInHierarchy)
             {
                 return null;
             }

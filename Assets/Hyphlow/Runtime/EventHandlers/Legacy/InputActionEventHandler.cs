@@ -3,8 +3,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-using UnityEngine.Scripting.APIUpdating;
-
 namespace AtMycelia.Hyphlow.Legacy
 {
     /// <summary>
@@ -13,9 +11,9 @@ namespace AtMycelia.Hyphlow.Legacy
     [EventHandlerInfo("Input",
                       "Input Action",
                       "Execute a block when a targeted InputAction is performed. " +
-                      "Optionally reads the value from the action.")]
+                      "Optionally reads the value from the action.",
+                      showInMenu: false)]
     [AddComponentMenu("")]
-    [MovedFrom("AtMycelia.Hyphlow")]
     public class InputActionEventHandler : EventHandler
     {
         [SerializeField] protected InputActionReference inputAction;

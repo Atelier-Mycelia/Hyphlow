@@ -67,39 +67,6 @@ namespace AtMycelia.Hyphlow
         /// </summary>
         protected abstract void StopListening();
 
-        /// <summary>
-        /// The GameObject a target value refers to, or null if there isn't a living one.
-        /// </summary>
-        protected static GameObject HolderOf(object targetValue)
-        {
-            // The cast to UnityObj makes the null check catch destroyed objects too
-            if (targetValue as UnityObj == null)
-            {
-                return null;
-            }
-
-            return targetValue is Component component ?
-                component.gameObject :
-                targetValue as GameObject;
-        }
-
-        /// <summary>
-        /// What to call a target in summaries, or null if it isn't set.
-        /// </summary>
-        protected static string NameOf(AnyVariableData target)
-        {
-            IVariable variable = target?.VarRef;
-            if (variable != null)
-            {
-                return variable.Key;
-            }
-
-            UnityObj value = target?.BoxedValue as UnityObj;
-            return value != null ?
-                value.name :
-                null;
-        }
-
         protected const string NoTargetSummary = "Error: no target set.";
     }
 }

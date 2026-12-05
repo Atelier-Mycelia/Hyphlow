@@ -246,8 +246,26 @@ namespace AtMycelia.Hyphlow
 
         private static bool _isRebuilding, _rebuildPending;
 
+        /// <summary>
+        /// For variable dropdowns, before reading the registry. Rebuilds that happen on their own
+        /// (recompiles, leaving play mode...) have no local source, which leaves out private
+        /// variables, so this rebuilds for the Flowchart of whatever's being edited if needed.
+        /// </summary>
+        public static void EnsureBuiltFor(UnityEngine.Object edited)
+        {
+            Component component = edited as Component;
+            if (component != null && component.TryGetComponent(out Flowchart flowchart) &&
+                !ReferenceEquals(_localSource, flowchart))
+            {
+                Rebuild(flowchart);
+            }
+        }
+
+        private static IVariableSource _localSource;
+
         private static void RebuildNow(IVariableSource localSource)
         {
+            _localSource = localSource;
             RefreshSources();
             _registeredVars.Clear();
             _varsByType.Clear();

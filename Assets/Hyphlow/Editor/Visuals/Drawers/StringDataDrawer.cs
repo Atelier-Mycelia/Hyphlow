@@ -275,6 +275,7 @@ namespace AtMycelia.Hyphlow.EditorExt
             RegisterValidVars();
             void RegisterValidVars()
             {
+                VariableRegistry.EnsureBuiltFor(varDataProp.serializedObject.targetObject);
                 var validVars = VariableRegistry.GetVarsOfType(contentType);
                 _labelsSeen.Clear();
                 orderedLabels.Clear();

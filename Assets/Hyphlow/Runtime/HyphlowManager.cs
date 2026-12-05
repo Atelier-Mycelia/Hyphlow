@@ -11,6 +11,7 @@ namespace AtMycelia.Hyphlow
     {
         private void Awake()
         {
+            
             if (_s != null && _s != this)
             {
                 string warningMessage = $"Another instance of HyphlowManager " +
@@ -41,6 +42,12 @@ namespace AtMycelia.Hyphlow
         private static HyphlowManager _s;
 
         public EventDispatcher EventDispatcher { get; private set; }
+
+        private void OnApplicationFocus(bool focus) => ApplicationSignals.FocusChanged?.Invoke(focus);
+
+        private void OnApplicationPause(bool pause) => ApplicationSignals.PauseChanged?.Invoke(pause);
+
+        private void OnApplicationQuit() => ApplicationSignals.Quitting?.Invoke();
 
         private void OnDestroy()
         {

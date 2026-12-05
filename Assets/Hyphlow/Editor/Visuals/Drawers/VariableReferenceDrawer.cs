@@ -54,6 +54,7 @@ namespace AtMycelia.Hyphlow.EditorExt
             UnityObj targetObject = varRefProp.serializedObject.targetObject;
             Type[] allowedContentTypes = GetAllowedTypes(fieldInfo);
 
+            VariableRegistry.EnsureBuiltFor(targetObject);
             var validVarsInScene = VariableRegistry.GetVarsOfMultiTypes(allowedContentTypes, true);
 
             List<IVariable> candidates = new List<IVariable>(validVarsInScene.Values);

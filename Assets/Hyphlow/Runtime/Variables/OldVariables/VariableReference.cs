@@ -233,8 +233,9 @@ namespace AtMycelia.Hyphlow
 
                 var ourContentType = ourVar.ContentType;
                 var valueType = val?.GetType();
-                bool typesAreCompatible = TypeUtils.TypesCompatible(valueType, ourContentType);
-                bool canBeAssigned = (ourContentType.IsClass && val == null) || typesAreCompatible;
+                bool canBeAssigned = valueType == null ?
+                    ourContentType.IsClass :
+                    TypeUtils.TypesCompatible(ourContentType, valueType);
                 if (!canBeAssigned)
                 {
                     UnityObj ctx = _owningSource is UnityObj ?

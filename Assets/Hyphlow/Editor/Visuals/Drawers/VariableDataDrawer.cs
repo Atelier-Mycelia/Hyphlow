@@ -215,6 +215,7 @@ namespace AtMycelia.Hyphlow.EditorExt
             RegisterValidVars();
             void RegisterValidVars()
             {
+                VariableRegistry.EnsureBuiltFor(varDataProp.serializedObject.targetObject);
                 IReadOnlyDictionary<string, IVariable> validVars = GetValidVariables(varDataProp, fieldInfo);
                 _labelsSeen.Clear();
                 orderedLabels.Clear();

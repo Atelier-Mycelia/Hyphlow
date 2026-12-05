@@ -1,7 +1,5 @@
 using UnityEngine;
 
-using UnityEngine.Scripting.APIUpdating;
-
 namespace AtMycelia.Hyphlow.Legacy
 {
     /// <summary>
@@ -9,9 +7,9 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [EventHandlerInfo("Scene",
                       "Flowchart Enabled",
-                      "The block will execute when the Flowchart game object is enabled.")]
+                      "The block will execute when the Flowchart game object is enabled.",
+                      showInMenu: false)]
     [AddComponentMenu("")]
-    [MovedFrom("AtMycelia.Hyphlow")]
     public class FlowchartEnabled : EventHandler
     {   
         protected override void OnEnable()

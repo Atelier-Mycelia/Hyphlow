@@ -1,6 +1,5 @@
 using UnityEngine.Serialization;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow.Legacy
 {
@@ -9,9 +8,9 @@ namespace AtMycelia.Hyphlow.Legacy
 	/// </summary>
 	[EventHandlerInfo("MonoBehaviour",
 					  "Trigger",
-					  "The block will execute when a 2d or 3d physics trigger matching some basic conditions is met.")]
+					  "The block will execute when a 2d or 3d physics trigger matching some basic conditions is met.",
+					  showInMenu: false)]
 	[AddComponentMenu("")]
-	[MovedFrom("AtMycelia.Hyphlow")]
 	public class Trigger : BasePhysicsEventHandler
 	{
 		[Tooltip("Optional variable to store the collider that caused the trigger to occur.")]

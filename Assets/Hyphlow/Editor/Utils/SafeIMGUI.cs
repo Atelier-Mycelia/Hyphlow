@@ -16,6 +16,12 @@ namespace AtMycelia.Hyphlow.EditorExt
             {
                 drawAction?.Invoke();
             }
+            catch (ExitGUIException)
+            {
+                // Not a failure: Unity throws it to cut a GUI pass short, such as when a color
+                // or object picker opens, and has to be the one to catch it
+                throw;
+            }
             catch (Exception ex)
             {
                 if (!string.IsNullOrEmpty(context))
