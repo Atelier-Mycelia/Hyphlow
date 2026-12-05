@@ -214,9 +214,9 @@ MonoBehaviour:
   _saveBlocks: 1
   _saveVariables: 1
   _loadPriority: 0
-  _alwaysKeepGuid: 1
   nextValidVarID: 7
   _uniqueId: 225b61f2-3dd1-4d91-8f54-ee05edf7e70f
+  _uniqueIdOwnerGuid: 4ecd3eccefa01ca4da38d03c8e7c2a8d
   references:
     version: 2
     RefIds: []
@@ -245,6 +245,8 @@ MonoBehaviour:
   _blockName: ApplyForce
   _description: 
   _legacyEventHandler: {fileID: 114201986544531680}
+  _hyphandler:
+    rid: -2
   _legacyCommandList:
   - {fileID: 169150097741699801}
   - {fileID: 114128824974302672}
@@ -261,6 +263,11 @@ MonoBehaviour:
   _owner: {fileID: 114126325013622294}
   _nextValidCommandId: 1
   suppressAllAutoSelections: 1
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
 --- !u!114 &114201986544531680
 MonoBehaviour:
   m_ObjectHideFlags: 0

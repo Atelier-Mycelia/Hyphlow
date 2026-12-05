@@ -51,6 +51,9 @@ namespace AtMycelia.Hyphlow
         [FormerlySerializedAs("_legacyEventHandler")]
         [SerializeField] protected EventHandler _legacyEventHandler;
 
+        [Tooltip("An optional plain C# Event Handler. A Block has either this or a legacy one, never both.")]
+        [SerializeReference] protected Hyphandler _hyphandler;
+
         [FormerlySerializedAs("commandList")]
         [FormerlySerializedAs("_commandList")]
         [SerializeField] protected List<Command> _legacyCommandList = new List<Command>();
@@ -148,19 +151,15 @@ namespace AtMycelia.Hyphlow
                 ExecutionState prevState = _executionState;
                 _executionState = value;
 
-                if (prevState == ExecutionState.Executing)
-                {
-                    OnReturnToIdle();
-                }
                 if (_executionState == ExecutionState.Executing)
                 {
                     ExecStarted(this);
                     BlockSignals.BlockExecStarted(this);
                 }
-                else if (_executionState == ExecutionState.Idle)
+                else if (prevState == ExecutionState.Executing)
                 {
-                    ExecEnded(this);
-                    BlockSignals.BlockExecEnded(this);
+                    // Raises the end events itself, so they mustn't be raised here too
+                    OnReturnToIdle();
                 }
             }
         }
@@ -182,6 +181,43 @@ namespace AtMycelia.Hyphlow
         protected virtual void OnEnable()
         {
             Refresh();
+            SyncHyphandlerSubscription();
+        }
+
+        /// <summary>
+        /// Makes sure the only Hyphandler subscribed to its events is the one this Block holds right
+        /// now, and only while the Block is enabled. Unity can swap the instance out from under us
+        /// when it deserializes in place (undo, inspector edits...), which would otherwise leave the
+        /// old instance subscribed and the new one deaf.
+        /// </summary>
+        private void SyncHyphandlerSubscription()
+        {
+            bool shouldBeSubscribed = _hyphandler != null && isActiveAndEnabled;
+            if (_subscribedHyphandler != null &&
+                (!shouldBeSubscribed || !ReferenceEquals(_subscribedHyphandler, _hyphandler)))
+            {
+                _subscribedHyphandler.Disable();
+                _subscribedHyphandler = null;
+            }
+
+            if (!shouldBeSubscribed)
+            {
+                return;
+            }
+
+            _hyphandler.ParentBlock = this;
+            _hyphandler.Enable();
+            if (_hyphandler.IsEnabled)
+            {
+                _subscribedHyphandler = _hyphandler;
+            }
+        }
+
+        private Hyphandler _subscribedHyphandler;
+
+        protected virtual void OnDisable()
+        {
+            SyncHyphandlerSubscription();
         }
 
         public virtual void Refresh()
@@ -214,18 +250,27 @@ namespace AtMycelia.Hyphlow
 
         private void EnsureEventHandlerOwnership()
         {
-            if (_legacyEventHandler == null)
+            if (_hyphandler != null)
+            {
+                _hyphandler.ParentBlock = this;
+                if (_legacyEventHandler != null)
+                {
+                    Debug.LogWarning($"{this} has both a legacy EventHandler and a Hyphandler. " +
+                        "Only the legacy one will be used until one of them is removed.", this);
+                }
+            }
+
+            // A stale legacy handler still pointing here mustn't push out a Hyphandler
+            if (_legacyEventHandler == null && _hyphandler == null)
             {
                 RecoverLegacyEventHandlerFromComponents();
             }
 
             if (_legacyEventHandler == null)
             {
-                _eventHandler = null;
                 return;
             }
 
-            _eventHandler = _legacyEventHandler;
             if (!ReferenceEquals(_legacyEventHandler.ParentBlock, this))
             {
                 _legacyEventHandler.ParentBlock = this;
@@ -253,7 +298,6 @@ namespace AtMycelia.Hyphlow
                 if (ReferenceEquals(candidate.ParentBlock, this))
                 {
                     _legacyEventHandler = candidate;
-                    _eventHandler = candidate;
 #if UNITY_EDITOR
                     if (!Application.isPlaying)
                     {
@@ -340,38 +384,53 @@ namespace AtMycelia.Hyphlow
         public virtual string Description { get { return _description; } }
 
         /// <summary>
-        /// An optional Event Handler which can execute the block when an event occurs.
-        /// Note: Using the concrete class instead of the interface here because 
-        /// of weird editor behaviour.
+        /// An optional Event Handler which can execute the block when an event occurs: either a
+        /// legacy (MonoBehaviour) <see cref="Hyphlow.EventHandler"/> or a <see cref="Hyphandler"/>.
+        /// Assigning one clears the other.
         /// </summary>
         public virtual IEventHandler EventHandler
         {
             get
             {
-                if (_eventHandler == null && _legacyEventHandler != null)
+                // Unity's null check, so a destroyed legacy handler doesn't hide the Hyphandler
+                if (_legacyEventHandler != null)
                 {
-                    _eventHandler = _legacyEventHandler;
+                    return _legacyEventHandler;
                 }
-                return _eventHandler;
+                return _hyphandler;
             }
             set
             {
-                if (ReferenceEquals(_eventHandler, value))
+                if (ReferenceEquals(EventHandler, value))
                 {
                     return;
                 }
 
-                _eventHandler = value;
-                _legacyEventHandler = value as EventHandler;
-
-                if (_eventHandler != null)
+                if (value != null && !(value is EventHandler) && !(value is Hyphandler))
                 {
-                    _eventHandler.ParentBlock = this;
+                    Debug.LogError($"{this} can't hold an Event Handler of type {value.GetType().Name}. " +
+                        $"It must derive from either {nameof(Hyphlow.EventHandler)} or {nameof(Hyphandler)}.", this);
+                    return;
+                }
+
+                Hyphandler previousHyphandler = _hyphandler;
+                _legacyEventHandler = value as EventHandler;
+                _hyphandler = value as Hyphandler;
+
+                if (value != null)
+                {
+                    value.ParentBlock = this;
+                }
+
+                SyncHyphandlerSubscription();
+
+                // Only after the sync, since unsubscribing may still need to reach the host
+                if (previousHyphandler != null && !ReferenceEquals(previousHyphandler, _hyphandler))
+                {
+                    previousHyphandler.ParentBlock = null;
                 }
             }
         }
-
-        private IEventHandler _eventHandler;
 
         /// <summary>
         /// The currently executing command.
@@ -617,9 +676,13 @@ namespace AtMycelia.Hyphlow
             return result;
         }
 
+        /// <summary>
+        /// Returns null if this Block has no Command with that id.
+        /// </summary>
         public virtual ICommand GetCommandWithId(byte id)
         {
-            ICommand result = _commandListDict[id];
+            // Not the indexer: BlockManager asks every Block in turn, so a miss is normal
+            _commandListDict.TryGetValue(id, out ICommand result);
             return result;
         }
 
@@ -690,9 +753,8 @@ namespace AtMycelia.Hyphlow
             if (legCommand != null)
             {
                 _legacyCommandList.Insert(index, legCommand);
+                legCommand.CommandIndex = index;
             }
-
-            legCommand.CommandIndex = index;
 
             if (triggerSignals)
             {
@@ -727,16 +789,26 @@ namespace AtMycelia.Hyphlow
 
         public virtual bool RemoveCommandWithId(byte id, bool triggerSignals = true)
         {
-            ICommand toRemove = _commandListDict[id];
+            if (!_commandListDict.TryGetValue(id, out ICommand toRemove))
+            {
+                return false;
+            }
+
             bool successfulRemoval = Remove(toRemove, triggerSignals);
             return successfulRemoval;
         }
 
         public virtual bool Remove(ICommand cmd, bool triggerSignals = true)
         {
-            bool alreadyRegistered = _commandListDict.TryGetValue(cmd.ItemId, out ICommand existingCmd)
-                && existingCmd == cmd;
-            if (alreadyRegistered)
+            if (ReferenceEquals(cmd, null))
+            {
+                return false;
+            }
+
+            int listIndex = IndexOfByReference(cmd);
+            bool inLookup = _commandListDict.TryGetValue(cmd.ItemId, out ICommand existingCmd)
+                && ReferenceEquals(existingCmd, cmd);
+            if (listIndex < 0 && !inLookup)
             {
                 return false;
             }
@@ -746,31 +818,59 @@ namespace AtMycelia.Hyphlow
                 CommandSignals.PreCommandRemoved(cmd, this);
             }
 
-            Command legCommand = cmd as Command;
-            bool successfulRemoval = _legacyCommandList.Remove(legCommand);
-            if (successfulRemoval)
+            if (listIndex >= 0)
             {
-                _legacyCommandList.Remove(legCommand);
-                _commandListDict.Remove(cmd.ItemId);
-
-                if (triggerSignals)
-                {
-                    cmd.OnCommandRemoved(this);
-                    CommandSignals.CommandRemoved(cmd, this);
-                }
-
+                _legacyCommandList.RemoveAt(listIndex);
             }
-            return successfulRemoval;
+
+            if (inLookup)
+            {
+                _commandListDict.Remove(cmd.ItemId);
+            }
+
+            if (triggerSignals)
+            {
+                cmd.OnCommandRemoved(this);
+                CommandSignals.CommandRemoved(cmd, this);
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// The editor destroys Commands before removing them, and List.Remove would match
+        /// any destroyed Command (Unity treats them all as equal to null), not just this one.
+        /// </summary>
+        private int IndexOfByReference(ICommand cmd)
+        {
+            for (int i = 0; i < _legacyCommandList.Count; i++)
+            {
+                if (ReferenceEquals(_legacyCommandList[i], cmd))
+                {
+                    return i;
+                }
+            }
+
+            return -1;
         }
 
         public virtual bool RemoveAllCommands(bool triggerSignals = true)
         {
             bool anyToRemove = _legacyCommandList.Count > 0;
-            while (_legacyCommandList.Count > 0)
+            // Back to front, so removing doesn't shift what's left to go through
+            for (int i = _legacyCommandList.Count - 1; i >= 0; i--)
             {
-                var cmd = _legacyCommandList[0];
+                Command cmd = _legacyCommandList[i];
+                if (ReferenceEquals(cmd, null))
+                {
+                    _legacyCommandList.RemoveAt(i);
+                    continue;
+                }
+
                 Remove(cmd, triggerSignals);
             }
+
+            _commandListDict.Clear();
             return anyToRemove;
         }
 
@@ -793,6 +893,7 @@ namespace AtMycelia.Hyphlow
         protected virtual void OnValidate()
         {
             hideFlags = HideFlags.HideInInspector;
+            _hyphandler?.Validate();
 #if UNITY_EDITOR
             if (_owner == null)
             {
@@ -810,6 +911,12 @@ namespace AtMycelia.Hyphlow
 
         public virtual void OnAfterDeserialize()
         {
+            // Plain field assignment, so it's safe here; deserialization may have made a new instance
+            if (_hyphandler != null)
+            {
+                _hyphandler.ParentBlock = this;
+            }
+
 #if UNITY_EDITOR
             EditorApplication.delayCall += () =>
             {
@@ -819,6 +926,8 @@ namespace AtMycelia.Hyphlow
                 }
 
                 AssertOwnershipAndUpdateIndexes();
+                // Can't be done during deserialization itself, since it touches the Unity API
+                SyncHyphandlerSubscription();
             };
 #endif
         }

@@ -1,4 +1,3 @@
-//#define DEBUG
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
@@ -43,398 +42,45 @@ namespace AtMycelia.Hyphlow.EditorExt
                 PrepareCommandForSnapshot(commandEl as Command, isCut);
                 _commands.Add(new ClipboardObject(commandEl as Command));
             }
-            if (block.EventHandler != null)
+            if (block.EventHandler is UnityObj legacyHandler)
             {
-                _eventHandler = new ClipboardObject(block.EventHandler as UnityObj);
+                _eventHandler = new ClipboardObject(legacyHandler);
+            }
+            else if (block.EventHandler is Hyphandler hyphandler)
+            {
+                // Snapshotted by value, so later edits to the source don't leak into the paste
+                _hyphandlerSnapshot = HyphandlerCopier.DeepCopy(hyphandler);
             }
         }
+
+        protected Hyphandler _hyphandlerSnapshot;
 
         public virtual int BlockID { get; protected set; }
-
-        protected void CopyProperties(SerializedObject source, UnityObj dest, 
-            params SerializedPropertyType[] excludeTypes)
-        {
-            var destSO = new SerializedObject(dest);
-            destSO.Update();
-
-            var prop = source.GetIterator();
-
-            while (prop.NextVisible(true))
-            {
-                if (ShouldSkipSourceProperty(prop, excludeTypes))
-                {
-                    continue;
-                }
-
-                if (!TryGetDestinationProperty(destSO, prop, out var destProp))
-                {
-                    continue;
-                }
-
-                if (TryCopyManagedReferenceProperty(prop, destProp))
-                {
-                    continue;
-                }
-
-                if (!IsCompatiblePropertyPair(prop, destProp))
-                {
-                    continue;
-                }
-
-                CopySerializedPropertyWithContext(destSO, prop, destProp);
-            }
-
-            destSO.ApplyModifiedProperties();
-        }
-
-        private static bool ShouldSkipSourceProperty(SerializedProperty sourceProp, 
-            SerializedPropertyType[] excludeTypes)
-        {
-            if (excludeTypes.Contains(sourceProp.propertyType))
-            {
-                LogSkippedProperty(sourceProp, null, "ExcludedType");
-                return true;
-            }
-
-            return false;
-        }
-
-        private static bool TryGetDestinationProperty(SerializedObject destSO, SerializedProperty sourceProp, 
-            out SerializedProperty destProp)
-        {
-            destProp = destSO.FindProperty(sourceProp.propertyPath);
-            if (destProp == null)
-            {
-                LogSkippedProperty(sourceProp, null, "DestinationNotFound");
-                return false;
-            }
-
-            return true;
-        }
-
-        private static bool TryCopyManagedReferenceProperty(SerializedProperty sourceProp, SerializedProperty destProp)
-        {
-            if (sourceProp.propertyType != SerializedPropertyType.ManagedReference ||
-                destProp.propertyType != SerializedPropertyType.ManagedReference)
-            {
-                return false;
-            }
-
-            if (!TryCopyManagedReference(sourceProp, destProp))
-            {
-                LogSkippedProperty(sourceProp, destProp, "ManagedReferenceCopyFailed");
-            }
-
-            return true;
-        }
-
-        private static bool IsCompatiblePropertyPair(SerializedProperty sourceProp, SerializedProperty destProp)
-        {
-            if (destProp.propertyType != sourceProp.propertyType)
-            {
-                LogSkippedProperty(sourceProp, destProp, "PropertyTypeMismatch");
-                return false;
-            }
-
-            if (destProp.type != sourceProp.type)
-            {
-                LogSkippedProperty(sourceProp, destProp, "UnderlyingTypeMismatch");
-                return false;
-            }
-
-            return true;
-        }
-
-        private static void CopySerializedPropertyWithContext(
-            SerializedObject destSO,
-            SerializedProperty sourceProp,
-            SerializedProperty destProp)
-        {
-            try
-            {
-                if (ShouldUseJsonFallbackForTargetButton(sourceProp))
-                {
-                    CopyObjectWithJson(sourceProp.serializedObject.targetObject, destSO.targetObject);
-                    LogJsonFallback(sourceProp);
-                    return;
-                }
-
-                if (sourceProp.type == nameof(AnyVariableData))
-                {
-                    LogAnyVariableDataDetails(sourceProp, destProp);
-                }
-
-                LogCopyAttempt(sourceProp, destProp);
-                BeginCopyContext(sourceProp, destProp, destSO.targetObject);
-                destSO.CopyFromSerializedProperty(sourceProp);
-            }
-            catch (System.Exception ex)
-            {
-                LogCopyFailed(sourceProp, destProp, ex);
-            }
-            finally
-            {
-                EndCopyContext();
-            }
-        }
-
-        private static bool ShouldUseJsonFallbackForTargetButton(SerializedProperty sourceProp)
-        {
-            return sourceProp != null &&
-                   sourceProp.type == nameof(AnyVariableData) &&
-                   sourceProp.propertyPath == "_targetButton";
-        }
-
-        private static void CopyObjectWithJson(UnityObj source, UnityObj dest)
-        {
-            if (source == null || dest == null)
-            {
-                return;
-            }
-
-            var json = EditorJsonUtility.ToJson(source);
-            EditorJsonUtility.FromJsonOverwrite(json, dest);
-        }
-
-        [System.Diagnostics.Conditional("DEBUG")]
-        private static void LogJsonFallback(SerializedProperty sourceProp)
-        {
-            if (sourceProp == null)
-            {
-                return;
-            }
-
-            Debug.Log($"[Hyphlow] JSON fallback used for '{sourceProp.propertyPath}'.");
-        }
-
-        [System.Diagnostics.Conditional("DEBUG")]
-        private static void LogAnyVariableDataDetails(SerializedProperty sourceProp, SerializedProperty destProp)
-        {
-            if (sourceProp == null)
-            {
-                return;
-            }
-
-            var sourceDataProp = sourceProp.FindPropertyRelative("_data");
-            var destDataProp = destProp != null ? destProp.FindPropertyRelative("_data") : null;
-
-            var sourceBacking = sourceProp.FindPropertyRelative("_backingVarRef");
-            var destBacking = destProp != null ? destProp.FindPropertyRelative("_backingVarRef") : null;
-
-            var sourceDataType = sourceDataProp != null ? sourceDataProp.managedReferenceFullTypename : "null";
-            var destDataType = destDataProp != null ? destDataProp.managedReferenceFullTypename : "null";
-
-            var sourceVarRef = FormatVarRef(sourceBacking);
-            var destVarRef = FormatVarRef(destBacking);
-
-            Debug.Log(
-                $"[Hyphlow] AnyVariableData '{sourceProp.propertyPath}' " +
-                $"_data: {sourceDataType} -> {destDataType} " +
-                $"_backingVarRef: {sourceVarRef} -> {destVarRef}");
-        }
-
-        private static string FormatVarRef(SerializedProperty varRefProp)
-        {
-            if (varRefProp == null)
-            {
-                return "null";
-            }
-
-            var itemIdProp = varRefProp.FindPropertyRelative("_itemId");
-            var ownerProp = varRefProp.FindPropertyRelative("_owningSource");
-
-            var itemId = itemIdProp != null ? itemIdProp.intValue.ToString() : "null";
-            var owner = ownerProp != null ? ownerProp.objectReferenceValue : null;
-            var ownerName = owner != null ? owner.name : "null";
-            var ownerType = owner != null ? owner.GetType().Name : "null";
-
-            return $"itemId={itemId}, owner={ownerName} ({ownerType})";
-        }
-
-        private static bool _logHookInstalled;
-        private static bool _captureCopyErrors;
-        private static string _currentCopyPropertyPath;
-        private static string _currentCopyPropertyType;
-        private static string _currentCopyFieldType;
-        private static string _currentCopyDestPropertyType;
-        private static string _currentCopyDestFieldType;
-        private static string _currentCopyTargetType;
-
-        [System.Diagnostics.Conditional("DEBUG")]
-        private static void BeginCopyContext(SerializedProperty sourceProp, SerializedProperty destProp, UnityObj target)
-        {
-            EnsureLogHookInstalled();
-
-            _captureCopyErrors = true;
-            _currentCopyPropertyPath = sourceProp.propertyPath;
-            _currentCopyPropertyType = sourceProp.propertyType.ToString();
-            _currentCopyFieldType = sourceProp.type;
-            _currentCopyDestPropertyType = destProp != null ? destProp.propertyType.ToString() : "null";
-            _currentCopyDestFieldType = destProp != null ? destProp.type : "null";
-            _currentCopyTargetType = target != null ? target.GetType().FullName : "null";
-        }
-
-        [System.Diagnostics.Conditional("DEBUG")]
-        private static void EndCopyContext()
-        {
-            _captureCopyErrors = false;
-            _currentCopyPropertyPath = null;
-            _currentCopyPropertyType = null;
-            _currentCopyFieldType = null;
-            _currentCopyDestPropertyType = null;
-            _currentCopyDestFieldType = null;
-            _currentCopyTargetType = null;
-        }
-
-        [System.Diagnostics.Conditional("DEBUG")]
-        private static void EnsureLogHookInstalled()
-        {
-            if (_logHookInstalled)
-            {
-                return;
-            }
-
-            Application.logMessageReceived += OnLogMessageReceived;
-            _logHookInstalled = true;
-        }
-
-        private static void OnLogMessageReceived(string condition, string stackTrace, LogType type)
-        {
-            if (!_captureCopyErrors || type != LogType.Error)
-            {
-                return;
-            }
-
-            if (!condition.Contains("Destination property underlying types does not match the given one"))
-            {
-                return;
-            }
-
-            Debug.Log(
-                $"[Hyphlow] Unity copy error at '{_currentCopyPropertyPath}' " +
-                $"({_currentCopyPropertyType}, {_currentCopyFieldType}) -> ({_currentCopyDestPropertyType}, " +
-                $"{_currentCopyDestFieldType}) " +
-                $"Target: {_currentCopyTargetType}");
-        }
-
-        [System.Diagnostics.Conditional("DEBUG")]
-        private static void LogCopyAttempt(SerializedProperty sourceProp, SerializedProperty destProp)
-        {
-            if (sourceProp == null)
-            {
-                return;
-            }
-
-            var destPropertyType = destProp != null ? destProp.propertyType.ToString() : "null";
-            var destFieldType = destProp != null ? destProp.type : "null";
-
-            Debug.Log(
-                $"[Hyphlow] Copy attempt '{sourceProp.propertyPath}' " +
-                $"({sourceProp.propertyType}, {sourceProp.type}) -> ({destPropertyType}, {destFieldType})");
-        }
-
-        [System.Diagnostics.Conditional("DEBUG")]
-        private static void LogCopyFailed(SerializedProperty sourceProp, SerializedProperty destProp, System.Exception ex)
-        {
-            if (sourceProp == null)
-            {
-                return;
-            }
-
-            var destPropertyType = destProp != null ? destProp.propertyType.ToString() : "null";
-            var destFieldType = destProp != null ? destProp.type : "null";
-
-            Debug.Log(
-                $"[Hyphlow] Copy failed '{sourceProp.propertyPath}' " +
-                $"({sourceProp.propertyType}, {sourceProp.type}) -> ({destPropertyType}, {destFieldType}) " +
-                $"Exception: {ex.GetType().Name} - {ex.Message}");
-        }
-
-        private static bool TryCopyManagedReference(SerializedProperty sourceProp, SerializedProperty destProp)
-        {
-            if (sourceProp == null || destProp == null)
-            {
-                return false;
-            }
-
-            var sourceValue = sourceProp.managedReferenceValue;
-            if (sourceValue == null)
-            {
-                destProp.managedReferenceValue = null;
-                return true;
-            }
-
-            if (destProp.managedReferenceValue == null ||
-                destProp.managedReferenceValue.GetType() != sourceValue.GetType())
-            {
-                destProp.managedReferenceValue = System.Activator.CreateInstance(sourceValue.GetType());
-            }
-
-            var json = EditorJsonUtility.ToJson(sourceValue);
-            EditorJsonUtility.FromJsonOverwrite(json, destProp.managedReferenceValue);
-            return true;
-        }
-
-        [System.Diagnostics.Conditional("DEBUG")]
-        private static void LogSkippedProperty(SerializedProperty sourceProp, SerializedProperty destProp, 
-            string reason)
-        {
-            if (sourceProp == null)
-            {
-                return;
-            }
-
-            var destPropertyType = destProp != null ? destProp.propertyType.ToString() : "null";
-            var destFieldType = destProp != null ? destProp.type : "null";
-
-            Debug.Log(
-                $"[Hyphlow] Skipped property '{sourceProp.propertyPath}' " +
-                $"({sourceProp.propertyType}, {sourceProp.type}) -> ({destPropertyType}, {destFieldType}) " +
-                $"Reason: {reason}");
-        }
 
         internal IBlock PasteBlock(IFlowchartHostCore flowWind, Flowchart flowchart)
         {
             var newBlock = flowWind.CreateBlock(flowchart, Vector2.zero);
 
-            // Copy all command serialized properties
-            // Copy references to match duplication behavior
             for (int i = 0; i < _commands.Count; i++)
             {
                 ClipboardObject commandEl = _commands[i];
                 var newCommand = flowchart.AddCommand(commandEl.type, newBlock as Block);
-
-                if (newCommand.NonStandardPaste)
-                {
-                    ApplyJson(commandEl, newCommand as UnityObj);
-                }
-                else if (HasValidTarget(commandEl))
-                {
-                    // Default path — safe for simple, flat, non-polymorphic Commands
-                    CopyProperties(commandEl.serializedObject, newCommand as UnityObj);
-                }
-                else
-                {
-                    ApplyJson(commandEl, newCommand as UnityObj);
-                }
-
+                ApplyJson(commandEl, newCommand as UnityObj);
             }
 
             // Copy event handler
             if (_eventHandler != null)
             {
                 var newEventHandler = Undo.AddComponent(flowchart.gameObject, _eventHandler.type) as EventHandler;
-                if (HasValidTarget(_eventHandler))
-                {
-                    CopyProperties(_eventHandler.serializedObject, newEventHandler);
-                }
-                else
-                {
-                    ApplyJson(_eventHandler, newEventHandler);
-                }
+                ApplyJson(_eventHandler, newEventHandler);
 
                 newEventHandler.ParentBlock = newBlock;
                 newBlock.EventHandler = newEventHandler;
+            }
+            else if (_hyphandlerSnapshot != null)
+            {
+                // Copied again so that repeated pastes don't share an instance
+                newBlock.EventHandler = HyphandlerCopier.DeepCopy(_hyphandlerSnapshot);
             }
 
             // Copy block properties, but do not copy references because those were just assigned
@@ -446,7 +92,27 @@ namespace AtMycelia.Hyphlow.EditorExt
             return newBlock;
         }
 
-        internal void RestoreObjectReferences(IBlock pastedBlock, Flowchart flowchart, 
+        /// <summary>
+        /// Deep copies Hyphandlers through Unity's own cloning. JSON won't do:
+        /// EditorJsonUtility drops object references nested in [SerializeReference] data.
+        /// </summary>
+        internal class HyphandlerCopier : ScriptableObject
+        {
+            [SerializeReference] protected Hyphandler _hyphandler;
+
+            internal static Hyphandler DeepCopy(Hyphandler toCopy)
+            {
+                var holder = CreateInstance<HyphandlerCopier>();
+                holder._hyphandler = toCopy;
+                HyphandlerCopier clonedHolder = Instantiate(holder);
+                Hyphandler result = clonedHolder._hyphandler;
+                DestroyImmediate(holder);
+                DestroyImmediate(clonedHolder);
+                return result;
+            }
+        }
+
+        internal void RestoreObjectReferences(IBlock pastedBlock, Flowchart flowchart,
             IDictionary<ushort, IBlock> pastedBlockLookup)
         {
             if (pastedBlock == null || flowchart == null)
@@ -509,13 +175,10 @@ namespace AtMycelia.Hyphlow.EditorExt
             }
         }
 
-        private static bool HasValidTarget(ClipboardObject clipboardObject)
-        {
-            return clipboardObject != null &&
-                   clipboardObject.serializedObject != null &&
-                   clipboardObject.serializedObject.targetObject != null;
-        }
-
+        /// <remarks>
+        /// The JSON lacks the object references nested in [SerializeReference] data, so
+        /// <see cref="RestoreObjectReferences"/> has to run afterwards.
+        /// </remarks>
         private static void ApplyJson(ClipboardObject source, UnityObj dest)
         {
             if (source == null || dest == null || string.IsNullOrEmpty(source.json))
@@ -548,7 +211,15 @@ namespace AtMycelia.Hyphlow.EditorExt
                     continue;
                 }
 
-                if (snapshot.IsBlock)
+                if (snapshot.Other != null)
+                {
+                    // Only fills in what the JSON lost
+                    if (destProp.objectReferenceValue == null)
+                    {
+                        destProp.objectReferenceValue = snapshot.Other;
+                    }
+                }
+                else if (snapshot.IsBlock)
                 {
                     IBlock resolved = null;
 

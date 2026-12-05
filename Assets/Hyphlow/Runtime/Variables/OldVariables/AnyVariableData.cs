@@ -42,7 +42,8 @@ namespace AtMycelia.Hyphlow
                 }
 
                 Type valueType = value.GetType();
-                if (_data.ContentType.Equals(valueType))
+                // Subclasses count, such as a RectTransform for a Transform
+                if (_data.ContentType.IsAssignableFrom(valueType))
                 {
                     _data.BoxedValue = value;
                 }
@@ -137,6 +138,11 @@ namespace AtMycelia.Hyphlow
         }
 
         public override Type ContentType => _data?.ContentType;
+
+        internal bool SharesDataWith(AnyVariableData other)
+        {
+            return _data != null && ReferenceEquals(_data, other?._data);
+        }
 
         public bool HasReference(IVariable var)
         {

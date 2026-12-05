@@ -93,8 +93,12 @@ namespace AtMycelia.Hyphlow
 
         protected virtual void EnsureOwner()
         {
-            if (_unityObjOwner is IVariableSource)
+            if (_unityObjOwner is IVariableSource knownOwner)
             {
+                // The inner manager's owner isn't serialized, so after a load it's empty and
+                // would default to the manager itself. Refreshing then stamps that on the
+                // variables, which can't be saved as the owner of a reference to them.
+                _variableManager.VarOwner = knownOwner;
                 return;
             }
 

@@ -32,7 +32,6 @@ namespace VScriptingTests.FlowchartLifecycle
             fcHolder = new GameObject("TestFlowchart_InstantiationTestHolder");
             toDestroyOnTearDown.Add(fcHolder);
             testFc = fcHolder.AddComponent<Flowchart>();
-            testFc.AlwaysKeepGuid = false;
             Block blockAdded = testFc.CreateBlock(new Vector2(0, 0)) as Block;
             TestGameStarted testGameStarted = fcHolder.AddComponent<TestGameStarted>();
             blockAdded.EventHandler = testGameStarted;
@@ -121,7 +120,7 @@ namespace VScriptingTests.FlowchartLifecycle
 
         }
 
-        private class TestGameStarted : GameStarted
+        private class TestGameStarted : AtMycelia.Hyphlow.Legacy.GameStarted
         {
             public static int TriggerCount;
             public override void Trigger()

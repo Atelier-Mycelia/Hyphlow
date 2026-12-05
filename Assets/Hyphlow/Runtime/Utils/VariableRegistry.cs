@@ -46,6 +46,8 @@ namespace AtMycelia.Hyphlow
                 AssemblyReloadEvents.afterAssemblyReload += InitializeDelayed;
                 EditorSceneManager.sceneOpened += OnSceneOpened;
                 EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
+                PrefabStage.prefabStageOpened += OnPrefabStageChanged;
+                PrefabStage.prefabStageClosing += OnPrefabStageChanged;
             }
             else
             {
@@ -53,11 +55,19 @@ namespace AtMycelia.Hyphlow
                 AssemblyReloadEvents.afterAssemblyReload -= InitializeDelayed;
                 EditorSceneManager.sceneOpened -= OnSceneOpened;
                 EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
+                PrefabStage.prefabStageOpened -= OnPrefabStageChanged;
+                PrefabStage.prefabStageClosing -= OnPrefabStageChanged;
             }
 #endif
         }
 
 #if UNITY_EDITOR
+        // Which Flowcharts' variables can be picked depends on whether prefab mode is open
+        private static void OnPrefabStageChanged(PrefabStage _)
+        {
+            RequestRebuild();
+        }
+
         private static void OnPlayModeStateChanged(PlayModeStateChange change)
         {
             if (change == PlayModeStateChange.ExitingPlayMode)
@@ -106,10 +116,10 @@ namespace AtMycelia.Hyphlow
                 FlowchartSignals.FlowchartDestroyed += OnFlowchartDestroyed;
                 VariableSignals.PostValueChange += OnVariableValueChanged;
 
-                VarSetSignals.VsaEnabled -= OnVsaChanged;
-                VarSetSignals.VsaDisabled -= OnVsaChanged;
-                VarSetSignals.VariableAdded -= OnAnyVariableChanged;
-                VarSetSignals.VariableRemoved -= OnAnyVariableChanged;
+                VarSetSignals.VsaEnabled += OnVsaChanged;
+                VarSetSignals.VsaDisabled += OnVsaChanged;
+                VarSetSignals.VariableAdded += OnAnyVariableChanged;
+                VarSetSignals.VariableRemoved += OnAnyVariableChanged;
             }
             else
             {
@@ -128,13 +138,40 @@ namespace AtMycelia.Hyphlow
 
         private static void OnVsaChanged(VariableSet asset)
         {
-            Rebuild();
+            RequestRebuild();
         }
 
         private static void OnAnyVariableChanged(VariableSet _, IVariable _2)
         {
-            Rebuild();
+            RequestRebuild();
         }
+
+        /// <summary>
+        /// For the VarSetSignals, which can come in bursts (a set with many variables
+        /// getting edited, or many sets loading), so in the editor they share one rebuild.
+        /// </summary>
+        private static void RequestRebuild()
+        {
+#if UNITY_EDITOR
+            if (_rebuildQueued)
+            {
+                return;
+            }
+
+            _rebuildQueued = true;
+            EditorApplication.delayCall += () =>
+            {
+                _rebuildQueued = false;
+                Rebuild();
+            };
+#else
+            Rebuild();
+#endif
+        }
+
+#if UNITY_EDITOR
+        private static bool _rebuildQueued;
+#endif
 
         private static void OnVariableValueChanged(IVariable variable, object arg2)
         {
@@ -181,6 +218,36 @@ namespace AtMycelia.Hyphlow
 
         public static void Rebuild(IVariableSource localSource = null)
         {
+            // Finding the sets loads them, and a set's OnEnable raises VsaEnabled, which
+            // would land us back here mid-rebuild. So those requests wait for this one.
+            if (_isRebuilding)
+            {
+                _rebuildPending = true;
+                return;
+            }
+
+            _isRebuilding = true;
+            try
+            {
+                RebuildNow(localSource);
+            }
+            finally
+            {
+                _isRebuilding = false;
+            }
+
+            if (_rebuildPending)
+            {
+                // The sets are all loaded by now, so this won't come back around again
+                _rebuildPending = false;
+                Rebuild(localSource);
+            }
+        }
+
+        private static bool _isRebuilding, _rebuildPending;
+
+        private static void RebuildNow(IVariableSource localSource)
+        {
             RefreshSources();
             _registeredVars.Clear();
             _varsByType.Clear();
@@ -197,6 +264,7 @@ namespace AtMycelia.Hyphlow
                         string key = string.Format(_localSourceKeyFormat,
                             localSource.Name, toRegister.Key);
                         Register(key, toRegister);
+                        StampOwner(toRegister, localSource);
                     }
                 }
             }
@@ -209,7 +277,10 @@ namespace AtMycelia.Hyphlow
                 IReadOnlyList<Flowchart> otherFcs = FindFlowchartsToGoThrough();
                 IReadOnlyList<Flowchart> FindFlowchartsToGoThrough()
                 {
-                    IReadOnlyList<Flowchart> cachedFcs = FlowchartRegistry.GetFlowcharts();
+                    // Only the ones the source being edited could actually refer to; see
+                    // FlowchartRegistry.GetFlowchartsReachableFrom
+                    IReadOnlyList<Flowchart> cachedFcs = FlowchartRegistry.GetFlowchartsReachableFrom(
+                        localSource as UnityEngine.Object);
                     List<Flowchart> toGoThrough = new List<Flowchart>(cachedFcs.Count);
 
                     for (int i = 0; i < cachedFcs.Count; i++)
@@ -232,9 +303,7 @@ namespace AtMycelia.Hyphlow
                     for (int j = 0; j < otherVars.Count; j++)
                     {
                         IVariable toRegister = otherVars[j];
-                        bool isVisible = (toRegister.Scope & AccessScopeDefaults.VisibleToOutsiders)
-                            != 0;
-                        if (!isVisible)
+                        if (!AccessScopeDefaults.IsVisibleToOutsiders(toRegister.Scope))
                         {
                             continue;
                         }
@@ -245,6 +314,7 @@ namespace AtMycelia.Hyphlow
                         string key = string.Format(_nonLocalFlowchartKeyFormat,
                             otherElem.gameObject.name, toRegister.Key);
                         Register(key, toRegister);
+                        StampOwner(toRegister, otherElem);
                     }
                 }
             }
@@ -266,16 +336,30 @@ namespace AtMycelia.Hyphlow
                         IVariable toRegister = sourceVariables[j];
                         string key = string.Format(_globalSourceKeyFormat, source.name, toRegister.Key);
                         Register(key, toRegister);
-                        bool isLegacyVariable = toRegister is Variable;
-                        if (!isLegacyVariable)
-                        {
-                            toRegister.Owner = source;
-                        }
+                        StampOwner(toRegister, source);
                     }
                 }
             }
 
             RegistryChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// Owners aren't serialized, and the cached one can be missing or wrong (for example
+        /// after a load). The registry knows which source each variable came from, so it
+        /// makes sure the variable agrees. Otherwise, something that saves a reference to
+        /// the variable (like a variable data field) would record it without an owner.
+        /// </summary>
+        private static void StampOwner(IVariable variable, IVariableSource source)
+        {
+            bool isLegacyVariable = variable is Variable;
+            // Legacy variables always belong to the Flowchart they're on, and refuse setting it
+            if (isLegacyVariable || ReferenceEquals(variable.Owner, source))
+            {
+                return;
+            }
+
+            variable.Owner = source;
         }
 
 

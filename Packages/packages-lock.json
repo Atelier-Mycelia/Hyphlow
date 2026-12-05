@@ -7,7 +7,7 @@
       "dependencies": {
         "com.unity.textmeshpro": "3.0.6"
       },
-      "hash": "8f2e8b2a4ed6595af188c985ffa2a5227fbff3dc"
+      "hash": "6e1d01087179a252c1225b91f553218c528d0e59"
     },
     "com.ateliermycelia.hyphatween": {
       "version": "https://github.com/Atelier-Mycelia/HyphaTween.git?path=Assets/HyphaTween#v1.1.1Dev",
@@ -16,7 +16,7 @@
       "dependencies": {
         "com.ateliermycelia.commonlib": "1.4.1"
       },
-      "hash": "83f5254f2a126cc14e76a06748a5b0229e8a02ca"
+      "hash": "4245802db43061e6a8a88c2dadca6036a047ccf4"
     },
     "com.ateliermycelia.myceliarium": {
       "version": "https://github.com/Atelier-Mycelia/Myceliarium.git?path=/Assets/Myceliarium#v0.6.1",

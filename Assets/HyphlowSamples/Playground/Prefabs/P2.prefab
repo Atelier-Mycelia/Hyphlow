@@ -101,6 +101,10 @@ PrefabInstance:
       value: 020588b2-3bc5-49dc-ac7d-966bccf372b9
       objectReference: {fileID: 0}
     - target: {fileID: 114126325013622294, guid: 4ecd3eccefa01ca4da38d03c8e7c2a8d, type: 3}
+      propertyPath: _uniqueId
+      value: 20677fed-75e6-4d2f-bc37-5e4884e32c42
+      objectReference: {fileID: 0}
+    - target: {fileID: 114126325013622294, guid: 4ecd3eccefa01ca4da38d03c8e7c2a8d, type: 3}
       propertyPath: _varManager
       value: 
       objectReference: {fileID: 2226334630049210707}
@@ -120,6 +124,10 @@ PrefabInstance:
       propertyPath: uiModel._owner
       value: 
       objectReference: {fileID: 1229299007970198929}
+    - target: {fileID: 114126325013622294, guid: 4ecd3eccefa01ca4da38d03c8e7c2a8d, type: 3}
+      propertyPath: _uniqueIdOwnerGuid
+      value: f3c38b900eeefb54db1f8f5b56debe5d
+      objectReference: {fileID: 0}
     - target: {fileID: 114126325013622294, guid: 4ecd3eccefa01ca4da38d03c8e7c2a8d, type: 3}
       propertyPath: _commands.Array.size
       value: 8

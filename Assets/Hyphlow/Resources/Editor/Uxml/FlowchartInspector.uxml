@@ -15,7 +15,6 @@
             <engine:Toggle label="Save Variables" name="SaveVariables" binding-path="saveVariables" />
             <engine:IntegerField label="Load Priority" value="42" name="LoadPriority" binding-path="loadPriority" />
         </engine:Foldout>
-        <engine:Toggle label="Always Keep Guid" name="AlwaysKeepGuid" value="true" binding-path="alwaysKeepGuid" />
         <editor:PropertyField name="OtherSettings" binding-path="_otherSettings" />
         <engine:Button text="Open Flowchart Window" name="OpenFlowchartWindow" />
     </engine:VisualElement>

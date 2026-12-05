@@ -32,8 +32,6 @@ namespace VScriptingTests.VariableOperations
             _secondFcHolder = new GameObject("Flowchart_B");
             _firstFc = _firstFcHolder.AddComponent<Flowchart>();
             _secondFc = _secondFcHolder.AddComponent<Flowchart>();
-            _firstFc.AlwaysKeepGuid = false;
-            _secondFc.AlwaysKeepGuid = false;
 
             _toDestroy = new List<UnityObject>();
             _toDestroy.Add(_firstFcHolder);

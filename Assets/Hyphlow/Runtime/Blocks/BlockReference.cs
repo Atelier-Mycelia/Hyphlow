@@ -41,7 +41,18 @@ namespace AtMycelia.Hyphlow
 
         protected virtual void RefreshOwner()
         {
-            _blockOwner ??= _owningSource as IBlockSource;
+            // The saved source can change without going through the BlockOwner setter (the
+            // Inspector writes it directly, as can Undo), so the cache has to keep up
+            if (_owningSource is IBlockSource savedOwner)
+            {
+                _blockOwner = savedOwner;
+            }
+            else if (_blockOwner is UnityObj)
+            {
+                // The saved source was cleared. (An owner that isn't a Unity object is never
+                // saved, so one of those is left alone.)
+                _blockOwner = null;
+            }
         }
 
         private IBlockSource _blockOwner;

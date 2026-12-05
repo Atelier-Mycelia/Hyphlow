@@ -44,7 +44,6 @@ namespace VScriptingTests.VariableRows
             var flowchartGO = new GameObject("TestFlowchart");
             _objectsToDestroy.Add(flowchartGO);
             _flowchart = flowchartGO.AddComponent<Flowchart>();
-            _flowchart.AlwaysKeepGuid = false;
             _flowchart.Refresh();
 
             _uiHost = ScriptableObject.CreateInstance<TestHostWindow>();//

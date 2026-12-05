@@ -236,10 +236,11 @@ namespace AtMycelia.Hyphlow
                 return;
             }
 
+            string uid = flowchart.UniqueId;
             lock (_syncLock)
             {
-                lookup[flowchart.UniqueId] = flowchart;
-                _flowchartLookup[flowchart.UniqueId] = flowchart;
+                lookup[uid] = flowchart;
+                RefreshLookupEntry(uid);
             }
         }
 
@@ -250,14 +251,83 @@ namespace AtMycelia.Hyphlow
                 return;
             }
 
+            string uid = flowchart.UniqueId;
             lock (_syncLock)
             {
                 //Debug.Log($"Unregistering Flowchart {flowchart.name} from registry");
-                _sceneFlowcharts.Remove(flowchart.UniqueId);
-                _assetFlowcharts.Remove(flowchart.UniqueId);
-                _prefabModeFlowcharts.Remove(flowchart.UniqueId);
-                _flowchartLookup.Remove(flowchart.UniqueId);
+                // A prefab instance shares its asset's id, so only remove the entries that
+                // are this exact Flowchart. Otherwise, closing prefab mode (for example)
+                // would also unregister the matching scene and asset Flowcharts.
+                RemoveIfRegisteredAs(_sceneFlowcharts, uid, flowchart);
+                RemoveIfRegisteredAs(_assetFlowcharts, uid, flowchart);
+                RemoveIfRegisteredAs(_prefabModeFlowcharts, uid, flowchart);
+                RefreshLookupEntry(uid);
             }
+        }
+
+        private static void RemoveIfRegisteredAs(IDictionary<string, Flowchart> lookup, string uid,
+            Flowchart flowchart)
+        {
+            bool found = lookup.TryGetValue(uid, out Flowchart registered);
+            if (found && ReferenceEquals(registered, flowchart))
+            {
+                lookup.Remove(uid);
+            }
+        }
+
+        /// <summary>
+        /// Points the main lookup's entry for the uid at the Flowchart that should represent
+        /// it. A prefab instance shares its asset's id, so without this, whichever registered
+        /// last would win; that used to let prefab assets hide their scene instances.
+        /// </summary>
+        private static void RefreshLookupEntry(string uid)
+        {
+            Flowchart preferred = FindPreferredFlowchart(uid);
+            if (preferred == null)
+            {
+                _flowchartLookup.Remove(uid);
+            }
+            else
+            {
+                _flowchartLookup[uid] = preferred;
+            }
+        }
+
+        /// <summary>
+        /// Prefab-mode Flowcharts come first since they're what's being edited when prefab
+        /// mode is open, then scene Flowcharts, then asset ones.
+        /// </summary>
+        private static Flowchart FindPreferredFlowchart(string uid)
+        {
+            if (TryGetLive(_prefabModeFlowcharts, uid, out Flowchart result))
+            {
+                return result;
+            }
+
+            if (TryGetLive(_sceneFlowcharts, uid, out result))
+            {
+                return result;
+            }
+
+            TryGetLive(_assetFlowcharts, uid, out result);
+            return result;
+        }
+
+        private static bool TryGetLive(IDictionary<string, Flowchart> lookup, string uid,
+            out Flowchart flowchart)
+        {
+            lookup.TryGetValue(uid, out flowchart);
+            bool isLive = flowchart != null; // Unity's null check, to skip destroyed ones
+            return isLive;
+        }
+
+        /// <summary>
+        /// Rebuilds the registry from scratch. Call this after changing a Flowchart's
+        /// UniqueId, since the registry is keyed by it.
+        /// </summary>
+        public static void Recapture()
+        {
+            CaptureExistingFlowcharts();
         }
 
         private static bool IsSceneFlowchart(Flowchart flowchart)
@@ -321,6 +391,12 @@ namespace AtMycelia.Hyphlow
         private static readonly Dictionary<string, Flowchart> _prefabModeFlowcharts =
             new Dictionary<string, Flowchart>(StringComparer.Ordinal);
 
+        /// <summary>
+        /// Every Flowchart the registry knows of: prefab mode, scene and prefab asset ones
+        /// together. Anything that lets the user pick a Block or variable should use
+        /// <see cref="GetFlowchartsReachableFrom"/> instead, since not all of these can be
+        /// referenced from wherever the user is editing.
+        /// </summary>
         public static IReadOnlyList<Flowchart> GetFlowcharts()
         {
             lock (_syncLock)
@@ -328,6 +404,100 @@ namespace AtMycelia.Hyphlow
                 return _flowchartLookup.Values.ToList();
             }
         }
+
+        /// <summary>
+        /// The Flowcharts that something on the given object may refer to. In prefab mode,
+        /// that's the Flowcharts in the same prefab mode hierarchy. For a prefab asset
+        /// that isn't open in prefab mode, it's the ones in that same asset. Otherwise, it's
+        /// the ones in the loaded scenes. A Flowchart anywhere else (a different prefab
+        /// asset, say) is left out: a reference to it would point at the asset itself instead
+        /// of anything that's live. A null context counts as whatever is being edited in
+        /// prefab mode, or else the scenes.
+        /// </summary>
+        public static IReadOnlyList<Flowchart> GetFlowchartsReachableFrom(UnityObj context)
+        {
+#if UNITY_EDITOR
+            GameObject contextObject = FindGameObjectOf(context);
+            PrefabStage stage = contextObject != null ?
+                PrefabStageUtility.GetPrefabStage(contextObject) :
+                PrefabStageUtility.GetCurrentPrefabStage();
+            if (stage != null)
+            {
+                return FindPrefabModeFlowchartsIn(stage);
+            }
+
+            bool isPrefabAsset = contextObject != null && EditorUtility.IsPersistent(contextObject);
+            if (isPrefabAsset)
+            {
+                return FindAssetFlowchartsInSameAssetAs(contextObject);
+            }
+#endif
+            return GetSceneFlowcharts();
+        }
+
+        private static GameObject FindGameObjectOf(UnityObj context)
+        {
+            if (context is GameObject gameObject && gameObject != null)
+            {
+                return gameObject;
+            }
+
+            if (context is Component component && component != null)
+            {
+                return component.gameObject;
+            }
+
+            return null;
+        }
+
+#if UNITY_EDITOR
+        private static IReadOnlyList<Flowchart> FindPrefabModeFlowchartsIn(PrefabStage stage)
+        {
+            IReadOnlyList<Flowchart> inPrefabMode = GetPrefabModeFlowcharts();
+            var result = new List<Flowchart>(inPrefabMode.Count);
+            for (int i = 0; i < inPrefabMode.Count; i++)
+            {
+                Flowchart flowchart = inPrefabMode[i];
+                if (flowchart == null)
+                {
+                    continue;
+                }
+
+                GameObject flowchartObject = flowchart.gameObject;
+                if (PrefabStageUtility.GetPrefabStage(flowchartObject) == stage)
+                {
+                    result.Add(flowchart);
+                }
+            }
+
+            return result;
+        }
+
+        private static IReadOnlyList<Flowchart> FindAssetFlowchartsInSameAssetAs(GameObject contextObject)
+        {
+            Transform contextTransform = contextObject.transform;
+            Transform contextRoot = contextTransform.root;
+
+            IReadOnlyList<Flowchart> inAssets = GetAssetFlowcharts();
+            var result = new List<Flowchart>(inAssets.Count);
+            for (int i = 0; i < inAssets.Count; i++)
+            {
+                Flowchart flowchart = inAssets[i];
+                if (flowchart == null)
+                {
+                    continue;
+                }
+
+                Transform flowchartTransform = flowchart.transform;
+                if (flowchartTransform.root == contextRoot)
+                {
+                    result.Add(flowchart);
+                }
+            }
+
+            return result;
+        }
+#endif
 
         public static IReadOnlyList<Flowchart> GetSceneFlowcharts()
         {

@@ -22,7 +22,7 @@ namespace AtMycelia.Hyphlow
     [ExecuteInEditMode]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Flowchart : MonoBehaviour, IReorderableMuscariableSource,
-        IForceResetUidHandler, ISerializationCallbackReceiver, ITearDownResponder, IRefreshable,
+        IForceResetUidHandler, IHasResettableUniqueID, ISerializationCallbackReceiver, ITearDownResponder, IRefreshable,
         IBackwardsCompatibilityApplier, IBlockSource, ICommandRemovable
     {
         [SerializeField, HideInInspector] private VariableManagerComponent _varManager;
@@ -74,7 +74,9 @@ namespace AtMycelia.Hyphlow
         /// </summary>
         public virtual void ForceResetUid()
         {
-            this.UniqueId = Guid.NewGuid().ToString();
+            // Skips the setter's warning. Assets can be mid-import here, too, so this
+            // mustn't do more than change the field.
+            _uniqueId = Guid.NewGuid().ToString();
         }
 
 #if UNITY_EDITOR
@@ -119,9 +121,6 @@ namespace AtMycelia.Hyphlow
         [FormerlySerializedAs("loadPriority")]
         [SerializeField] protected int _loadPriority = 0;
         #endregion
-
-        [FormerlySerializedAs("alwaysKeepGuid")]
-        [SerializeField] private bool _alwaysKeepGuid = true;
 
         public virtual bool IncludeInSaves
         {
@@ -511,9 +510,10 @@ namespace AtMycelia.Hyphlow
                 {
                     handler.ParentBlock = blockEl;
 #if UNITY_EDITOR
-                    if (!Application.isPlaying)
+                    // A Hyphandler's parent link isn't serialized, so only legacy handlers need saving
+                    if (!Application.isPlaying && handler is UnityEngine.Object handlerObj)
                     {
-                        EditorUtility.SetDirty(handler as UnityEngine.Object);
+                        EditorUtility.SetDirty(handlerObj);
                         EditorUtility.SetDirty(blockEl.Owner);
                     }
 #endif
@@ -851,6 +851,14 @@ namespace AtMycelia.Hyphlow
 
         [HideInInspector]
         [SerializeField] private string _uniqueId = string.Empty;
+        [SerializeField, HideInInspector] private string _uniqueIdOwnerGuid = string.Empty;
+
+        public string UniqueIdOwnerGuid
+        {
+            get => _uniqueIdOwnerGuid;
+            set => _uniqueIdOwnerGuid = value;
+        }
+
         /// <summary>
         /// Unique identifier not specific to localization. Don't assign to this 
         /// unless you know what you're doing.
@@ -916,12 +924,6 @@ namespace AtMycelia.Hyphlow
                 EditorUtility.SetDirty(this);
 #endif
             }
-        }
-
-        public virtual bool AlwaysKeepGuid
-        {
-            get => _alwaysKeepGuid;
-            set => _alwaysKeepGuid = value;
         }
 
         public string Name

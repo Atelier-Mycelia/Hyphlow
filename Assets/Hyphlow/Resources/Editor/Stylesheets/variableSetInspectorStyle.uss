@@ -40,45 +40,6 @@
     -unity-font-definition: var(--font-choice);
 }
 
-.debugSectionHolder
-{
-    margin-top: 10px;
-}
-
-.debugSectionHeader
-{
-    font-size: 24px;
-    margin-top: 10px;
-    margin-bottom: 5px;
-    -unity-text-align: middle-center;
-}
-
-.debugField
-{
-    font-size: 16px;
-    -unity-font-definition: var(--font-choice);
-}
-
-.debugField .unity-base-field__label
-{
-    min-width: 160px;
-    width: 160px;
-    
-}
-
-.debugField .unity-base-field__input
-{
-    flex-grow: 1;
-    font-size: 16px;
-    -unity-font-definition: var(--font-choice);
-}
-
-.debugField TextField,
-.debugField Toggle
-{
-    -unity-font-definition: var(--font-choice);
-}
-
 #varHeaderBar
 {
     display: flex;           

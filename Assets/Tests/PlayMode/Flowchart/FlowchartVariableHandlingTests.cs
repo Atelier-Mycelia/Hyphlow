@@ -43,7 +43,6 @@ namespace VScriptingTests.FlowchartLifecycle
         {
             fChartHolder = new GameObject("Flowchart_VariableHandlingTestHolder");
             fChart = fChartHolder.AddComponent<Flowchart>();
-            fChart.AlwaysKeepGuid = false;
             toDestroyInTearDown.Add(fChartHolder);
         }
 

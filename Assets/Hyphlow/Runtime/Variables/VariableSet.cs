@@ -17,7 +17,8 @@ namespace AtMycelia.Hyphlow
     [MovedFrom(true, sourceNamespace: "AtMycelia.Hyphlow", sourceAssembly: "Assembly-CSharp",
         sourceClassName: "VariableSourceAsset")]
     public class VariableSet : ScriptableObject, IReorderableMuscariableSource,
-        IForceResetUidHandler, IRefreshable
+        IForceResetUidHandler, IHasResettableUniqueID,
+        IRefreshable
     {
         [SerializeField] private bool _includeInSaves = true;
         [Tooltip("Whether or not this source's variables can be considered as options in " +
@@ -25,7 +26,7 @@ namespace AtMycelia.Hyphlow
         [SerializeField] private bool _includeInRegistry = true;
         [FormerlySerializedAs("uniqueId")]
         [SerializeField, HideInInspector] private string _uniqueId = string.Empty;
-        [SerializeField] private bool _alwaysKeepGuid = true;
+        [SerializeField, HideInInspector] private string _uniqueIdOwnerGuid = string.Empty;
         [SerializeField, HideInInspector] private VariableManager _varManager = new VariableManager();
         // Serialized so detached copies stay detached through domain reloads
         [SerializeField, HideInInspector] private bool _isDetached;
@@ -38,7 +39,15 @@ namespace AtMycelia.Hyphlow
 
         public virtual void ForceResetUid()
         {
-            UniqueId = Guid.NewGuid().ToString();
+            // Not through the setter, which saves the asset: this can be called while
+            // assets are being imported
+            _uniqueId = Guid.NewGuid().ToString();
+        }
+
+        public string UniqueIdOwnerGuid
+        {
+            get => _uniqueIdOwnerGuid;
+            set => _uniqueIdOwnerGuid = value;
         }
 
         public bool IncludeInSaves
@@ -69,12 +78,6 @@ namespace AtMycelia.Hyphlow
                 }
 #endif
             }
-        }
-
-        public virtual bool AlwaysKeepGuid
-        {
-            get => _alwaysKeepGuid;
-            set => _alwaysKeepGuid = value;
         }
 
         /// <summary>
@@ -590,7 +593,6 @@ namespace AtMycelia.Hyphlow
 
             _includeInSaves = source._includeInSaves;
             _includeInRegistry = source._includeInRegistry;
-            _alwaysKeepGuid = source._alwaysKeepGuid;
             _nextVarID = source._nextVarID;
             _varManager.ApplyStateFrom(source._varManager);
 

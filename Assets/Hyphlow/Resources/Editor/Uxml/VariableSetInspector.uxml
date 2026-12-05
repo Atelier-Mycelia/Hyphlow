@@ -13,9 +13,5 @@
             </ui:VisualElement>
             <ui:ListView data-source-path="rowList" name="rowList" reorderable="true" reorder-mode="Animated" show-border="true" horizontal-scrolling="true" />
         </ui:Foldout>
-        <ui:VisualElement name="Debug" class="debugField">
-            <ui:Label text="Debug Only" class="debugSectionHeader" />
-            <ui:Toggle label="Maintain Uid" name="AlwaysKeepGuid" binding-path="_alwaysKeepGuid" class="normalSerializedField" />
-        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>
