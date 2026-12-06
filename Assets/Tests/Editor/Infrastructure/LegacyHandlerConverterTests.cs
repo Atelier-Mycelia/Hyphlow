@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Reflection;
 using AtMycelia.Hyphlow;
 using AtMycelia.Hyphlow.EditorExt;
 using NUnit.Framework;
@@ -154,6 +155,104 @@ namespace VScriptingTests.Infrastructure
             var converted = (AtMycelia.Hyphlow.Render)_block.EventHandler;
             Assert.AreEqual(AtMycelia.Hyphlow.Render.RenderMessageFlags.OnBecameVisible,
                 converted.FireOn);
+        }
+
+        private static T FieldOf<T>(object target, string name)
+        {
+            return (T)target.GetType()
+                .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
+                .GetValue(target);
+        }
+
+        [Test]
+        public void Collision_CarriesOverFlagsTagsAndOutput()
+        {
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.Collision>();
+            SetField(legacy, "FireOn", (int)(PhysicsHyphandler.PhysicsMessageType.Enter |
+                PhysicsHyphandler.PhysicsMessageType.Exit));
+            FieldOf<VarDataTagFilter>(legacy, "_tagFilter").Filters.Add(new StringData("Player"));
+            var output = _flowchart.AddNewVariableOfContentType<GameObject>("hit", null);
+            FieldOf<VariableReference>(legacy, "_collisionVar").Variable = output;
+
+            Migrate();
+
+            var converted = (AtMycelia.Hyphlow.Collision)_block.EventHandler;
+            Assert.AreEqual(PhysicsHyphandler.PhysicsMessageType.Enter |
+                PhysicsHyphandler.PhysicsMessageType.Exit, converted.FireOn);
+            Assert.AreEqual(1, converted.TagFilter.Filters.Count);
+            Assert.AreEqual("Player", converted.TagFilter.Filters[0].Value);
+            Assert.AreSame(output, converted.Output.Variable);
+        }
+
+        [Test]
+        public void Trigger_CarriesOverFlagsTagsAndOutput()
+        {
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.Trigger>();
+            SetField(legacy, "FireOn", (int)PhysicsHyphandler.PhysicsMessageType.Stay);
+            FieldOf<VarDataTagFilter>(legacy, "_tagFilter").Filters.Add(new StringData("Enemy"));
+            var output = _flowchart.AddNewVariableOfContentType<Collider>("hit", null);
+            FieldOf<VariableReference>(legacy, "_colliderVar").Variable = output;
+
+            Migrate();
+
+            var converted = (AtMycelia.Hyphlow.Trigger)_block.EventHandler;
+            Assert.AreEqual(PhysicsHyphandler.PhysicsMessageType.Stay, converted.FireOn);
+            Assert.AreEqual("Enemy", converted.TagFilter.Filters[0].Value);
+            Assert.AreSame(output, converted.Output.Variable);
+        }
+
+        [Test]
+        public void Trigger_CarriesOverAWatchedObject()
+        {
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.Trigger>();
+            var target = new GameObject("LegacyHandlerConverterTests_Target");
+            try
+            {
+                FieldOf<GameObjectData>(legacy, "_toWatch").BoxedValue = target;
+
+                Migrate();
+
+                var converted = (AtMycelia.Hyphlow.Trigger)_block.EventHandler;
+                Assert.AreSame(target, converted.ToWatch.BoxedValue);
+            }
+            finally
+            {
+                UnityObj.DestroyImmediate(target);
+            }
+        }
+
+        [Test]
+        public void Trigger_CarriesOverAWatchedObjectVariable()
+        {
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.Trigger>();
+            var target = new GameObject("LegacyHandlerConverterTests_Target");
+            try
+            {
+                var watched = _flowchart.AddNewVariableOfContentType<GameObject>("watched", target);
+                FieldOf<GameObjectData>(legacy, "_toWatch").VarRef = watched;
+
+                Migrate();
+
+                var converted = (AtMycelia.Hyphlow.Trigger)_block.EventHandler;
+                Assert.AreSame(watched, converted.ToWatch.VarRef);
+                Assert.AreSame(target, converted.ToWatch.BoxedValue);
+            }
+            finally
+            {
+                UnityObj.DestroyImmediate(target);
+            }
+        }
+
+        [Test]
+        public void Trigger_WithoutAWatchedObject_StillWatchesNothingInParticular()
+        {
+            GiveLegacy<AtMycelia.Hyphlow.Legacy.Trigger>();
+
+            Migrate();
+
+            var converted = (AtMycelia.Hyphlow.Trigger)_block.EventHandler;
+            Assert.IsTrue(converted.ToWatch.BoxedValue == null);
+            Assert.IsNull(converted.ToWatch.VarRef);
         }
 
         [Test]

@@ -6,8 +6,9 @@ namespace AtMycelia.Hyphlow.EditorExt
 {
     /// <summary>
     /// Copies saved values from one <see cref="SerializedProperty"/> to another, even when
-    /// they belong to different types: nested fields are matched by name, and enums by their
-    /// underlying value. Unity only copies between properties of the very same type.
+    /// they belong to different types: nested fields are matched by name (the fields of managed
+    /// references included), and enums by their underlying value. Unity only copies between
+    /// properties of the very same type.
     /// </summary>
     public static class SerializedPropertyCopier
     {
@@ -21,6 +22,13 @@ namespace AtMycelia.Hyphlow.EditorExt
         public static bool Copy(SerializedProperty from, SerializedProperty to,
             List<string> problems = null)
         {
+            if (IsComposite(from) && IsComposite(to))
+            {
+                // A managed reference's fields are copied into the destination's, which has to
+                // hold an instance already
+                return CopyChildren(from, to, problems);
+            }
+
             if (from.propertyType != to.propertyType)
             {
                 problems?.Add($"'{from.propertyPath}' is {from.propertyType} but " +
@@ -35,8 +43,6 @@ namespace AtMycelia.Hyphlow.EditorExt
 
             switch (from.propertyType)
             {
-                case SerializedPropertyType.Generic:
-                    return CopyChildren(from, to, problems);
                 case SerializedPropertyType.Integer:
                     to.longValue = from.longValue;
                     return true;
@@ -94,6 +100,13 @@ namespace AtMycelia.Hyphlow.EditorExt
                         "can't be copied.");
                     return false;
             }
+        }
+
+        private static bool IsComposite(SerializedProperty property)
+        {
+            bool isArray = property.isArray && property.propertyType != SerializedPropertyType.String;
+            return !isArray && (property.propertyType == SerializedPropertyType.Generic ||
+                property.propertyType == SerializedPropertyType.ManagedReference);
         }
 
         private static bool CopyChildren(SerializedProperty from, SerializedProperty to,
