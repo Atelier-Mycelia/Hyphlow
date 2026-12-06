@@ -27,6 +27,14 @@ namespace AtMycelia.Hyphlow.EditorExt
         public sealed class Migration
         {
             public string Key { get; set; }
+
+            /// <summary>
+            /// What was migrated, when it isn't a variable (see
+            /// <see cref="LegacyHandlerConverter"/>, whose entries use the Block's name as
+            /// the key). Null means a variable.
+            /// </summary>
+            public string Kind { get; set; }
+
             public string FromType { get; set; }
             public string ToType { get; set; }
 

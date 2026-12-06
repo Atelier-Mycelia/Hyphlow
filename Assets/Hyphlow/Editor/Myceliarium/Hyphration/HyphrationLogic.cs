@@ -29,7 +29,10 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 int count = 0;
                 for (int i = 0; i < VariableSets.Count; i++)
                 {
-                    count += VariableSets[i].IsSelectable ? 1 : 0;
+                    HyphrationTarget current = VariableSets[i];
+                    count += current.IsSelectable ? 
+                    1 : 
+                    0;
                 }
                 return count;
             }
@@ -71,9 +74,10 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         {
             for (int i = 0; i < targets.Count; i++)
             {
-                if (targets[i].IsSelected)
+                HyphrationTarget current = targets[i];
+                if (current.IsSelected)
                 {
-                    paths.Add(targets[i].Path);
+                    paths.Add(current.Path);
                 }
             }
         }
@@ -86,10 +90,13 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
         public void SetAllSelected(HyphrationTargetKind kind, bool selected)
         {
-            List<HyphrationTarget> list = kind == HyphrationTargetKind.Scene ? Scenes : VariableSets;
+            List<HyphrationTarget> list = kind == HyphrationTargetKind.Scene ? 
+            Scenes : 
+            VariableSets;
             for (int i = 0; i < list.Count; i++)
             {
-                list[i].IsSelected = selected && list[i].IsSelectable;
+                HyphrationTarget current = list[i];
+                current.IsSelected = selected && current.IsSelectable;
             }
             Changed();
         }
@@ -117,16 +124,18 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             var selected = new List<HyphrationTarget>();
             for (int i = 0; i < VariableSets.Count; i++)
             {
-                if (VariableSets[i].IsSelected)
+                HyphrationTarget currentSet = VariableSets[i];
+                if (currentSet.IsSelected)
                 {
-                    selected.Add(VariableSets[i]);
+                    selected.Add(currentSet);
                 }
             }
             for (int i = 0; i < Scenes.Count; i++)
             {
-                if (Scenes[i].IsSelected)
+                HyphrationTarget currentScene = Scenes[i];
+                if (currentScene.IsSelected)
                 {
-                    selected.Add(Scenes[i]);
+                    selected.Add(currentScene);
                 }
             }
             return selected;

@@ -46,7 +46,7 @@
                         <ui:Label name="LogEmptyLabel" text="Nothing has been migrated yet. What each migration does shows up here." class="hy-empty" />
                     </ui:VisualElement>
                     <ui:VisualElement name="DetailsPane" class="hy-details">
-                        <ui:Label name="DetailsTitleLabel" text="Migrated variables" class="hy-details__title" />
+                        <ui:Label name="DetailsTitleLabel" text="Migrated items" class="hy-details__title" />
                         <ui:VisualElement class="hy-list-holder hy-details__holder">
                             <ui:ListView name="DetailsListView" class="hy-list" />
                             <ui:Label name="DetailsEmptyLabel" class="hy-empty" />

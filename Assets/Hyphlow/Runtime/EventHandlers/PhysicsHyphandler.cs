@@ -41,16 +41,60 @@ namespace AtMycelia.Hyphlow
         }
 
         /// <summary>
-        /// Gives the output variable what was hit, if there is such a variable and it can
-        /// hold that kind of thing (2D and 3D physics use different types).
+        /// Gives the output variable what was hit, if there is such a variable. The physics
+        /// message's own payload (<paramref name="hit"/>, such as a Collider or a Collision) goes
+        /// in if the variable can hold it. Otherwise the variable gets whichever of the collider
+        /// on the other object (<paramref name="other"/>), that object or its Transform fits,
+        /// and a variable of some other component type gets that component from the object.
+        /// A warning is logged, once, if there's nothing to give it (2D physics use different
+        /// types than 3D, so a variable of the wrong dimension ends up there).
         /// </summary>
-        protected static void TryOutput(VariableReference output, object hit)
+        protected void TryOutput(VariableReference output, object hit, Component other)
         {
             IVariable variable = output.Variable;
-            if (variable != null && variable.ContentType.IsInstanceOfType(hit))
+            if (variable == null)
             {
-                output.SetValue(hit);
+                return;
             }
+
+            Type held = variable.ContentType;
+            object[] candidates = { hit, other, other.gameObject, other.transform };
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                if (held.IsInstanceOfType(candidates[i]))
+                {
+                    output.SetValue(candidates[i]);
+                    return;
+                }
+            }
+
+            Component component = typeof(Component).IsAssignableFrom(held) ?
+                other.GetComponent(held) :
+                null;
+            if (component != null)
+            {
+                output.SetValue(component);
+            }
+            else
+            {
+                string logMessage = $"'{other.name}' has nothing that the output variable '{variable.Key}' " +
+                    $"({held.Name}) can hold.";
+                WarnOnce(logMessage);
+            }
+        }
+
+        [NonSerialized] private bool _warnedAboutOutput;
+
+        private void WarnOnce(string problem)
+        {
+            if (_warnedAboutOutput)
+            {
+                return;
+            }
+
+            _warnedAboutOutput = true;
+            string logMessage = $"{GetType().Name} on Block '{ParentBlock?.BlockName}': {problem}";
+            Debug.LogWarning(logMessage, ParentFlowchart);
         }
 
         public override string GetSummary()

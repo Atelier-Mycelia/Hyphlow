@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using AtMycelia.Hyphlow;
 using NUnit.Framework;
 using UnityEngine;
@@ -176,6 +177,111 @@ namespace VScriptingTests.FlowchartStructure
             yield return LetPhysicsRun();
 
             Assert.AreEqual(1, handler.Executions);
+        }
+
+        [UnityTest]
+        public IEnumerator Trigger_OutputsTheHitObject_ToAGameObjectVariable()
+        {
+            var output = _flowchart.AddNewVariableOfContentType<GameObject>("other", null);
+            var handler = Watching(new CountingTrigger(), SpawnSensor(true));
+            handler.Output.Variable = output;
+            _block.EventHandler = handler;
+
+            Collider intruder = SpawnIntruder();
+            yield return LetPhysicsRun();
+
+            Assert.AreSame(intruder.gameObject, output.BoxedValue);
+        }
+
+        [UnityTest]
+        public IEnumerator Trigger_OutputsTheHitObjectsTransform_ToATransformVariable()
+        {
+            var output = _flowchart.AddNewVariableOfContentType<Transform>("other", null);
+            var handler = Watching(new CountingTrigger(), SpawnSensor(true));
+            handler.Output.Variable = output;
+            _block.EventHandler = handler;
+
+            Collider intruder = SpawnIntruder();
+            yield return LetPhysicsRun();
+
+            Assert.AreSame(intruder.transform, output.BoxedValue);
+        }
+
+        [UnityTest]
+        public IEnumerator Trigger_OutputsAComponentOfTheHitObject_ToAComponentTypedVariable()
+        {
+            var output = _flowchart.AddNewVariableOfContentType<Rigidbody>("body", null);
+            var handler = Watching(new CountingTrigger(), SpawnSensor(true));
+            handler.Output.Variable = output;
+            _block.EventHandler = handler;
+
+            Collider intruder = SpawnIntruder();
+            yield return LetPhysicsRun();
+
+            Assert.AreSame(intruder.GetComponent<Rigidbody>(), output.BoxedValue);
+        }
+
+        [UnityTest]
+        public IEnumerator Trigger_WarnsOnce_WhenTheHitObjectLacksTheOutputsComponent()
+        {
+            var output = _flowchart.AddNewVariableOfContentType<AudioSource>("sound", null);
+            var handler = Watching(new CountingTrigger(), SpawnSensor(true));
+            handler.Output.Variable = output;
+            _block.EventHandler = handler;
+            LogAssert.Expect(LogType.Warning, new Regex(@"nothing that the output variable '.*' \(AudioSource\)"));
+
+            SpawnIntruder();
+            SpawnIntruder();
+            yield return LetPhysicsRun();
+
+            Assert.AreEqual(2, handler.Executions);
+            Assert.IsTrue(output.BoxedValue == null);
+        }
+
+        [UnityTest]
+        public IEnumerator Trigger_WarnsAndExecutes_WhenTheOutputIsOfTheOtherDimension()
+        {
+            var output = _flowchart.AddNewVariableOfContentType<Collider2D>("other", null);
+            var handler = Watching(new CountingTrigger(), SpawnSensor(true));
+            handler.Output.Variable = output;
+            _block.EventHandler = handler;
+            LogAssert.Expect(LogType.Warning, new Regex(@"nothing that the output variable '.*' \(Collider2D\)"));
+
+            SpawnIntruder();
+            yield return LetPhysicsRun();
+
+            Assert.AreEqual(1, handler.Executions);
+            Assert.IsTrue(output.BoxedValue == null);
+        }
+
+        [UnityTest]
+        public IEnumerator Collision_OutputsTheCollision_ToAnObjectVariable()
+        {
+            // There's no variable type for Collision, so this is how it can be kept
+            var output = _flowchart.AddNewVariableOfContentType<object>("hit", null);
+            var handler = Watching(new CountingCollision(), SpawnSensor(false));
+            handler.Output.Variable = output;
+            _block.EventHandler = handler;
+
+            Collider intruder = SpawnIntruder();
+            yield return LetPhysicsRun();
+
+            Assert.IsInstanceOf<UnityEngine.Collision>(output.BoxedValue);
+            Assert.AreSame(intruder, ((UnityEngine.Collision)output.BoxedValue).collider);
+        }
+
+        [UnityTest]
+        public IEnumerator Collision_OutputsTheHitObject_ToAGameObjectVariable()
+        {
+            var output = _flowchart.AddNewVariableOfContentType<GameObject>("other", null);
+            var handler = Watching(new CountingCollision(), SpawnSensor(false));
+            handler.Output.Variable = output;
+            _block.EventHandler = handler;
+
+            Collider intruder = SpawnIntruder();
+            yield return LetPhysicsRun();
+
+            Assert.AreSame(intruder.gameObject, output.BoxedValue);
         }
 
         [UnityTest]
