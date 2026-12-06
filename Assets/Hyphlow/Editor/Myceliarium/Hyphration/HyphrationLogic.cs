@@ -13,6 +13,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
     {
         // The subwindow's lists show these very instances, so they're refilled, not replaced
         public List<HyphrationTarget> Scenes { get; } = new List<HyphrationTarget>();
+        public List<HyphrationTarget> Prefabs { get; } = new List<HyphrationTarget>();
         public List<HyphrationTarget> VariableSets { get; } = new List<HyphrationTarget>();
 
         /// <summary>
@@ -44,6 +45,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             HashSet<string> previouslySelected = SelectedPaths();
 
             Scenes.Clear();
+            Prefabs.Clear();
             VariableSets.Clear();
 
             var found = loadResult as IReadOnlyList<HyphrationTarget> ??
@@ -53,10 +55,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 HyphrationTarget target = found[i];
                 target.IsSelected = target.IsSelectable && previouslySelected.Contains(target.Path);
 
-                List<HyphrationTarget> list = target.Kind == HyphrationTargetKind.Scene ?
-                    Scenes :
-                    VariableSets;
-                list.Add(target);
+                ListFor(target.Kind).Add(target);
             }
 
             Changed();
@@ -66,8 +65,22 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         {
             var paths = new HashSet<string>();
             AddSelectedPaths(Scenes, paths);
+            AddSelectedPaths(Prefabs, paths);
             AddSelectedPaths(VariableSets, paths);
             return paths;
+        }
+
+        private List<HyphrationTarget> ListFor(HyphrationTargetKind kind)
+        {
+            switch (kind)
+            {
+                case HyphrationTargetKind.Scene:
+                    return Scenes;
+                case HyphrationTargetKind.Prefab:
+                    return Prefabs;
+                default:
+                    return VariableSets;
+            }
         }
 
         private static void AddSelectedPaths(List<HyphrationTarget> targets, HashSet<string> paths)
@@ -90,9 +103,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
         public void SetAllSelected(HyphrationTargetKind kind, bool selected)
         {
-            List<HyphrationTarget> list = kind == HyphrationTargetKind.Scene ? 
-            Scenes : 
-            VariableSets;
+            List<HyphrationTarget> list = ListFor(kind);
             for (int i = 0; i < list.Count; i++)
             {
                 HyphrationTarget current = list[i];
@@ -101,9 +112,11 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             Changed();
         }
 
-        public int SelectedCount => CountSelected(Scenes) + CountSelected(VariableSets);
+        public int SelectedCount => CountSelected(Scenes) + CountSelected(Prefabs) +
+            CountSelected(VariableSets);
 
         public int SelectedSceneCount => CountSelected(Scenes);
+        public int SelectedPrefabCount => CountSelected(Prefabs);
         public int SelectedSetCount => CountSelected(VariableSets);
 
         private static int CountSelected(List<HyphrationTarget> targets)
@@ -117,7 +130,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         }
 
         /// <summary>
-        /// Sets first, then scenes, so the log reads in the order the runner works.
+        /// Sets first, then prefabs, then scenes, so the log reads in the order the runner works.
         /// </summary>
         public List<HyphrationTarget> GetSelected()
         {
@@ -128,6 +141,14 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 if (currentSet.IsSelected)
                 {
                     selected.Add(currentSet);
+                }
+            }
+            for (int i = 0; i < Prefabs.Count; i++)
+            {
+                HyphrationTarget currentPrefab = Prefabs[i];
+                if (currentPrefab.IsSelected)
+                {
+                    selected.Add(currentPrefab);
                 }
             }
             for (int i = 0; i < Scenes.Count; i++)

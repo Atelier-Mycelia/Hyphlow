@@ -84,13 +84,19 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
             try
             {
-                if (target.Kind == HyphrationTargetKind.Scene)
+                switch (target.Kind)
                 {
-                    MigrateScene(target.Path, entry.Migrations);
-                }
-                else
-                {
-                    MigrateSet(target.Path, entry.Migrations);
+                    case HyphrationTargetKind.Scene:
+                        MigrateScene(target.Path, entry.Migrations);
+                        break;
+
+                    case HyphrationTargetKind.Prefab:
+                        MigratePrefab(target.Path, entry.Migrations);
+                        break;
+
+                    default:
+                        MigrateSet(target.Path, entry.Migrations);
+                        break;
                 }
             }
             catch (Exception e)
@@ -117,12 +123,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 Flowchart[] flowcharts = roots[i].GetComponentsInChildren<Flowchart>(true);
                 for (int j = 0; j < flowcharts.Length; j++)
                 {
-                    LegacyVariableConverter.MigrateFlowchart(flowcharts[j], recordUndo: false,
-                        migrations);
-
-                    // After the variables, as handlers may refer to them
-                    LegacyHandlerConverter.MigrateFlowchart(flowcharts[j], recordUndo: false,
-                        migrations);
+                    HyphrationSteps.MigrateFlowchart(flowcharts[j], recordUndo: false, migrations);
                 }
             }
 
@@ -133,6 +134,32 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 {
                     throw new InvalidOperationException($"Couldn't save scene '{path}'.");
                 }
+            }
+        }
+
+        private static void MigratePrefab(string path, List<LegacyVariableConverter.Migration> migrations)
+        {
+            GameObject contents = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                Flowchart[] flowcharts = contents.GetComponentsInChildren<Flowchart>(true);
+                for (int i = 0; i < flowcharts.Length; i++)
+                {
+                    HyphrationSteps.MigrateFlowchart(flowcharts[i], recordUndo: false, migrations);
+                }
+
+                if (migrations.Count > 0)
+                {
+                    PrefabUtility.SaveAsPrefabAsset(contents, path, out bool saved);
+                    if (!saved)
+                    {
+                        throw new InvalidOperationException($"Couldn't save prefab '{path}'.");
+                    }
+                }
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(contents);
             }
         }
 
@@ -158,7 +185,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 throw new InvalidOperationException($"No Variable Set found at '{path}'.");
             }
 
-            if (LegacyVariableConverter.MigrateSet(set, migrations) > 0)
+            if (HyphrationSteps.MigrateSet(set, migrations) > 0)
             {
                 AssetDatabase.SaveAssetIfDirty(set);
             }
@@ -166,7 +193,11 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
         private static void LogToConsole(HyphrationLogEntry entry)
         {
-            string kind = entry.Kind == HyphrationTargetKind.Scene ? "scene" : "Variable Set";
+            string kind = entry.Kind == HyphrationTargetKind.Scene ?
+                "scene" :
+                entry.Kind == HyphrationTargetKind.Prefab ?
+                "prefab" :
+                "Variable Set";
             if (!entry.Succeeded)
             {
                 Debug.LogError($"[Hyphration] Failed to migrate {kind} '{entry.DisplayName}': " +

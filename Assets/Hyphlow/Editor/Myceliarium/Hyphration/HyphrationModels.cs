@@ -7,18 +7,19 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
     internal enum HyphrationTargetKind
     {
         Scene,
+        Prefab,
         VariableSet
     }
 
     /// <summary>
-    /// Something Hyphration can migrate: a scene (whose Flowcharts get migrated) or a
-    /// Variable Set.
+    /// Something Hyphration can migrate: a scene or prefab asset (whose Flowcharts get
+    /// migrated) or a Variable Set.
     /// </summary>
     internal sealed class HyphrationTarget
     {
         /// <summary>
-        /// Scenes can't be checked without opening them, so their count is unknown until
-        /// they're migrated.
+        /// Scenes and prefabs can't be checked without opening them, so their count is unknown
+        /// until they're migrated.
         /// </summary>
         public const int UnknownCount = -1;
 

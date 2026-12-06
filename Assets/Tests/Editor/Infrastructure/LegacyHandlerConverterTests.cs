@@ -2,7 +2,10 @@ using System.Collections.Generic;
 using System.Reflection;
 using AtMycelia.Hyphlow;
 using AtMycelia.Hyphlow.EditorExt;
+using AtMycelia.Hyphlow.MyceliariumInt;
 using NUnit.Framework;
+using System.Text.RegularExpressions;
+using UnityEngine.TestTools;
 using UnityEditor;
 using UnityEngine;
 using UnityObj = UnityEngine.Object;
@@ -330,5 +333,250 @@ namespace VScriptingTests.Infrastructure
 
             Assert.IsInstanceOf<AtMycelia.Hyphlow.Legacy.GameStarted>(_block.EventHandler);
         }
+
+        #region Handlers that refer to variables and controls
+        private static void SetObject(UnityObj target, string path, UnityObj value)
+        {
+            var serialized = new SerializedObject(target);
+            serialized.FindProperty(path).objectReferenceValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static UnityObj ObjectAt(UnityObj target, string path)
+        {
+            return new SerializedObject(target).FindProperty(path).objectReferenceValue;
+        }
+
+        // Legacy components only get an id once their Flowchart has integrated them, which
+        // doesn't happen for ones just added to a GameObject, so give them one directly
+        private T GiveLegacyVariable<T>(string key, byte id) where T : Variable
+        {
+            var variable = _fcHolder.AddComponent<T>();
+            variable.Key = key;
+            variable.ItemId = id;
+            return variable;
+        }
+
+        // What Hyphration does: handlers first, so they can still see the legacy components
+        private void MigrateEverything()
+        {
+            HyphrationSteps.MigrateFlowchart(_flowchart, recordUndo: false,
+                new List<LegacyVariableConverter.Migration>());
+        }
+
+        [Test]
+        public void Particle_CarriesOverFlagsAndTheVariableItReferenced()
+        {
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.Particle>();
+            SetField(legacy, "FireOn", 2);
+            var holder = GiveLegacyVariable<GameObjectVariable>("hitGo", 5);
+            SetObject(legacy, "GOcolliderVar", holder);
+
+            MigrateEverything();
+
+            var converted = (AtMycelia.Hyphlow.Particle)_block.EventHandler;
+            Assert.IsTrue(holder == null, "The legacy variable is converted in the next step");
+            Assert.AreEqual(AtMycelia.Hyphlow.Particle.ParticleMessageFlags.OnParticleTrigger,
+                converted.FireOn);
+            Assert.IsInstanceOf<GameObjectMuscariable>(converted.Output.Variable);
+            Assert.AreEqual("hitGo", converted.Output.Variable.Key);
+        }
+
+        [Test]
+        public void InputAction_CarriesOverTheOutputVariable()
+        {
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.InputActionEventHandler>();
+            var holder = GiveLegacyVariable<FloatVariable>("move", 4);
+            SetObject(legacy, "variable", holder);
+
+            MigrateEverything();
+
+            var converted = (AtMycelia.Hyphlow.InputActionEventHandler)_block.EventHandler;
+            Assert.IsNotNull(converted.Output.Variable);
+            Assert.AreEqual("move", converted.Output.Variable.Key);
+        }
+
+        [Test]
+        public void EndEdit_CarriesOverTheInputField()
+        {
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.EndEdit>();
+            var field = _fcHolder.AddComponent<UnityEngine.UI.InputField>();
+            SetObject(legacy, "targetInputField", field);
+
+            Migrate();
+
+            Assert.AreSame(field, ObjectAt(_block, "_hyphandler._target._data._value"));
+        }
+
+        [Test]
+        public void Slider_CarriesOverTheSliderAndTheOutputVariable()
+        {
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.SliderChanged>();
+            var slider = _fcHolder.AddComponent<UnityEngine.UI.Slider>();
+            SetObject(legacy, "targetSlider", slider);
+            var output = GiveLegacyVariable<FloatVariable>("volume", 6);
+            SetObject(legacy, "outFloatVariable", output);
+
+            MigrateEverything();
+
+            var converted = (SliderChanged)_block.EventHandler;
+            Assert.AreSame(slider, ObjectAt(_block, "_hyphandler._target._data._value"));
+            Assert.AreEqual("volume", converted.Output.Variable.Key);
+        }
+
+        [Test]
+        public void Toggle_CarriesOverTheToggleAndTheStateVariable()
+        {
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.ToggleChanged>();
+            var toggle = _fcHolder.AddComponent<UnityEngine.UI.Toggle>();
+            SetObject(legacy, "targetToggle", toggle);
+            var state = GiveLegacyVariable<BooleanVariable>("isOn", 7);
+            SetObject(legacy, "toggleState", state);
+
+            MigrateEverything();
+
+            var converted = (ToggleChanged)_block.EventHandler;
+            Assert.AreSame(toggle, ObjectAt(_block, "_hyphandler._target._data._value"));
+            Assert.AreEqual("isOn", converted.Output.Variable.Key);
+        }
+
+        [Test]
+        public void InputFieldTextChanged_CarriesOverTheHolderAndOutputVariables()
+        {
+            // The legacy handler's Awake throws when it has no holder yet
+            LogAssert.Expect(LogType.Exception, new Regex("NullReferenceException"));
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.InputFieldTextChanged>();
+            var fieldObject = new GameObject("LegacyHandlerConverterTests_Field");
+            try
+            {
+                var holder = GiveLegacyVariable<GameObjectVariable>("fieldGo", 8);
+                holder.Value = fieldObject;
+                var output = GiveLegacyVariable<StringVariable>("typed", 9);
+                SetObject(legacy, "inputFieldHolder", holder);
+                SetObject(legacy, "output", output);
+
+                MigrateEverything();
+
+                var converted = (InputFieldTextChanged)_block.EventHandler;
+                Assert.AreEqual("typed", converted.Output.Variable.Key);
+                var target = FieldOf<AnyVariableData>(converted, "_target");
+                Assert.IsNotNull(target.VarRef);
+                Assert.AreEqual("fieldGo", target.VarRef.Key);
+            }
+            finally
+            {
+                UnityObj.DestroyImmediate(fieldObject);
+            }
+        }
+
+        [Test]
+        public void ButtonClicked_CarriesOverItsTarget()
+        {
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.ButtonClicked>();
+            var buttonObject = new GameObject("LegacyHandlerConverterTests_Button");
+            try
+            {
+                var target = new AnyVariableData();
+                typeof(AtMycelia.Hyphlow.Legacy.ButtonClicked)
+                    .GetField("_targetButton", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .SetValue(legacy, target);
+                target.SetFor(typeof(GameObject));
+                target.BoxedValue = buttonObject;
+                EditorUtility.SetDirty(legacy);
+
+                Migrate();
+
+                var converted = (ButtonClicked)_block.EventHandler;
+                Assert.AreEqual(1, converted.Targets.Count);
+                Assert.AreSame(buttonObject, converted.Targets[0].BoxedValue);
+                Assert.IsFalse(converted.IncludeChildren);
+            }
+            finally
+            {
+                UnityObj.DestroyImmediate(buttonObject);
+            }
+        }
+
+        [Test]
+        public void ButtonInGroupClicked_BecomesAButtonClickedThatIncludesChildren()
+        {
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.ButtonInGroupClicked>();
+            var first = new GameObject("LegacyHandlerConverterTests_GroupA");
+            var second = new GameObject("LegacyHandlerConverterTests_GroupB");
+            try
+            {
+                var serialized = new SerializedObject(legacy);
+                SerializedProperty parents = serialized.FindProperty("parents");
+                parents.arraySize = 2;
+                parents.GetArrayElementAtIndex(0).objectReferenceValue = first;
+                parents.GetArrayElementAtIndex(1).objectReferenceValue = second;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+
+                Migrate();
+
+                var converted = (ButtonClicked)_block.EventHandler;
+                Assert.IsTrue(converted.IncludeChildren);
+                Assert.AreEqual(2, converted.Targets.Count);
+                Assert.AreSame(first, converted.Targets[0].BoxedValue);
+                Assert.AreSame(second, converted.Targets[1].BoxedValue);
+            }
+            finally
+            {
+                UnityObj.DestroyImmediate(first);
+                UnityObj.DestroyImmediate(second);
+            }
+        }
+
+        [Test]
+        public void ButtonClicked_TargetStillInItsPreMigrationLiteralField_IsCarriedOver()
+        {
+            // Right after a scene or prefab loads, VariableData hasn't yet moved a literal out
+            // of its old field (gameObjectVal)
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.ButtonClicked>();
+            var literal = new GameObject("LegacyHandlerConverterTests_OldLiteral");
+            try
+            {
+                var target = new AnyVariableData();
+                typeof(AtMycelia.Hyphlow.Legacy.ButtonClicked)
+                    .GetField("_targetButton", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .SetValue(legacy, target);
+                target.SetFor(typeof(GameObject));
+                EditorUtility.SetDirty(legacy);
+                SetObject(legacy, "_targetButton._data.gameObjectVal", literal);
+
+                Migrate();
+
+                var converted = (ButtonClicked)_block.EventHandler;
+                Assert.AreSame(literal, converted.Targets[0].BoxedValue);
+            }
+            finally
+            {
+                UnityObj.DestroyImmediate(literal);
+            }
+        }
+
+        [Test]
+        public void Trigger_WatchTargetVariableStillInItsPreMigrationField_IsCarriedOver()
+        {
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.Trigger>();
+            var target = new GameObject("LegacyHandlerConverterTests_OldVarTarget");
+            try
+            {
+                var holder = GiveLegacyVariable<GameObjectVariable>("watched", 3);
+                holder.Value = target;
+                SetObject(legacy, "_toWatch.gameObjectRef", holder);
+
+                MigrateEverything();
+
+                var converted = (AtMycelia.Hyphlow.Trigger)_block.EventHandler;
+                Assert.IsNotNull(converted.ToWatch.VarRef);
+                Assert.AreEqual("watched", converted.ToWatch.VarRef.Key);
+            }
+            finally
+            {
+                UnityObj.DestroyImmediate(target);
+            }
+        }
+        #endregion
     }
 }
