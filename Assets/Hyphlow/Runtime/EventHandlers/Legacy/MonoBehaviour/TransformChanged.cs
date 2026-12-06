@@ -1,8 +1,6 @@
 using UnityEngine.Serialization;
 using UnityEngine;
 
-using UnityEngine.Scripting.APIUpdating;
-
 namespace AtMycelia.Hyphlow.Legacy
 {
     /// <summary>
@@ -12,9 +10,9 @@ namespace AtMycelia.Hyphlow.Legacy
     [EventHandlerInfo("MonoBehaviour",
                       "Transform",
                       "The block will execute when the desired OnTransform " +
-                      "related message for the Nonobehaviour is received.")]
+                      "related message for the Nonobehaviour is received.",
+                      showInMenu: false)]
     [AddComponentMenu("")]
-    [MovedFrom("AtMycelia.Hyphlow")]
     public class TransformChanged : EventHandler
     {
 
