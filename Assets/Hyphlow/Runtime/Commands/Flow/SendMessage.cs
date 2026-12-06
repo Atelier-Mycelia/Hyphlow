@@ -77,6 +77,9 @@ protected MessageTarget messageTarget;
                 }
             }
 
+            // Reaches the Message Received Hyphandlers; the loop above covers the legacy components
+            FlowchartSignals.MessageSent?.Invoke(GetFlowchart(), messageTarget, _message.Value);
+
             Continue();
         }
 

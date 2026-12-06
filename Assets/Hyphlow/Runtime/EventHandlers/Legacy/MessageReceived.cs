@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
 using UnityEngine.Serialization;
 
 namespace AtMycelia.Hyphlow.Legacy
@@ -9,9 +8,9 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [EventHandlerInfo("Scene",
                       "Message Received",
-                      "The block will execute when the specified message is received from a Send Message command.")]
+                      "The block will execute when the specified message is received from a Send Message command.",
+                      showInMenu: false)]
     [AddComponentMenu("")]
-    [MovedFrom("AtMycelia.Hyphlow")]
     public class MessageReceived : EventHandler 
     {
         [Tooltip("Fungus message to listen for")]

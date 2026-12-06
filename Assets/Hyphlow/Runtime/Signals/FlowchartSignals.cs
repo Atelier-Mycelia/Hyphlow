@@ -13,6 +13,12 @@ namespace AtMycelia.Hyphlow
 
         public static Action<Flowchart, IVariable> VariableAdded = delegate { };
         public static Action<Flowchart, IVariable> VariableRemoved = delegate { };
+
+        /// <summary>
+        /// Raised by the Send Message command: the sending Flowchart, who the message is for,
+        /// and the message itself.
+        /// </summary>
+        public static Action<Flowchart, MessageTarget, string> MessageSent = delegate { };
     }
 
     public interface IVariableAddResponder

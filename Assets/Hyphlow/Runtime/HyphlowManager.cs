@@ -43,12 +43,6 @@ namespace AtMycelia.Hyphlow
 
         public EventDispatcher EventDispatcher { get; private set; }
 
-        private void OnApplicationFocus(bool focus) => ApplicationSignals.FocusChanged?.Invoke(focus);
-
-        private void OnApplicationPause(bool pause) => ApplicationSignals.PauseChanged?.Invoke(pause);
-
-        private void OnApplicationQuit() => ApplicationSignals.Quitting?.Invoke();
-
         private void OnDestroy()
         {
             if (_s == this)

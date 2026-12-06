@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using AtMycelia;
 using AtMycelia.Hyphlow;
 using NUnit.Framework;
 using UnityEngine;
@@ -91,8 +92,8 @@ namespace VScriptingTests.FlowchartStructure
             };
             _block.EventHandler = handler;
 
-            // Goes through the manager, to cover the relay as well
-            GameObject manager = HyphlowManager.S.gameObject;
+            // Goes through CommonLib's manager, to cover the relay as well
+            GameObject manager = UnityObj.FindObjectOfType<CommonLibManager>().gameObject;
             manager.SendMessage("OnApplicationPause", true);
             manager.SendMessage("OnApplicationPause", false);
             manager.SendMessage("OnApplicationFocus", true);
@@ -114,6 +115,74 @@ namespace VScriptingTests.FlowchartStructure
         }
 
         [Test]
+        public void MessageReceived_RespondsOnlyToItsMessage()
+        {
+            var handler = new CountingMessageReceived();
+            handler.Message.Value = "Ping";
+            _block.EventHandler = handler;
+            Flowchart flowchart = _fcHolder.GetComponent<Flowchart>();
+
+            FlowchartSignals.MessageSent(flowchart, MessageTarget.SameFlowchart, "Pong");
+            FlowchartSignals.MessageSent(flowchart, MessageTarget.SameFlowchart, "Ping");
+
+            Assert.AreEqual(1, handler.Executions);
+        }
+
+        [Test]
+        public void MessageReceived_SameFlowchartMessages_SkipOtherFlowcharts()
+        {
+            var handler = new CountingMessageReceived();
+            handler.Message.Value = "Ping";
+            _block.EventHandler = handler;
+            var otherHolder = new GameObject("NoNotifierHyphandlerTests_Other");
+            Flowchart other = otherHolder.AddComponent<Flowchart>();
+
+            try
+            {
+                FlowchartSignals.MessageSent(other, MessageTarget.SameFlowchart, "Ping");
+                Assert.AreEqual(0, handler.Executions);
+
+                FlowchartSignals.MessageSent(other, MessageTarget.AllFlowcharts, "Ping");
+                Assert.AreEqual(1, handler.Executions);
+            }
+            finally
+            {
+                UnityObj.DestroyImmediate(otherHolder);
+            }
+        }
+
+        [Test]
+        public void MessageReceived_SendMessageCommand_ReachesIt()
+        {
+            var handler = new CountingMessageReceived();
+            handler.Message.Value = "Ping";
+            _block.EventHandler = handler;
+            var sender = _fcHolder.AddComponent<SendMessage>();
+            sender.ParentBlock = _block;
+            typeof(SendMessage).GetField("_message", System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic)
+                .SetValue(sender, new StringData("Ping"));
+
+            sender.OnEnter();
+
+            Assert.AreEqual(1, handler.Executions);
+        }
+
+        [Test]
+        public void MessageReceived_RemovedHandler_Unsubscribes()
+        {
+            var handler = new CountingMessageReceived();
+            handler.Message.Value = "Ping";
+            _block.EventHandler = handler;
+
+            _block.EventHandler = null;
+            FlowchartSignals.MessageSent(_fcHolder.GetComponent<Flowchart>(),
+                MessageTarget.AllFlowcharts, "Ping");
+
+            Assert.AreEqual(0, handler.Executions);
+        }
+
+        [Test]
         public void InputAction_EnablesTheAction_AndExecutesUntilRemoved()
         {
             Gamepad gamepad = InputSystem.AddDevice<Gamepad>();
@@ -121,6 +190,17 @@ namespace VScriptingTests.FlowchartStructure
             InputAction action = asset.AddActionMap("Test").AddAction("Press",
                 InputActionType.Button, $"{gamepad.path}/buttonSouth");
             InputActionReference reference = InputActionReference.Create(action);
+            // Without these, the Input System can drop the fake press when Unity has focus but the
+            // Game view doesn't, which is what running from the Test Runner window does
+            InputSettings settings = InputSystem.settings;
+            InputSettings.BackgroundBehavior oldBackground = settings.backgroundBehavior;
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+#if UNITY_EDITOR
+            InputSettings.EditorInputBehaviorInPlayMode oldEditorBehavior =
+                settings.editorInputBehaviorInPlayMode;
+            settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
             try
             {
                 var handler = new CountingInputAction { InputAction = reference };
@@ -137,6 +217,10 @@ namespace VScriptingTests.FlowchartStructure
             }
             finally
             {
+                settings.backgroundBehavior = oldBackground;
+#if UNITY_EDITOR
+                settings.editorInputBehaviorInPlayMode = oldEditorBehavior;
+#endif
                 action.Disable();
                 UnityObj.DestroyImmediate(reference);
                 UnityObj.DestroyImmediate(asset);
@@ -169,6 +253,19 @@ namespace VScriptingTests.FlowchartStructure
     [EventHandlerInfo("TestOnly", "Counting Application State", "", showInMenu: false, isTest: true)]
     [Serializable]
     public class CountingApplicationState : ApplicationState
+    {
+        [NonSerialized] public int Executions;
+
+        public override bool ExecuteBlock()
+        {
+            Executions++;
+            return true;
+        }
+    }
+
+    [EventHandlerInfo("TestOnly", "Counting Message Received", "", showInMenu: false, isTest: true)]
+    [Serializable]
+    public class CountingMessageReceived : MessageReceived
     {
         [NonSerialized] public int Executions;
 
