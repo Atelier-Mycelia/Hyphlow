@@ -14,8 +14,10 @@ namespace AtMycelia.Hyphlow
     [Serializable]
     public class Trigger : PhysicsHyphandler
     {
-        [Tooltip("Optional variable to store the collider that caused the trigger to occur.")]
-        [ContentTypeConstraint(typeof(Collider), typeof(Collider2D))]
+        [Tooltip("Optional variable to store what caused the trigger to occur: its collider, or " +
+            "a GameObject, Transform or Component variable gets the object that was hit.")]
+        [ContentTypeConstraint(typeof(Collider), typeof(Collider2D), typeof(GameObject),
+            typeof(Transform), typeof(Component))]
         [SerializeField] protected VariableReference _output = new VariableReference();
 
         public virtual VariableReference Output => _output;
@@ -46,7 +48,7 @@ namespace AtMycelia.Hyphlow
         {
             if (other != null && ShouldRespondTo(message, other.tag))
             {
-                TryOutput(_output, other);
+                TryOutput(_output, other, other);
                 ExecuteBlock();
             }
         }

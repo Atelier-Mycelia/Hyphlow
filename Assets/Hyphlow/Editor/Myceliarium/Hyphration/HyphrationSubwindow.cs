@@ -281,9 +281,12 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
             public void Bind(LegacyVariableConverter.Migration migration)
             {
-                _keyLabel.text = string.IsNullOrEmpty(migration.Source) ?
+                string key = string.IsNullOrEmpty(migration.Kind) ?
                     migration.Key :
-                    $"{migration.Key}  •  Flowchart '{migration.Source}'";
+                    $"{migration.Kind} '{migration.Key}'";
+                _keyLabel.text = string.IsNullOrEmpty(migration.Source) ?
+                    key :
+                    $"{key}  •  Flowchart '{migration.Source}'";
                 _typesLabel.text = $"{migration.FromType}  →  {migration.ToType}";
                 _typesLabel.tooltip = _typesLabel.text;
             }
@@ -458,7 +461,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         }
 
         /// <summary>
-        /// Selects the newest log entry, so that its variables are what the details show.
+        /// Selects the newest log entry, so that its items are what the details show.
         /// </summary>
         public void ShowLatestLogEntry()
         {
@@ -475,7 +478,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
             if (entry == null)
             {
-                emptyMessage = "Select a log entry to see which variables it migrated.";
+                emptyMessage = "Select a log entry to see what it migrated.";
             }
             else if (!entry.Succeeded)
             {
@@ -487,8 +490,8 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             }
 
             _detailsTitleLabel.text = entry == null || entry.Migrations.Count == 0 ?
-                "Migrated variables" :
-                $"Migrated variables ({entry.Migrations.Count})";
+                "Migrated items" :
+                $"Migrated items ({entry.Migrations.Count})";
             _detailsEmptyLabel.text = emptyMessage ?? string.Empty;
             SetShown(_detailsEmptyLabel, emptyMessage != null);
 
@@ -508,7 +511,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
             return _logic.Log.Count == 0 ?
                 string.Empty :
-                $"{total} variable(s) migrated across {_logic.Log.Count} item(s)";
+                $"{total} thing(s) migrated across {_logic.Log.Count} target(s)";
         }
 
         private static void SetShown(VisualElement element, bool shown)

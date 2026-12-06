@@ -119,6 +119,10 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 {
                     LegacyVariableConverter.MigrateFlowchart(flowcharts[j], recordUndo: false,
                         migrations);
+
+                    // After the variables, as handlers may refer to them
+                    LegacyHandlerConverter.MigrateFlowchart(flowcharts[j], recordUndo: false,
+                        migrations);
                 }
             }
 
@@ -171,14 +175,17 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             }
 
             var message = new StringBuilder($"[Hyphration] Migrated {entry.MigratedCount} " +
-                $"variable(s) in {kind} '{entry.DisplayName}' ({entry.Path}).");
+                $"item(s) in {kind} '{entry.DisplayName}' ({entry.Path}).");
             for (int i = 0; i < entry.Migrations.Count; i++)
             {
                 LegacyVariableConverter.Migration migration = entry.Migrations[i];
                 string source = string.IsNullOrEmpty(migration.Source) ?
                     string.Empty :
                     $" on Flowchart '{migration.Source}'";
-                message.Append($"\n  - '{migration.Key}'{source}: " +
+                string what = string.IsNullOrEmpty(migration.Kind) ?
+                    "variable" :
+                    migration.Kind;
+                message.Append($"\n  - {what} '{migration.Key}'{source}: " +
                     $"{migration.FromType} → {migration.ToType}");
             }
 
