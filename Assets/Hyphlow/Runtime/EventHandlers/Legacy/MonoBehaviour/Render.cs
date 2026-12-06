@@ -1,8 +1,6 @@
 using UnityEngine.Serialization;
 using UnityEngine;
 
-using UnityEngine.Scripting.APIUpdating;
-
 namespace AtMycelia.Hyphlow.Legacy
 {
     /// <summary>
@@ -11,9 +9,9 @@ namespace AtMycelia.Hyphlow.Legacy
     [EventHandlerInfo("MonoBehaviour",
                       "Render",
                       "The block will execute when the desired Rendering related " +
-                      "message for the Monobehaviour is received.")]
+                      "message for the Monobehaviour is received.",
+                      showInMenu: false)]
     [AddComponentMenu("")]
-    [MovedFrom("AtMycelia.Hyphlow")]
     public class Render : EventHandler
     {
 
