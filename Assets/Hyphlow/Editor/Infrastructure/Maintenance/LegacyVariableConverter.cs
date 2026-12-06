@@ -22,6 +22,21 @@ namespace AtMycelia.Hyphlow.EditorExt
     public static class LegacyVariableConverter
     {
         /// <summary>
+        /// Which of the conversions to do. Hyphration runs them as separate steps; the default
+        /// of everything is what the automatic migrator wants. These pick which existing
+        /// Muscariables get superseded; legacy components always go straight to the final type,
+        /// so each variable shows up in the log once.
+        /// </summary>
+        [System.Flags]
+        public enum Kinds
+        {
+            LegacyComponents = 1,
+            Numbers = 2,
+            Vectors = 4,
+            All = LegacyComponents | Numbers | Vectors
+        }
+
+        /// <summary>
         /// What happened to one variable during a migration.
         /// </summary>
         public sealed class Migration
@@ -47,15 +62,17 @@ namespace AtMycelia.Hyphlow.EditorExt
         /// <summary>
         /// How many variables <see cref="MigrateFlowchart"/> would convert.
         /// </summary>
-        public static int CountMigratable(Flowchart flowchart)
+        public static int CountMigratable(Flowchart flowchart, Kinds kinds = Kinds.All)
         {
             if (flowchart == null)
             {
                 return 0;
             }
 
-            int migratableCount = CollectMigratable(flowchart).Count;
-            int supersededCount = CollectSuperseded(flowchart.Variables).Count;
+            int migratableCount = kinds.HasFlag(Kinds.LegacyComponents) ?
+                CollectMigratable(flowchart).Count :
+                0;
+            int supersededCount = CollectSuperseded(flowchart.Variables, kinds).Count;
             return migratableCount + supersededCount;
         }
 
@@ -69,15 +86,17 @@ namespace AtMycelia.Hyphlow.EditorExt
         /// <paramref name="migrations"/> if it's given.
         /// </summary>
         public static int MigrateFlowchart(Flowchart flowchart, bool recordUndo,
-            List<Migration> migrations = null)
+            List<Migration> migrations = null, Kinds kinds = Kinds.All)
         {
             if (flowchart == null)
             {
                 return 0;
             }
 
-            List<Variable> legacyVars = CollectMigratable(flowchart);
-            List<Muscariable> numerics = CollectSuperseded(flowchart.Variables);
+            List<Variable> legacyVars = kinds.HasFlag(Kinds.LegacyComponents) ?
+                CollectMigratable(flowchart) :
+                new List<Variable>();
+            List<Muscariable> numerics = CollectSuperseded(flowchart.Variables, kinds);
             if (legacyVars.Count == 0 && numerics.Count == 0)
             {
                 return 0;
@@ -136,14 +155,14 @@ namespace AtMycelia.Hyphlow.EditorExt
         /// <summary>
         /// How many variables <see cref="MigrateSet"/> would convert.
         /// </summary>
-        public static int CountMigratable(VariableSet set)
+        public static int CountMigratable(VariableSet set, Kinds kinds = Kinds.All)
         {
             if (set == null)
             {
                 return 0;
             }
 
-            return CollectSuperseded(set.Variables).Count;
+            return CollectSuperseded(set.Variables, kinds).Count;
         }
 
         /// <summary>
@@ -152,14 +171,15 @@ namespace AtMycelia.Hyphlow.EditorExt
         /// variables take their originals' places in the list. Returns how many were converted, and
         /// describes each one in <paramref name="migrations"/> if it's given.
         /// </summary>
-        public static int MigrateSet(VariableSet set, List<Migration> migrations = null)
+        public static int MigrateSet(VariableSet set, List<Migration> migrations = null,
+            Kinds kinds = Kinds.All)
         {
             if (set == null)
             {
                 return 0;
             }
 
-            List<Muscariable> numerics = CollectSuperseded(set.Variables);
+            List<Muscariable> numerics = CollectSuperseded(set.Variables, kinds);
             var intendedOrder = new List<IVariable>(set.Variables);
 
             #region Migrate Muscariables
@@ -205,9 +225,10 @@ namespace AtMycelia.Hyphlow.EditorExt
                 variable is VectorFourMuscariable;
         }
 
-        private static bool IsSuperseded(IVariable variable)
+        private static bool IsSuperseded(IVariable variable, Kinds kinds)
         {
-            return IsSupersededNumeric(variable) || IsSupersededVector(variable);
+            return (kinds.HasFlag(Kinds.Numbers) && IsSupersededNumeric(variable)) ||
+                (kinds.HasFlag(Kinds.Vectors) && IsSupersededVector(variable));
         }
 
         private static Muscariable Supersede(Muscariable old, AccessScope scope)
@@ -305,7 +326,7 @@ namespace AtMycelia.Hyphlow.EditorExt
             migrated.Scope = scope;
             migrated.BoxedValue = legacy.BoxedValue;
 
-            return IsSuperseded(migrated) ? 
+            return IsSuperseded(migrated, Kinds.All) ? 
             Supersede(migrated, scope) : 
             migrated;
         }
@@ -417,13 +438,14 @@ namespace AtMycelia.Hyphlow.EditorExt
                 CultureInfo.InvariantCulture);
         }
 
-        private static List<Muscariable> CollectSuperseded(IReadOnlyList<IVariable> variables)
+        private static List<Muscariable> CollectSuperseded(IReadOnlyList<IVariable> variables,
+            Kinds kinds)
         {
             var results = new List<Muscariable>();
             for (int i = 0; i < variables.Count; i++)
             {
                 var current = variables[i];
-                if (IsSuperseded(current))
+                if (IsSuperseded(current, kinds))
                 {
                     results.Add((Muscariable)current);
                 }

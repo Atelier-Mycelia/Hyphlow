@@ -46,6 +46,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
             _logic.Changed += Refresh;
             _scenesList.itemsSource = _logic.Scenes;
+            _prefabsList.itemsSource = _logic.Prefabs;
             _setsList.itemsSource = _logic.VariableSets;
             _logList.itemsSource = _logic.Log;
             Refresh();
@@ -103,11 +104,15 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             new List<LegacyVariableConverter.Migration>();
 
         private ListView _scenesList;
+        private ListView _prefabsList;
         private ListView _setsList;
         private UitkLabel _scenesEmptyLabel;
+        private UitkLabel _prefabsEmptyLabel;
         private UitkLabel _setsEmptyLabel;
         private Button _scenesAllButton;
         private Button _scenesNoneButton;
+        private Button _prefabsAllButton;
+        private Button _prefabsNoneButton;
         private Button _setsAllButton;
         private Button _setsNoneButton;
         private UitkLabel _selectionSummaryLabel;
@@ -135,11 +140,15 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             _detailsList = Root.Q<ListView>("DetailsListView");
 
             _scenesList = Root.Q<ListView>("ScenesListView");
+            _prefabsList = Root.Q<ListView>("PrefabsListView");
             _setsList = Root.Q<ListView>("SetsListView");
             _scenesEmptyLabel = Root.Q<UitkLabel>("ScenesEmptyLabel");
+            _prefabsEmptyLabel = Root.Q<UitkLabel>("PrefabsEmptyLabel");
             _setsEmptyLabel = Root.Q<UitkLabel>("SetsEmptyLabel");
             _scenesAllButton = Root.Q<Button>("ScenesAllButton");
             _scenesNoneButton = Root.Q<Button>("ScenesNoneButton");
+            _prefabsAllButton = Root.Q<Button>("PrefabsAllButton");
+            _prefabsNoneButton = Root.Q<Button>("PrefabsNoneButton");
             _setsAllButton = Root.Q<Button>("SetsAllButton");
             _setsNoneButton = Root.Q<Button>("SetsNoneButton");
             _selectionSummaryLabel = Root.Q<UitkLabel>("SelectionSummaryLabel");
@@ -161,6 +170,8 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         {
             ConfigureList(_scenesList, MakeTargetItem,
                 (element, index) => BindTargetItem(element, _logic?.Scenes, index));
+            ConfigureList(_prefabsList, MakeTargetItem,
+                (element, index) => BindTargetItem(element, _logic?.Prefabs, index));
             ConfigureList(_setsList, MakeTargetItem,
                 (element, index) => BindTargetItem(element, _logic?.VariableSets, index));
             ConfigureList(_logList, MakeLogItem, BindLogItem);
@@ -364,7 +375,11 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
             public void Bind(HyphrationLogEntry entry)
             {
-                string kind = entry.Kind == HyphrationTargetKind.Scene ? "Scene" : "Variable Set";
+                string kind = entry.Kind == HyphrationTargetKind.Scene ?
+                    "Scene" :
+                    entry.Kind == HyphrationTargetKind.Prefab ?
+                    "Prefab" :
+                    "Variable Set";
                 _nameLabel.text = entry.DisplayName;
 
                 _root.EnableInClassList("hy-log-item--failed", !entry.Succeeded);
@@ -412,19 +427,21 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             int selected = _logic.SelectedCount;
             _selectionSummaryLabel.text = selected == 0 ?
                 "Nothing selected" :
-                $"{_logic.SelectedSceneCount} scene(s) and {_logic.SelectedSetCount} " +
-                $"Variable Set(s) selected";
+                $"{_logic.SelectedSceneCount} scene(s), {_logic.SelectedPrefabCount} " +
+                $"prefab(s) and {_logic.SelectedSetCount} Variable Set(s) selected";
             _runButton.text = selected == 0 ? "Migrate" : $"Migrate ({selected})";
             _runButton.SetEnabled(selected > 0 && !playing);
             _openPickerButton.SetEnabled(!playing);
 
             SetShown(_scenesEmptyLabel, _logic.Scenes.Count == 0);
+            SetShown(_prefabsEmptyLabel, _logic.Prefabs.Count == 0);
             SetShown(_setsEmptyLabel, _logic.VariableSets.Count == 0);
             SetShown(_logEmptyLabel, _logic.Log.Count == 0);
             _clearLogButton.SetEnabled(_logic.Log.Count > 0);
             _logSummaryLabel.text = LogSummary();
 
             _scenesList.RefreshItems();
+            _prefabsList.RefreshItems();
             _setsList.RefreshItems();
             _logList.RefreshItems();
             SyncLogSelection();
@@ -534,6 +551,8 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 _clearLogButton.clicked += ClearLog;
                 _scenesAllButton.clicked += SelectAllScenes;
                 _scenesNoneButton.clicked += SelectNoScenes;
+                _prefabsAllButton.clicked += SelectAllPrefabs;
+                _prefabsNoneButton.clicked += SelectNoPrefabs;
                 _setsAllButton.clicked += SelectAllSets;
                 _setsNoneButton.clicked += SelectNoSets;
                 _logList.selectionChanged += OnLogSelectionChanged;
@@ -548,6 +567,8 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 _clearLogButton.clicked -= ClearLog;
                 _scenesAllButton.clicked -= SelectAllScenes;
                 _scenesNoneButton.clicked -= SelectNoScenes;
+                _prefabsAllButton.clicked -= SelectAllPrefabs;
+                _prefabsNoneButton.clicked -= SelectNoPrefabs;
                 _setsAllButton.clicked -= SelectAllSets;
                 _setsNoneButton.clicked -= SelectNoSets;
                 _logList.selectionChanged -= OnLogSelectionChanged;
@@ -578,6 +599,16 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         private void SelectNoScenes()
         {
             _logic?.SetAllSelected(HyphrationTargetKind.Scene, false);
+        }
+
+        private void SelectAllPrefabs()
+        {
+            _logic?.SetAllSelected(HyphrationTargetKind.Prefab, true);
+        }
+
+        private void SelectNoPrefabs()
+        {
+            _logic?.SetAllSelected(HyphrationTargetKind.Prefab, false);
         }
 
         private void SelectAllSets()

@@ -119,7 +119,270 @@ namespace AtMycelia.Hyphlow.EditorExt
                     },
                     Adjust = ConvertWatchTarget
                 },
+                [typeof(Legacy.Particle)] = new Conversion
+                {
+                    Hyphandler = typeof(Particle),
+                    Fields = new[] { ("FireOn", "_fireOn") },
+                    Adjust = VariableComponent("GOcolliderVar", "_output")
+                },
+                [typeof(Legacy.InputActionEventHandler)] = new Conversion
+                {
+                    Hyphandler = typeof(InputActionEventHandler),
+                    Fields = new[] { ("inputAction", "_inputAction") },
+                    Adjust = VariableComponent("variable", "_output")
+                },
+                [typeof(Legacy.EndEdit)] = new Conversion
+                {
+                    Hyphandler = typeof(EndEdit),
+                    Adjust = ComponentTarget("targetInputField")
+                },
+                [typeof(Legacy.SliderChanged)] = new Conversion
+                {
+                    Hyphandler = typeof(SliderChanged),
+                    Adjust = Chain(ComponentTarget("targetSlider"),
+                        VariableComponent("outFloatVariable", "_output"))
+                },
+                [typeof(Legacy.ToggleChanged)] = new Conversion
+                {
+                    Hyphandler = typeof(ToggleChanged),
+                    Adjust = Chain(ComponentTarget("targetToggle"),
+                        VariableComponent("toggleState", "_output"))
+                },
+                [typeof(Legacy.InputFieldTextChanged)] = new Conversion
+                {
+                    Hyphandler = typeof(InputFieldTextChanged),
+                    Adjust = Chain(GameObjectVariableTarget("inputFieldHolder"),
+                        VariableComponent("output", "_output"))
+                },
+                [typeof(Legacy.ButtonClicked)] = new Conversion
+                {
+                    Hyphandler = typeof(ButtonClicked),
+                    Adjust = ConvertButtonTarget
+                },
+                [typeof(Legacy.ButtonInGroupClicked)] = new Conversion
+                {
+                    Hyphandler = typeof(ButtonClicked),
+                    Adjust = ConvertButtonGroup
+                },
             };
+
+        private static Action<SerializedObject, SerializedProperty, Action> Chain(
+            params Action<SerializedObject, SerializedProperty, Action>[] adjustments)
+        {
+            return (legacy, hyphandler, flush) =>
+            {
+                for (int i = 0; i < adjustments.Length; i++)
+                {
+                    adjustments[i](legacy, hyphandler, flush);
+                }
+            };
+        }
+
+        // A legacy Variable component can't be referenced from a Hyphandler's VariableReference
+        // as an object. The reference holds the variable's id and its Flowchart instead, and
+        // the id survives the variable's own migration (see LegacyVariableConverter), which
+        // is why handlers have to be converted first.
+        private static Action<SerializedObject, SerializedProperty, Action> VariableComponent(
+            string legacyField, string newField)
+        {
+            return (legacy, hyphandler, flush) =>
+            {
+                SerializedProperty from = legacy.FindProperty(legacyField);
+                SerializedProperty to = hyphandler.FindPropertyRelative(newField);
+                if (from == null || to == null)
+                {
+                    Debug.LogWarning($"Couldn't carry over '{legacyField}' from " +
+                        $"{legacy.targetObject.GetType().Name}: field not found.",
+                        legacy.targetObject);
+                    return;
+                }
+
+                WriteReference(from.objectReferenceValue as Variable, to, legacy.targetObject);
+            };
+        }
+
+        private static void WriteReference(Variable variable, SerializedProperty reference,
+            UnityObj context)
+        {
+            if (variable == null)
+            {
+                return;
+            }
+
+            Flowchart owner = variable.GetComponentInParent<Flowchart>();
+            if (variable.ItemId == Variable.InvalidID || owner == null)
+            {
+                Debug.LogWarning($"Couldn't carry over the reference to variable " +
+                    $"'{variable.Key}': it has no id or Flowchart yet.", context);
+                return;
+            }
+
+            reference.FindPropertyRelative("_itemId").intValue = variable.ItemId;
+            reference.FindPropertyRelative("_owningSource").objectReferenceValue = owner;
+        }
+
+        // A control the legacy handler pointed at directly becomes a Component target
+        private static Action<SerializedObject, SerializedProperty, Action> ComponentTarget(
+            string legacyField)
+        {
+            return (legacy, hyphandler, flush) =>
+            {
+                UnityObj control = legacy.FindProperty(legacyField)?.objectReferenceValue;
+                if (control == null)
+                {
+                    return;
+                }
+
+                SerializedProperty target = hyphandler.FindPropertyRelative("_target");
+                target.FindPropertyRelative("_data").managedReferenceValue = new ComponentData();
+                flush();
+                target.FindPropertyRelative("_data._value").objectReferenceValue = control;
+            };
+        }
+
+        // The legacy handler held the input field's GameObject in a GameObjectVariable
+        private static Action<SerializedObject, SerializedProperty, Action> GameObjectVariableTarget(
+            string legacyField)
+        {
+            return (legacy, hyphandler, flush) =>
+            {
+                var holder = legacy.FindProperty(legacyField)?.objectReferenceValue as Variable;
+                if (holder == null)
+                {
+                    return;
+                }
+
+                SerializedProperty target = hyphandler.FindPropertyRelative("_target");
+                target.FindPropertyRelative("_data").managedReferenceValue = new GameObjectData();
+                flush();
+                WriteReference(holder, target.FindPropertyRelative("_data._backingVarRef"),
+                    legacy.targetObject);
+                WriteReference(holder, target.FindPropertyRelative("_backingVarRef"),
+                    legacy.targetObject);
+            };
+        }
+
+        private static void ConvertButtonTarget(SerializedObject legacy,
+            SerializedProperty hyphandler, Action flush)
+        {
+            SerializedProperty targets = hyphandler.FindPropertyRelative("_targets");
+            SerializedProperty from = legacy.FindProperty("_targetButton");
+            object data = from?.FindPropertyRelative("_data").managedReferenceValue;
+            var oldButton = legacy.FindProperty("_oldTargetButton")?.objectReferenceValue
+                as UnityEngine.UI.Button;
+
+            if (data == null && oldButton == null)
+            {
+                return;
+            }
+
+            targets.arraySize = 1;
+            flush();
+            SerializedProperty to = hyphandler.FindPropertyRelative("_targets")
+                .GetArrayElementAtIndex(0);
+            if (data == null)
+            {
+                // What the legacy handler's own backwards compatibility would have made of it
+                SetGameObjectTarget(to, oldButton.gameObject, flush);
+                return;
+            }
+
+            to.FindPropertyRelative("_data").managedReferenceValue =
+                Activator.CreateInstance(data.GetType());
+            flush();
+            to = hyphandler.FindPropertyRelative("_targets").GetArrayElementAtIndex(0);
+            CopyAnyData(from, to, legacy.targetObject);
+        }
+
+        private static void ConvertButtonGroup(SerializedObject legacy,
+            SerializedProperty hyphandler, Action flush)
+        {
+            SerializedProperty parents = legacy.FindProperty("parents");
+            if (parents == null || parents.arraySize == 0)
+            {
+                return;
+            }
+
+            // The legacy handler responded to every button under each parent
+            hyphandler.FindPropertyRelative("_includeChildren").boolValue = true;
+
+            var objects = new List<UnityObj>();
+            for (int i = 0; i < parents.arraySize; i++)
+            {
+                objects.Add(parents.GetArrayElementAtIndex(i).objectReferenceValue);
+            }
+
+            hyphandler.FindPropertyRelative("_targets").arraySize = objects.Count;
+            flush();
+            for (int i = 0; i < objects.Count; i++)
+            {
+                SerializedProperty to = hyphandler.FindPropertyRelative("_targets")
+                    .GetArrayElementAtIndex(i);
+                SetGameObjectTarget(to, objects[i] as GameObject, flush);
+            }
+        }
+
+        private static void SetGameObjectTarget(SerializedProperty target, GameObject value,
+            Action flush)
+        {
+            string path = target.propertyPath;
+            SerializedObject owner = target.serializedObject;
+            target.FindPropertyRelative("_data").managedReferenceValue = new GameObjectData();
+            flush();
+            owner.FindProperty(path + "._data._value").objectReferenceValue = value;
+        }
+
+        // Copies an AnyVariableData whose held data has already been created to match
+        private static void CopyAnyData(SerializedProperty from, SerializedProperty to,
+            UnityObj context)
+        {
+            SerializedProperty fromData = from.FindPropertyRelative("_data");
+            SerializedProperty toData = to.FindPropertyRelative("_data");
+            var problems = new List<string>();
+            bool copied = SerializedPropertyCopier.Copy(fromData, toData, problems);
+            copied &= SerializedPropertyCopier.Copy(from.FindPropertyRelative("_backingVarRef"),
+                to.FindPropertyRelative("_backingVarRef"), problems);
+            CarryUnmigratedFields(fromData, toData, to);
+            if (!copied)
+            {
+                Debug.LogWarning("Couldn't fully carry over a target:\n  - " +
+                    string.Join("\n  - ", problems), context);
+            }
+        }
+
+        // VariableData moves its pre-migration fields (a legacy Variable component, or a
+        // literal in a field like gameObjectVal) into their new places in a delayed call after
+        // loading, so right after loading a scene or prefab they may still be where they were
+        private static void CarryUnmigratedFields(SerializedProperty fromData,
+            SerializedProperty toData, SerializedProperty any)
+        {
+            SerializedProperty child = fromData.Copy();
+            SerializedProperty end = fromData.GetEndProperty();
+            int childDepth = fromData.depth + 1;
+            bool hasMore = child.Next(true);
+            while (hasMore && !SerializedProperty.EqualContents(child, end))
+            {
+                bool direct = child.depth == childDepth &&
+                    child.propertyType == SerializedPropertyType.ObjectReference &&
+                    child.objectReferenceValue != null;
+                if (direct && child.objectReferenceValue is Variable variable)
+                {
+                    WriteReference(variable, toData.FindPropertyRelative("_backingVarRef"),
+                        variable);
+                    WriteReference(variable, any.FindPropertyRelative("_backingVarRef"), variable);
+                }
+                else if (direct && child.name.EndsWith("Val", StringComparison.Ordinal))
+                {
+                    SerializedProperty literal = toData.FindPropertyRelative("_value");
+                    if (literal != null && literal.objectReferenceValue == null)
+                    {
+                        literal.objectReferenceValue = child.objectReferenceValue;
+                    }
+                }
+
+                hasMore = child.Next(false);
+            }
+        }
 
         // The legacy handlers keep their target as a GameObjectData, and the successors as an
         // AnyVariableData that holds one of those, so the data moves into it unchanged. Either
@@ -150,6 +413,7 @@ namespace AtMycelia.Hyphlow.EditorExt
                 problems);
             copied &= SerializedPropertyCopier.Copy(from.FindPropertyRelative("_backingVarRef"),
                 to.FindPropertyRelative("_backingVarRef"), problems);
+            CarryUnmigratedFields(from, to.FindPropertyRelative("_data"), to);
             if (!copied)
             {
                 Debug.LogWarning("Couldn't fully carry over the watched object of " +
@@ -185,6 +449,11 @@ namespace AtMycelia.Hyphlow.EditorExt
             }
 
             UnityObj value = target.FindPropertyRelative("_value").objectReferenceValue;
+            if (value == null)
+            {
+                value = target.FindPropertyRelative("gameObjectVal").objectReferenceValue;
+            }
+
             return value == null ||
                 (legacy.targetObject is Component host && value == host.gameObject);
         }

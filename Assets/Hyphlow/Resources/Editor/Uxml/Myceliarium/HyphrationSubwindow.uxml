@@ -27,8 +27,8 @@
 
             <ui:VisualElement name="ActionCard" class="hy-card hy-action">
                 <ui:VisualElement class="hy-action__text">
-                    <ui:Label text="Migrate variables" class="hy-action__title" />
-                    <ui:Label text="Updates the variables in your Flowcharts and Variable Sets: Fungus-style variables become Muscariables, and Int, Float and Double variables become Numbers. You choose which scenes and sets to include." class="hy-action__description" />
+                    <ui:Label text="Migrate Flowcharts and variables" class="hy-action__title" />
+                    <ui:Label text="Updates your Flowcharts and Variable Sets: Fungus-style event handlers become Hyphandlers, Fungus-style variables become Muscariables, and Int, Float and Double variables become Numbers. You choose which scenes, prefabs and sets to include." class="hy-action__description" />
                 </ui:VisualElement>
                 <ui:Button name="RescanButton" text="Rescan" tooltip="Looks through the project again." class="hy-button" />
                 <ui:Button name="MigrateButton" text="Migrate..." class="hy-button hy-button--primary" />
@@ -59,7 +59,7 @@
         <ui:VisualElement name="SelectionView" class="hy-view">
             <ui:VisualElement class="hy-picker-header">
                 <ui:Label text="Choose what to migrate" class="hy-picker-title" />
-                <ui:Label text="Variable Sets with nothing to migrate are listed, but can't be picked. Scenes are checked as they're migrated, and are saved only if something in them changed." class="hy-picker-hint" />
+                <ui:Label text="Variable Sets with nothing to migrate are listed, but can't be picked. Scenes and prefabs are checked as they're migrated, and are saved only if something in them changed." class="hy-picker-hint" />
             </ui:VisualElement>
             <ui:VisualElement class="hy-columns">
                 <ui:VisualElement class="hy-card hy-column">
@@ -71,6 +71,17 @@
                     <ui:VisualElement class="hy-list-holder hy-list-holder--picker">
                         <ui:ListView name="ScenesListView" class="hy-list" />
                         <ui:Label name="ScenesEmptyLabel" text="No scenes in the project." class="hy-empty" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="hy-card hy-column">
+                    <ui:VisualElement class="hy-card__header">
+                        <ui:Label text="Prefabs" class="hy-card__title" />
+                        <ui:Button name="PrefabsAllButton" text="All" class="hy-button hy-button--small" />
+                        <ui:Button name="PrefabsNoneButton" text="None" class="hy-button hy-button--small" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="hy-list-holder hy-list-holder--picker">
+                        <ui:ListView name="PrefabsListView" class="hy-list" />
+                        <ui:Label name="PrefabsEmptyLabel" text="No prefabs with Flowcharts in the project." class="hy-empty" />
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:VisualElement class="hy-card hy-column hy-column--last">
