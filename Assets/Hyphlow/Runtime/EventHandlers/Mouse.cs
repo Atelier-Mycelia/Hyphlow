@@ -14,7 +14,7 @@ namespace AtMycelia.Hyphlow
                       "The block will execute when the desired OnMouse* " +
                       "message for the watched object is received.")]
     [Serializable]
-    public class Mouse : Hyphandler
+    public class Mouse : WatchingHyphandler<MouseEventNotifier>
     {
         // Values match the legacy handler's, so its data can be carried over as is
         [Flags]
@@ -34,60 +34,13 @@ namespace AtMycelia.Hyphlow
         [EnumFlag("Fire On")]
         protected MouseMessageFlags _fireOn = MouseMessageFlags.OnMouseUpAsButton;
 
-        [Tooltip("The object to watch. If left empty, the Flowchart's GameObject is watched.")]
-        [ContentTypeConstraint(typeof(GameObject), typeof(Transform), typeof(Component))]
-        [SerializeField] protected AnyVariableData _toWatch = new AnyVariableData();
-
         public virtual MouseMessageFlags FireOn
         {
             get => _fireOn;
             set => _fireOn = value;
         }
 
-        public virtual AnyVariableData ToWatch => _toWatch;
-
-        /// <summary>
-        /// The watched object is looked up when subscribing, so call this after changing it (or
-        /// the value of the variable it uses) to move the subscription over right away.
-        /// </summary>
-        public virtual void RefreshSubscription()
-        {
-            if (IsEnabled)
-            {
-                Disable();
-                Enable();
-            }
-        }
-
-        protected override void SetSubs(bool on)
-        {
-            base.SetSubs(on);
-
-            // Unsubscribes from the remembered notifier, since the watched object may have changed
-            if (_notifier != null)
-            {
-                Unsubscribe(_notifier);
-                _notifier = null;
-            }
-
-            if (!on)
-            {
-                return;
-            }
-
-            GameObject watched = HolderOf(_toWatch.BoxedValue);
-            if (watched == null)
-            {
-                watched = HostGameObject;
-            }
-
-            _notifier = watched.GetOrAddComponent<MouseEventNotifier>();
-            Subscribe(_notifier);
-        }
-
-        [NonSerialized] private MouseEventNotifier _notifier;
-
-        private void Subscribe(MouseEventNotifier notifier)
+        protected override void Subscribe(MouseEventNotifier notifier)
         {
             notifier.MouseDown += OnMouseDown;
             notifier.MouseDrag += OnMouseDrag;
@@ -98,7 +51,7 @@ namespace AtMycelia.Hyphlow
             notifier.MouseUpAsButton += OnMouseUpAsButton;
         }
 
-        private void Unsubscribe(MouseEventNotifier notifier)
+        protected override void Unsubscribe(MouseEventNotifier notifier)
         {
             notifier.MouseDown -= OnMouseDown;
             notifier.MouseDrag -= OnMouseDrag;
@@ -138,10 +91,7 @@ namespace AtMycelia.Hyphlow
                 return "Error: no mouse message chosen.";
             }
 
-            string watchedName = NameOf(_toWatch);
-            return watchedName == null ?
-                _fireOn.ToString() :
-                $"{_fireOn}: {watchedName}";
+            return SummaryFor(_fireOn.ToString());
         }
     }
 }
