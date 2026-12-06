@@ -36,10 +36,11 @@ namespace AtMycelia.Hyphlow.EditorExt
             public (string from, string to)[] Fields = Array.Empty<(string, string)>();
 
             /// <summary>
-            /// For fixing up values that can't be copied as they are. It gets the new
-            /// handler's property.
+            /// For what can't be copied as it is. It gets the legacy handler, the new
+            /// handler's property and a way to apply what's been set so far (needed before
+            /// reaching into a managed reference that was just created).
             /// </summary>
-            public Action<SerializedProperty> Adjust;
+            public Action<SerializedObject, SerializedProperty, Action> Adjust;
         }
 
         // Values the successors' enums share with the legacy ones, so they're copied as is
@@ -96,11 +97,71 @@ namespace AtMycelia.Hyphlow.EditorExt
                     Hyphandler = typeof(MessageReceived),
                     Fields = new[] { ("_message", "_message") }
                 },
+                [typeof(Legacy.Collision)] = new Conversion
+                {
+                    Hyphandler = typeof(Collision),
+                    Fields = new[]
+                    {
+                        ("FireOn", "_fireOn"),
+                        ("_tagFilter", "_tagFilter"),
+                        ("_collisionVar", "_output")
+                    },
+                    Adjust = ConvertWatchTarget
+                },
+                [typeof(Legacy.Trigger)] = new Conversion
+                {
+                    Hyphandler = typeof(Trigger),
+                    Fields = new[]
+                    {
+                        ("FireOn", "_fireOn"),
+                        ("_tagFilter", "_tagFilter"),
+                        ("_colliderVar", "_output")
+                    },
+                    Adjust = ConvertWatchTarget
+                },
             };
+
+        // The legacy handlers keep their target as a GameObjectData, and the successors as an
+        // AnyVariableData that holds one of those, so the data moves into it unchanged. Either
+        // way, leaving the target empty means the Flowchart's own object.
+        private static void ConvertWatchTarget(SerializedObject legacy,
+            SerializedProperty hyphandler, Action flush)
+        {
+            SerializedProperty from = legacy.FindProperty("_toWatch");
+            SerializedProperty to = hyphandler.FindPropertyRelative("_toWatch");
+            if (from == null || to == null)
+            {
+                Debug.LogWarning("Couldn't carry over the watched object of " +
+                    $"{legacy.targetObject.GetType().Name}: field not found.",
+                    legacy.targetObject);
+                return;
+            }
+
+            if (IsDefaultWatchTarget(legacy, from))
+            {
+                return;
+            }
+
+            to.FindPropertyRelative("_data").managedReferenceValue = new GameObjectData();
+            flush();
+
+            var problems = new List<string>();
+            bool copied = SerializedPropertyCopier.Copy(from, to.FindPropertyRelative("_data"),
+                problems);
+            copied &= SerializedPropertyCopier.Copy(from.FindPropertyRelative("_backingVarRef"),
+                to.FindPropertyRelative("_backingVarRef"), problems);
+            if (!copied)
+            {
+                Debug.LogWarning("Couldn't fully carry over the watched object of " +
+                    $"{legacy.targetObject.GetType().Name}:\n  - " +
+                    string.Join("\n  - ", problems), legacy.targetObject);
+            }
+        }
 
         // The successor has no OnPreCull, OnPreRender or OnPostRender (Built-in pipeline only),
         // so those bits would only linger in the data
-        private static void DropUnsupportedRenderMessages(SerializedProperty hyphandler)
+        private static void DropUnsupportedRenderMessages(SerializedObject legacy,
+            SerializedProperty hyphandler, Action flush)
         {
             const int supported = (int)(Render.RenderMessageFlags.OnRenderObject |
                 Render.RenderMessageFlags.OnWillRenderObject |
@@ -109,6 +170,23 @@ namespace AtMycelia.Hyphlow.EditorExt
 
             SerializedProperty fireOn = hyphandler.FindPropertyRelative("_fireOn");
             fireOn.intValue &= supported;
+        }
+
+        // The legacy handlers put their own object in an empty target when they subscribe, which
+        // is no different from the successors' default of the Flowchart's object
+        private static bool IsDefaultWatchTarget(SerializedObject legacy, SerializedProperty target)
+        {
+            bool hasVariable = target.FindPropertyRelative("_backingVarRef._owningSource")
+                .objectReferenceValue != null ||
+                target.FindPropertyRelative("gameObjectRef").objectReferenceValue != null;
+            if (hasVariable)
+            {
+                return false;
+            }
+
+            UnityObj value = target.FindPropertyRelative("_value").objectReferenceValue;
+            return value == null ||
+                (legacy.targetObject is Component host && value == host.gameObject);
         }
 
         /// <summary>
@@ -193,7 +271,11 @@ namespace AtMycelia.Hyphlow.EditorExt
                     conversion.Fields[i].to);
             }
 
-            conversion.Adjust?.Invoke(hyphandler);
+            conversion.Adjust?.Invoke(legacyObject, hyphandler, () =>
+            {
+                Apply(blockObject, recordUndo);
+                blockObject.Update();
+            });
             Apply(blockObject, recordUndo);
 
             if (recordUndo)
