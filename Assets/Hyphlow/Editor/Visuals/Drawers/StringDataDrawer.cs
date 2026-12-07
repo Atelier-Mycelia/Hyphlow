@@ -338,7 +338,7 @@ namespace AtMycelia.Hyphlow.EditorExt
                             bool sameKey = selectedVariable.Key == orderedVar.Key;
                             bool sameContentType = selectedVariable.ContentType.Equals(orderedVar.ContentType);
                             bool sameOwner = ReferenceEquals(selectedVariable.Owner, orderedVar.Owner)
-                                || selectedVariable.Owner == null;
+                                || UnityNull.IsNullOrDestroyed(selectedVariable.Owner);
                             if (sameKey && sameContentType && sameOwner)
                             {
                                 isSelected = true;

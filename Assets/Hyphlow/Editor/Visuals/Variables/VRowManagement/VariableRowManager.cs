@@ -289,7 +289,10 @@ namespace AtMycelia.Hyphlow.EditorExt
                 return;
             }
 
-            IVariableSource owner = variable.Owner ?? _variableSource;
+            // Not ??: a destroyed owner isn't null to C#, and should fall back like a missing one
+            IVariableSource owner = UnityNull.IsAlive(variable.Owner) ?
+                variable.Owner :
+                _variableSource;
 
             if (owner is UnityObj ownerObj && ownerObj != null)
             {
@@ -371,7 +374,7 @@ namespace AtMycelia.Hyphlow.EditorExt
                 EnsureVariableSource(variable.Owner);
             }
 
-            if (variable.Owner == null && HasLiveVariableSourceReference())
+            if (UnityNull.IsNullOrDestroyed(variable.Owner) && HasLiveVariableSourceReference())
             {
                 variable.Owner = _variableSource;
             }
@@ -393,7 +396,7 @@ namespace AtMycelia.Hyphlow.EditorExt
 
             EditorUtility.SetDirty(target);
 
-            if (target is Component component && component.gameObject.scene.IsValid())
+            if (target is Component component && component != null && component.gameObject.scene.IsValid())
             {
                 EditorSceneManager.MarkSceneDirty(component.gameObject.scene);
             }
@@ -438,7 +441,7 @@ namespace AtMycelia.Hyphlow.EditorExt
 
             MarkDirty(toRecord);
 
-            if (_variableSource is ScriptableObject so)
+            if (_variableSource is ScriptableObject so && so != null)
             {
                 so.MarkDirtyAndSave();
             }

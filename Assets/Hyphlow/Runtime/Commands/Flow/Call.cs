@@ -158,7 +158,7 @@ namespace AtMycelia.Hyphlow
             if (targetBlock != null)
             {
                 // Check if calling your own parent block
-                bool callingOwnParent = ParentBlock != null && targetBlock.Equals(ParentBlock);
+                bool callingOwnParent = UnityNull.IsAlive(ParentBlock) && targetBlock.Equals(ParentBlock);
                 if (callingOwnParent)
                 {
                     // Just ignore the callmode in this case, and jump to first command in list

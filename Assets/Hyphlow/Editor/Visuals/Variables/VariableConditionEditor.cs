@@ -163,7 +163,8 @@ namespace AtMycelia.Hyphlow.EditorExt
 
         private static Type GetEffectiveVarType(IVariable variable)
         {
-            if (variable is IVariablePointer ptr && ptr.Component is IVariable inner)
+            if (variable is IVariablePointer ptr && UnityNull.IsAlive(ptr.Component) &&
+                ptr.Component is IVariable inner)
             {
                 return inner.GetType();
             }

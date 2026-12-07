@@ -498,15 +498,21 @@ namespace AtMycelia.Hyphlow
         {
             get
             {
-                _varOwner ??= this;
+                // Not ??=: a destroyed owner (a Flowchart, say) isn't null to C#
+                if (UnityNull.IsNullOrDestroyed(_varOwner))
+                {
+                    _varOwner = this;
+                }
+
                 return _varOwner;
             }
             set
             {
                 if (!ReferenceEquals(_varOwner, value))
                 {
-                    _varOwner = value;
-                    _varOwner ??= this;
+                    _varOwner = UnityNull.IsNullOrDestroyed(value) ?
+                        this :
+                        value;
 
                     foreach (var elem in _lookup.Values)
                     {
@@ -798,15 +804,31 @@ namespace AtMycelia.Hyphlow
 
         public string Name
         {
-            get => _varOwner?.Name;
+            get => NameOfOwner();
             set
             {
                 string warningMessage = $"Attempted to set the name of " +
-                    $"VariableManager for {_varOwner?.Name}. This is not " +
+                    $"VariableManager for {NameOfOwner()}. This is not " +
                     $"allowed, since the manager's name is determined by " +
                     $"its owner. The name will remain unchanged.";
                 Debug.LogWarning(warningMessage);
             }
+        }
+
+        /// <summary>
+        /// Null without a live owner other than this manager. A destroyed owner's name can't be
+        /// read, and once the owner defaults to this manager, asking it would ask this property
+        /// again, forever.
+        /// </summary>
+        private string NameOfOwner()
+        {
+            bool hasOtherLiveOwner = UnityNull.IsAlive(_varOwner) && !ReferenceEquals(_varOwner, this);
+            if (!hasOtherLiveOwner)
+            {
+                return null;
+            }
+
+            return _varOwner.Name;
         }
 
         public IVariable<TValHeld> AddNewVariable<TValHeld>(string key,

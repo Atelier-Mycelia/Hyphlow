@@ -7,7 +7,7 @@
       "dependencies": {
         "com.unity.textmeshpro": "3.0.6"
       },
-      "hash": "06825d067c02baf14616d7c3ba84abca01c0abc4"
+      "hash": "bd67eefbe39dd655b245094306e6df7a2af7147b"
     },
     "com.ateliermycelia.hyphatween": {
       "version": "https://github.com/Atelier-Mycelia/HyphaTween.git?path=Assets/HyphaTween#v1.1.1Dev",

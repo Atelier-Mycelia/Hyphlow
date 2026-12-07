@@ -117,7 +117,8 @@ namespace AtMycelia.Hyphlow
                 var anyVar = currentCond.AnyVar;
                 var lhsVar = anyVar.LhsVariable;
                 string lhsVarStr = lhsVar != null ? lhsVar.Key : "null";
-                if (lhsVar != null && lhsVar.Owner != null && !ReferenceEquals(lhsVar.Owner, GetFlowchart()))
+                if (lhsVar != null && UnityNull.IsAlive(lhsVar.Owner) &&
+                    !ReferenceEquals(lhsVar.Owner, GetFlowchart()))
                 {
                     lhsVarStr = lhsVar.Owner.Name + "." + lhsVarStr;
                 }

@@ -57,7 +57,7 @@ namespace AtMycelia.Hyphlow.EditorExt
         public virtual void SetSource(IVariableSource source)
         {
             _source = source;
-            _lastSourceUid = _source != null ? _source.UniqueId : string.Empty;
+            _lastSourceUid = UnityNull.IsAlive(_source) ? _source.UniqueId : string.Empty;
             SyncFromSource();
         }
 
@@ -301,7 +301,9 @@ namespace AtMycelia.Hyphlow.EditorExt
 
         protected virtual void SyncFromSource()
         {
-            var source = _source?.Variables;
+            var source = UnityNull.IsAlive(_source) ?
+                _source.Variables :
+                null;
             if (source == null)
                 return;
 

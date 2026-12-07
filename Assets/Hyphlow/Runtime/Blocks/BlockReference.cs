@@ -42,15 +42,19 @@ namespace AtMycelia.Hyphlow
         protected virtual void RefreshOwner()
         {
             // The saved source can change without going through the BlockOwner setter (the
-            // Inspector writes it directly, as can Undo), so the cache has to keep up
-            if (_owningSource is IBlockSource savedOwner)
+            // Inspector writes it directly, as can Undo), so the cache has to keep up.
+            // A destroyed source still passes the `is` check (it's a "fake null" C# object),
+            // so Unity's null check has to come first; otherwise a destroyed Flowchart would
+            // keep being used as the owner. The saved field itself is left as it is.
+            bool sourceIsAlive = _owningSource != null;
+            if (sourceIsAlive && _owningSource is IBlockSource savedOwner)
             {
                 _blockOwner = savedOwner;
             }
             else if (_blockOwner is UnityObj)
             {
-                // The saved source was cleared. (An owner that isn't a Unity object is never
-                // saved, so one of those is left alone.)
+                // The saved source was cleared or destroyed. (An owner that isn't a Unity
+                // object is never saved, so one of those is left alone.)
                 _blockOwner = null;
             }
         }

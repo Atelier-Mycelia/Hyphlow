@@ -86,7 +86,7 @@ namespace AtMycelia.Hyphlow
                 RefreshOwner();
                 IVariable result = null;
 
-                if (VarOwner != null)
+                if (UnityNull.IsAlive(VarOwner))
                 {
                     result = VarOwner.GetVariable(_itemId);
                 }
@@ -128,6 +128,12 @@ namespace AtMycelia.Hyphlow
                     _owningSource = _legacyOwningVsa;
                     _legacyOwningVsa = null;
                 }
+            }
+
+            // A destroyed source owns nothing, but would still pass the `as` casts below
+            if (IsUnityObjectNull(_owningSource))
+            {
+                return;
             }
 
             varOwner ??= _owningSource as Flowchart;

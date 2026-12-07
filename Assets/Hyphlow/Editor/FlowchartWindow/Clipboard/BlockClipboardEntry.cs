@@ -42,7 +42,7 @@ namespace AtMycelia.Hyphlow.EditorExt
                 PrepareCommandForSnapshot(commandEl as Command, isCut);
                 _commands.Add(new ClipboardObject(commandEl as Command));
             }
-            if (block.EventHandler is UnityObj legacyHandler)
+            if (block.EventHandler is UnityObj legacyHandler && legacyHandler != null)
             {
                 _eventHandler = new ClipboardObject(legacyHandler);
             }

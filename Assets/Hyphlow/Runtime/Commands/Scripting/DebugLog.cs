@@ -86,7 +86,7 @@ namespace AtMycelia.Hyphlow
         protected override void RefreshVariableCache()
         {
             base.RefreshVariableCache();
-            if (ParentBlock == null)
+            if (UnityNull.IsNullOrDestroyed(ParentBlock))
             {
                 return;
             }

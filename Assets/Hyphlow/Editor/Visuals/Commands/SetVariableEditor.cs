@@ -78,8 +78,12 @@ namespace AtMycelia.Hyphlow.EditorExt
             {
                 _owningSourceProp.objectReferenceValue = _flowchart;
             }
-            IVariableSource owner = _owningSourceProp != null ? 
-                _owningSourceProp.objectReferenceValue as IVariableSource : 
+            UnityEngine.Object owningSource = _owningSourceProp != null ?
+                _owningSourceProp.objectReferenceValue :
+                null;
+            // Unity's null check before the cast, since a destroyed source would pass `as`
+            IVariableSource owner = owningSource != null ?
+                owningSource as IVariableSource :
                 null;
             // Resolve selected variable purely from serialized fields (no boxedValue)
             _selectedVariable = null;

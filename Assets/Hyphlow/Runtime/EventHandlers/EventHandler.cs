@@ -54,7 +54,7 @@ namespace AtMycelia.Hyphlow
 		{
 			get
 			{
-				if (_parentBlockReference.Block == null)
+				if (UnityNull.IsNullOrDestroyed(_parentBlockReference.Block))
 				{
 					_parentBlockReference.Block = _parentMbBlock;
 				}
@@ -79,7 +79,7 @@ namespace AtMycelia.Hyphlow
 		/// </summary>
 		public virtual bool ExecuteBlock()
 		{
-			if (ParentBlock == null)
+			if (UnityNull.IsNullOrDestroyed(ParentBlock))
 			{
 				return false;
 			}
@@ -124,7 +124,7 @@ namespace AtMycelia.Hyphlow
 			}
 
 			// Ownership should be assigned by Block refresh/deserialization.
-			if (ParentBlock == null && _parentMbBlock != null)
+			if (UnityNull.IsNullOrDestroyed(ParentBlock) && _parentMbBlock != null)
 			{
 				ParentBlock = _parentMbBlock;
 			}

@@ -268,7 +268,7 @@ namespace AtMycelia.Hyphlow.EditorExt
 
             EditorUtility.SetDirty(target);
 
-            if (target is Component component && component.gameObject.scene.IsValid())
+            if (target is Component component && component != null && component.gameObject.scene.IsValid())
             {
                 EditorSceneManager.MarkSceneDirty(component.gameObject.scene);
             }
@@ -293,7 +293,7 @@ namespace AtMycelia.Hyphlow.EditorExt
             }
 
             UnityObj varSourceObj = ResolveRecordTarget();
-            if (varSourceObj == null || _curSource == null)
+            if (varSourceObj == null || UnityNull.IsNullOrDestroyed(_curSource))
             {
                 return;
             }
