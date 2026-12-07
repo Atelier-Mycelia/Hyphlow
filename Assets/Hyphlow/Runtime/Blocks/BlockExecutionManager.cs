@@ -54,7 +54,7 @@ namespace AtMycelia.Hyphlow
         public void Initialize(IBlockManager blockManager, MonoBehaviour coroutineRunner)
         {
             _blockManager = blockManager;
-            if (_blockManager != null)
+            if (UnityNull.IsAlive(_blockManager))
             {
                 _blockManager.BlockOwner = coroutineRunner;
             }
@@ -76,7 +76,7 @@ namespace AtMycelia.Hyphlow
             _executingBlocks.Clear();
             UnsubscribeAll();
 
-            if (_blockManager == null || _blockManager.Blocks == null)
+            if (UnityNull.IsNullOrDestroyed(_blockManager) || _blockManager.Blocks == null)
             {
                 return;
             }
@@ -85,7 +85,7 @@ namespace AtMycelia.Hyphlow
             for (int i = 0; i < blocks.Count; i++)
             {
                 IBlock block = blocks[i];
-                if (block == null)
+                if (UnityNull.IsNullOrDestroyed(block))
                 {
                     continue;
                 }
@@ -101,7 +101,7 @@ namespace AtMycelia.Hyphlow
                 for (int j = 0; j < commands.Count; j++)
                 {
                     ICommand command = commands[j];
-                    if (command == null)
+                    if (UnityNull.IsNullOrDestroyed(command))
                     {
                         continue;
                     }
@@ -123,6 +123,8 @@ namespace AtMycelia.Hyphlow
         {
             foreach (IBlock block in _subscribedBlocks)
             {
+                // Only a real null is skipped: unsubscribing from a destroyed Block's C#
+                // events is safe, and lets go of this manager's handlers
                 if (block == null)
                 {
                     continue;
@@ -154,7 +156,7 @@ namespace AtMycelia.Hyphlow
             foreach (var pair in _executingBlocks)
             {
                 IBlock block = pair.Value;
-                if (block != null && block.BlockName == blockName)
+                if (UnityNull.IsAlive(block) && block.BlockName == blockName)
                 {
                     return block;
                 }
@@ -165,7 +167,7 @@ namespace AtMycelia.Hyphlow
 
         public bool HasBlock(string blockName)
         {
-            return FindBlock(blockName) != null;
+            return UnityNull.IsAlive(FindBlock(blockName));
         }
 
         public void ExecuteBlock(string blockName)
@@ -180,7 +182,7 @@ namespace AtMycelia.Hyphlow
 
         public void ExecuteBlock(byte blockId)
         {
-            if (_blockManager == null)
+            if (UnityNull.IsNullOrDestroyed(_blockManager))
             {
                 Debug.LogError("Cannot execute block by ID because BlockManager is null.");
                 return;
@@ -199,13 +201,13 @@ namespace AtMycelia.Hyphlow
         private void ValidateBlockAsEntity(out bool isValid, IBlock block)
         {
             isValid = false;
-            if (block == null)
+            if (UnityNull.IsNullOrDestroyed(block))
             {
                 Debug.LogError("Block must not be null");
                 return;
             }
 
-            if (_blockManager == null)
+            if (UnityNull.IsNullOrDestroyed(_blockManager))
             {
                 Debug.LogError("Cannot execute block because BlockManager is null.");
                 return;
@@ -353,7 +355,8 @@ namespace AtMycelia.Hyphlow
                 while (commandCursor < commands.Count)
                 {
                     ICommand candidate = commands[commandCursor];
-                    if (candidate != null && candidate.Enabled &&
+                    // A Command destroyed while its Block runs is skipped like a disabled one
+                    if (UnityNull.IsAlive(candidate) && candidate.Enabled &&
                         !candidate.SkipExecution)
                     {
                         break;
@@ -373,7 +376,7 @@ namespace AtMycelia.Hyphlow
                 }
 
                 #region Handle Case Where Active Command Was Somehow Invalidated Since Last Command Executed
-                if (blockToExec.ActiveCommand == null)
+                if (UnityNull.IsNullOrDestroyed(blockToExec.ActiveCommand))
                 {
                     blockToExec.PreviousActiveCommandIndex = -1;
                 }
@@ -451,7 +454,7 @@ namespace AtMycelia.Hyphlow
         public void StopBlock(string blockName)
         {
             IBlock block = FindBlock(blockName);
-            if (block == null)
+            if (UnityNull.IsNullOrDestroyed(block))
             {
                 string errorMessage = $"Block {blockName} either doesn't exist, is not executing, or is not " +
                     $"associated with this manager.";
@@ -464,9 +467,9 @@ namespace AtMycelia.Hyphlow
 
         public void StopBlock(byte blockId)
         {
-            if (!_executingBlocks.TryGetValue(blockId, out IBlock block) || block == null)
+            if (!_executingBlocks.TryGetValue(blockId, out IBlock block) || UnityNull.IsNullOrDestroyed(block))
             {
-                if (_blockManager == null || _blockManager.GetBlock(blockId) == null)
+                if (UnityNull.IsNullOrDestroyed(_blockManager) || UnityNull.IsNullOrDestroyed(_blockManager.GetBlock(blockId)))
                 {
                     Debug.LogError($"Block with ID {blockId} does not exist.");
                     return;
@@ -489,7 +492,7 @@ namespace AtMycelia.Hyphlow
 
         private void StopBlockInternal(IBlock block)
         {
-            if (block == null || block.ExecutionState != ExecutionState.Executing)
+            if (UnityNull.IsNullOrDestroyed(block) || block.ExecutionState != ExecutionState.Executing)
             {
                 return;
             }
@@ -507,7 +510,7 @@ namespace AtMycelia.Hyphlow
 
         private void ReturnToIdle(IBlock block, bool invokeOnComplete)
         {
-            if (block == null)
+            if (UnityNull.IsNullOrDestroyed(block))
             {
                 return;
             }
@@ -567,7 +570,7 @@ namespace AtMycelia.Hyphlow
 
         private void SubscribeBlock(IBlock block)
         {
-            if (block == null || _subscribedBlocks.Contains(block))
+            if (UnityNull.IsNullOrDestroyed(block) || _subscribedBlocks.Contains(block))
             {
                 return;
             }
@@ -583,7 +586,7 @@ namespace AtMycelia.Hyphlow
 
         private void SubscribeCommand(ICommand command)
         {
-            if (command == null || _subscribedCommands.Contains(command))
+            if (UnityNull.IsNullOrDestroyed(command) || _subscribedCommands.Contains(command))
             {
                 return;
             }
@@ -617,7 +620,7 @@ namespace AtMycelia.Hyphlow
 
         private void EnsureCommandSubscriptions(IBlock block)
         {
-            if (block == null || block.CommandList == null)
+            if (UnityNull.IsNullOrDestroyed(block) || block.CommandList == null)
             {
                 return;
             }
@@ -631,7 +634,7 @@ namespace AtMycelia.Hyphlow
 
         private void OnBlockExecStarted(IBlock block)
         {
-            if (block == null)
+            if (UnityNull.IsNullOrDestroyed(block))
             {
                 return;
             }
@@ -642,7 +645,7 @@ namespace AtMycelia.Hyphlow
 
         private void OnBlockExecEnded(IBlock block)
         {
-            if (block == null)
+            if (UnityNull.IsNullOrDestroyed(block))
             {
                 return;
             }

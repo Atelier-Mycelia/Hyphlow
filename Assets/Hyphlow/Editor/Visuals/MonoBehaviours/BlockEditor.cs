@@ -452,7 +452,7 @@ namespace AtMycelia.Hyphlow.EditorExt
 			{
 				DrawHyphandlerFields();
 			}
-			else if (block.EventHandler is UnityObj legacyHandler)
+			else if (block.EventHandler is UnityObj legacyHandler && legacyHandler != null)
 			{
 				EventHandlerEditor eventHandlerEditor = Editor.CreateEditor(legacyHandler)
 					as EventHandlerEditor;

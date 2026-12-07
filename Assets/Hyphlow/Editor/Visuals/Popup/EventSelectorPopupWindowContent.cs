@@ -208,7 +208,7 @@ namespace AtMycelia.Hyphlow.EditorExt
             // A Hyphandler is data on the Block, so recording the Block is what makes swapping it undoable
             Undo.RecordObject(legacyBlock, "Set Event Handler");
 
-            if (block.EventHandler is UnityObj legacyHandler)
+            if (block.EventHandler is UnityObj legacyHandler && legacyHandler != null)
             {
                 Undo.DestroyObjectImmediate(legacyHandler);
             }

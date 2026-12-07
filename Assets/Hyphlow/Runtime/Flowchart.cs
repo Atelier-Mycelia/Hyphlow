@@ -511,7 +511,7 @@ namespace AtMycelia.Hyphlow
                     handler.ParentBlock = blockEl;
 #if UNITY_EDITOR
                     // A Hyphandler's parent link isn't serialized, so only legacy handlers need saving
-                    if (!Application.isPlaying && handler is UnityEngine.Object handlerObj)
+                    if (!Application.isPlaying && handler is UnityEngine.Object handlerObj && handlerObj != null)
                     {
                         EditorUtility.SetDirty(handlerObj);
                         EditorUtility.SetDirty(blockEl.Owner);

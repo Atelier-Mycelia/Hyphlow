@@ -36,7 +36,10 @@ namespace AtMycelia.Hyphlow
         {
             get
             {
-                if (_unityObjOwner is IVariableSource varSource)
+                // A destroyed owner still passes the `is` check, so Unity's null check
+                // comes first
+                bool hasLiveOwner = _unityObjOwner != null;
+                if (hasLiveOwner && _unityObjOwner is IVariableSource varSource)
                 {
                     return varSource;
                 }
@@ -93,7 +96,8 @@ namespace AtMycelia.Hyphlow
 
         protected virtual void EnsureOwner()
         {
-            if (_unityObjOwner is IVariableSource knownOwner)
+            bool hasLiveOwner = _unityObjOwner != null; // Before the `is`, which destroyed ones pass
+            if (hasLiveOwner && _unityObjOwner is IVariableSource knownOwner)
             {
                 // The inner manager's owner isn't serialized, so after a load it's empty and
                 // would default to the manager itself. Refreshing then stamps that on the

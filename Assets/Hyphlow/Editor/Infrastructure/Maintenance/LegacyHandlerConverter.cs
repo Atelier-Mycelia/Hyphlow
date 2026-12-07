@@ -455,7 +455,7 @@ namespace AtMycelia.Hyphlow.EditorExt
             }
 
             return value == null ||
-                (legacy.targetObject is Component host && value == host.gameObject);
+                (legacy.targetObject is Component host && host != null && value == host.gameObject);
         }
 
         /// <summary>

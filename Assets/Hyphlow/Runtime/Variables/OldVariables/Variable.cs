@@ -186,7 +186,10 @@ private int oldItemID = 0;
 
         protected virtual void OnValidate()
         {
-            _owner ??= GetComponent<Flowchart>();
+            if (_owner == null) // Not ??=, which keeps a destroyed (or missing) Flowchart
+            {
+                _owner = GetComponent<Flowchart>();
+            }
         }
 
         [SerializeField] [HideInInspector] protected Flowchart _owner;
@@ -204,7 +207,10 @@ private int oldItemID = 0;
 
         protected virtual void Awake()
         {
-            _owner ??= GetComponent<Flowchart>();
+            if (_owner == null) // Not ??=, which keeps a destroyed (or missing) Flowchart
+            {
+                _owner = GetComponent<Flowchart>();
+            }
         }
 
         

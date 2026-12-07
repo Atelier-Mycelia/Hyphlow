@@ -16,7 +16,7 @@ namespace AtMycelia.Hyphlow
      
         public override void OnEnter()
         {
-            if (ParentBlock == null)
+            if (UnityNull.IsNullOrDestroyed(ParentBlock))
             {
                 return;
             }
@@ -102,7 +102,7 @@ namespace AtMycelia.Hyphlow
         /// <returns>Mathcing End Command or null if not found</returns>
         public static End FindMatchingEndCommand(Command startCommand)
         {
-            if (startCommand.ParentBlock == null)
+            if (UnityNull.IsNullOrDestroyed(startCommand.ParentBlock))
                 return null;
 
             int indent = startCommand.IndentLevel;

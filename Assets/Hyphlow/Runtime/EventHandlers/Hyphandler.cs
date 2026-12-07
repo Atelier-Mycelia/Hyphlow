@@ -51,7 +51,9 @@ namespace AtMycelia.Hyphlow
 
         [NonSerialized] protected IBlock _parentBlock;
 
-        protected Flowchart ParentFlowchart => _parentBlock?.ParentFlowchart;
+        protected Flowchart ParentFlowchart => UnityNull.IsAlive(_parentBlock) ?
+            _parentBlock.ParentFlowchart :
+            null;
 
         /// <summary>
         /// The GameObject the handler effectively sits on, for subclasses that need one to
@@ -83,7 +85,7 @@ namespace AtMycelia.Hyphlow
                 return null;
             }
 
-            return targetValue is Component component ?
+            return targetValue is Component component && component != null ?
                 component.gameObject :
                 targetValue as GameObject;
         }
@@ -133,7 +135,7 @@ namespace AtMycelia.Hyphlow
         {
             get
             {
-                if (_parentBlock == null || !IsInTheScene)
+                if (UnityNull.IsNullOrDestroyed(_parentBlock) || !IsInTheScene)
                 {
                     return false;
                 }
@@ -223,7 +225,7 @@ namespace AtMycelia.Hyphlow
         /// </summary>
         public virtual bool ExecuteBlock()
         {
-            if (_parentBlock == null)
+            if (UnityNull.IsNullOrDestroyed(_parentBlock))
             {
                 return false;
             }

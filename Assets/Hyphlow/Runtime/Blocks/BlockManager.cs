@@ -436,7 +436,10 @@ namespace AtMycelia.Hyphlow
 					_didLogMissingDefaultConfig = true;
 				}
 
-				_fallbackDefaultConfig ??= ScriptableObject.CreateInstance<FlowchartGlobalDefaults>();
+				if (_fallbackDefaultConfig == null) // Not ??=, which would keep a destroyed one
+				{
+					_fallbackDefaultConfig = ScriptableObject.CreateInstance<FlowchartGlobalDefaults>();
+				}
 				_fallbackDefaultConfig.hideFlags = HideFlags.HideAndDontSave;
 				return _fallbackDefaultConfig;
 			}
@@ -517,7 +520,7 @@ namespace AtMycelia.Hyphlow
 		private void MarkOwnerAsDirty()
 		{
 #if UNITY_EDITOR
-			if (_blockOwner is UnityObj ownerUnityObj)
+			if (_blockOwner is UnityObj ownerUnityObj && ownerUnityObj != null)
 			{
 				EditorUtility.SetDirty(ownerUnityObj);
 			}
@@ -590,7 +593,10 @@ namespace AtMycelia.Hyphlow
 			for (int i = 0; i < _legacyBlocks.Count; i++)
 			{
 				IBlock block = _legacyBlocks[i];
-				block?.ResetCommands();
+				if (UnityNull.IsAlive(block)) // Not ?.: a destroyed Block isn't null to C#
+				{
+					block.ResetCommands();
+				}
 			}
 		}
 

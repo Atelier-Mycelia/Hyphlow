@@ -99,7 +99,7 @@ namespace AtMycelia.Hyphlow.EditorExt
 
             LastShownBlock = flowchart.SelectedBlock;
 
-            if (LastShownBlock != null)
+            if (UnityNull.IsAlive(LastShownBlock))
             {
                 BlockInspectorManager.Show(LastShownBlock);
             }

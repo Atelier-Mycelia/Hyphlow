@@ -260,7 +260,7 @@ namespace AtMycelia.Hyphlow.EditorExt
             // Unwrap pointers if needed
             IVariable Unwrap(IVariable v)
             {
-                if (v is IVariablePointer p && p.Component is IVariable inner) return inner;
+                if (v is IVariablePointer p && UnityNull.IsAlive(p.Component) && p.Component is IVariable inner) return inner;
                 return v;
             }
             first = Unwrap(first);
@@ -274,7 +274,7 @@ namespace AtMycelia.Hyphlow.EditorExt
 
             try
             {
-                bool bothHaveValidOwners = first.Owner != null && second.Owner != null;
+                bool bothHaveValidOwners = UnityNull.IsAlive(first.Owner) && UnityNull.IsAlive(second.Owner);
                 bool bothHaveSameValidOwner = bothHaveValidOwners && ReferenceEquals(first.Owner, second.Owner);
                 bool bothHaveSameValidKey = !string.IsNullOrEmpty(first.Key) && first.Key == second.Key;
                 if (bothHaveSameValidOwner && bothHaveSameValidKey)

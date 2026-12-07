@@ -192,12 +192,18 @@ namespace AtMycelia.Hyphlow
                 // We only want to assert ownership if there is no owner already set.
                 // We want to allow the variable datas to have other owners so
                 // that we can have them refer said other owners' vars if needed.
-                if (currentVarData.VarRef != null)
+                // Not ??=: a destroyed owner (a Flowchart, say) isn't null to C#
+                if (currentVarData.VarRef != null &&
+                    UnityNull.IsNullOrDestroyed(currentVarData.VarOwner))
                 {
-                    currentVarData.VarOwner ??= currentVarData.VarRef.Owner;
+                    currentVarData.VarOwner = currentVarData.VarRef.Owner;
                     // ^For when the var assigned belongs to another Flowchart or something.
                 }
-                currentVarData.VarOwner ??= fChart;
+
+                if (UnityNull.IsNullOrDestroyed(currentVarData.VarOwner))
+                {
+                    currentVarData.VarOwner = fChart;
+                }
             }
         }
 
@@ -284,7 +290,7 @@ namespace AtMycelia.Hyphlow
         /// </summary>
         public virtual Flowchart GetFlowchart()
         {
-            if (ParentBlock != null)
+            if (UnityNull.IsAlive(ParentBlock))
             {
                 return ParentBlock.ParentFlowchart;
             }
@@ -326,7 +332,7 @@ namespace AtMycelia.Hyphlow
         public virtual void Continue(int nextCommandIndex)
         {
             OnExit();
-            if (ParentBlock != null)
+            if (UnityNull.IsAlive(ParentBlock))
             {
                 ParentBlock.NextExecCmdIndex = nextCommandIndex;
             }
@@ -392,7 +398,7 @@ namespace AtMycelia.Hyphlow
         {
             get
             {
-                if (ParentBlock == null)
+                if (UnityNull.IsNullOrDestroyed(ParentBlock))
                 {
                     return "";
                 }
@@ -570,7 +576,7 @@ namespace AtMycelia.Hyphlow
         public override string ToString()
         {
             string result = $"{GetType().Name} Command (ItemId: {ItemId})";
-            if (ParentBlock == null)
+            if (UnityNull.IsNullOrDestroyed(ParentBlock))
             {
                 return result;
             }

@@ -160,7 +160,7 @@ namespace AtMycelia.Hyphlow.EditorExt.FcWindow
 
         private void UpdateBlockName()
         {
-            if (_nameLabel == null || _block == null)
+            if (_nameLabel == null || UnityNull.IsNullOrDestroyed(_block))
             {
                 return;
             }
@@ -170,7 +170,7 @@ namespace AtMycelia.Hyphlow.EditorExt.FcWindow
 
         private void UpdateEventHandlerName()
         {
-            if (_eventHandlerLabel == null || _block == null)
+            if (_eventHandlerLabel == null || UnityNull.IsNullOrDestroyed(_block))
             {
                 return;
             }
@@ -229,7 +229,7 @@ namespace AtMycelia.Hyphlow.EditorExt.FcWindow
 
         private void UpdateSize()
         {
-            if (_nameLabel == null || _block == null)
+            if (_nameLabel == null || UnityNull.IsNullOrDestroyed(_block))
             {
                 return;
             }
@@ -285,7 +285,7 @@ namespace AtMycelia.Hyphlow.EditorExt.FcWindow
 
         private void QueueSizeRefresh()
         {
-            if (_sizeRefreshQueued || _block == null)
+            if (_sizeRefreshQueued || UnityNull.IsNullOrDestroyed(_block))
             {
                 return;
             }
@@ -293,7 +293,7 @@ namespace AtMycelia.Hyphlow.EditorExt.FcWindow
             _sizeRefreshQueued = true;
             schedule.Execute(() =>
             {
-                if (_block == null)
+                if (UnityNull.IsNullOrDestroyed(_block))
                 {
                     return;
                 }
@@ -333,7 +333,7 @@ namespace AtMycelia.Hyphlow.EditorExt.FcWindow
 
         private void UpdateColors()
         {
-            if (_block == null)
+            if (UnityNull.IsNullOrDestroyed(_block))
             {
                 return;
             }
@@ -346,7 +346,7 @@ namespace AtMycelia.Hyphlow.EditorExt.FcWindow
 
         private void UpdateSelectionClass()
         {
-            if (_clickable == null || _block == null)
+            if (_clickable == null || UnityNull.IsNullOrDestroyed(_block))
             {
                 return;
             }

@@ -72,7 +72,8 @@ namespace AtMycelia.Hyphlow
             string description = $"{lhsVar.Key} {setOperatorDesc} {dataDesc}";
             // If the variable doesn't share an owner with us, we should make that clear
             // in the summary.
-            bool varBelongsToSomethingElse = lhsVar.Owner != null && !ReferenceEquals(lhsVar.Owner, GetFlowchart());
+            bool varBelongsToSomethingElse = UnityNull.IsAlive(lhsVar.Owner) &&
+                !ReferenceEquals(lhsVar.Owner, GetFlowchart());
             if (varBelongsToSomethingElse)
             {
                 description = $"{lhsVar.Owner.Name}." + description;

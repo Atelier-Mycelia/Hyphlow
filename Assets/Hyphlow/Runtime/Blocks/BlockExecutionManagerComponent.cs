@@ -80,8 +80,13 @@ namespace AtMycelia.Hyphlow
             for (int i = 0; i < blocks.Count; i++)
             {
                 IBlock block = blocks[i];
+                if (UnityNull.IsNullOrDestroyed(block))
+                {
+                    continue;
+                }
+
                 // The legacy GameStarted components were already triggered above
-                if (block?.EventHandler is IGameStartedHandler handler && handler is Hyphandler)
+                if (block.EventHandler is IGameStartedHandler handler && handler is Hyphandler)
                 {
                     handler.Trigger();
                 }
@@ -100,9 +105,12 @@ namespace AtMycelia.Hyphlow
         {
             get
             {
-                if (_unityObjBlockManager is IBlockManager)
+                // A destroyed manager still passes the `is` check, so Unity's null check
+                // comes first; without a live one, GetNeededComponents looks it up again
+                bool hasLiveUnityManager = _unityObjBlockManager != null;
+                if (hasLiveUnityManager && _unityObjBlockManager is IBlockManager unityManager)
                 {
-                    return _unityObjBlockManager as IBlockManager;
+                    return unityManager;
                 }
                 else
                 {

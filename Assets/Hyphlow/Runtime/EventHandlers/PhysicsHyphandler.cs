@@ -93,7 +93,10 @@ namespace AtMycelia.Hyphlow
             }
 
             _warnedAboutOutput = true;
-            string logMessage = $"{GetType().Name} on Block '{ParentBlock?.BlockName}': {problem}";
+            string blockName = UnityNull.IsAlive(ParentBlock) ?
+                ParentBlock.BlockName :
+                null;
+            string logMessage = $"{GetType().Name} on Block '{blockName}': {problem}";
             Debug.LogWarning(logMessage, ParentFlowchart);
         }
 
