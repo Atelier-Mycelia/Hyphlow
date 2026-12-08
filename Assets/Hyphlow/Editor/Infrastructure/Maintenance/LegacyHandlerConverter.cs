@@ -95,7 +95,8 @@ namespace AtMycelia.Hyphlow.EditorExt
                 [typeof(Legacy.MessageReceived)] = new Conversion
                 {
                     Hyphandler = typeof(MessageReceived),
-                    Fields = new[] { ("_message", "_message") }
+                    Fields = new[] { ("_message", "_message") },
+                    Adjust = CarryOldMessage
                 },
                 [typeof(Legacy.Collision)] = new Conversion
                 {
@@ -106,7 +107,8 @@ namespace AtMycelia.Hyphlow.EditorExt
                         ("_tagFilter", "_tagFilter"),
                         ("_collisionVar", "_output")
                     },
-                    Adjust = ConvertWatchTarget
+                    Adjust = Chain(ConvertWatchTarget, CarryOldTags,
+                        VariableComponent("collisionVar", "_output"))
                 },
                 [typeof(Legacy.Trigger)] = new Conversion
                 {
@@ -117,13 +119,15 @@ namespace AtMycelia.Hyphlow.EditorExt
                         ("_tagFilter", "_tagFilter"),
                         ("_colliderVar", "_output")
                     },
-                    Adjust = ConvertWatchTarget
+                    Adjust = Chain(ConvertWatchTarget, CarryOldTags,
+                        VariableComponent("colliderVar", "_output"))
                 },
                 [typeof(Legacy.Particle)] = new Conversion
                 {
                     Hyphandler = typeof(Particle),
                     Fields = new[] { ("FireOn", "_fireOn") },
-                    Adjust = VariableComponent("GOcolliderVar", "_output")
+                    Adjust = Chain(CarryOldTags,
+                        VariableComponent("GOcolliderVar", "_output"))
                 },
                 [typeof(Legacy.InputActionEventHandler)] = new Conversion
                 {
@@ -219,6 +223,44 @@ namespace AtMycelia.Hyphlow.EditorExt
 
             reference.FindPropertyRelative("_itemId").intValue = variable.ItemId;
             reference.FindPropertyRelative("_owningSource").objectReferenceValue = owner;
+        }
+
+        // Tags used to be plain strings. The legacy handlers convert them in a delayed call after
+        // loading (Particle never saves the result), so they're read from the old field here
+        private static void CarryOldTags(SerializedObject legacy,
+            SerializedProperty hyphandler, Action flush)
+        {
+            SerializedProperty old = legacy.FindProperty("tagFilter");
+            if (old == null || old.arraySize == 0)
+            {
+                return;
+            }
+
+            SerializedProperty tags = hyphandler.FindPropertyRelative("_tagFilter._tagFilter");
+            tags.arraySize = old.arraySize;
+            for (int i = 0; i < old.arraySize; i++)
+            {
+                SetLiteral(tags.GetArrayElementAtIndex(i),
+                    old.GetArrayElementAtIndex(i).stringValue);
+            }
+        }
+
+        // The message used to be a plain string, and nothing moves it for event handlers
+        private static void CarryOldMessage(SerializedObject legacy,
+            SerializedProperty hyphandler, Action flush)
+        {
+            string old = legacy.FindProperty("_oldMessage")?.stringValue;
+            if (!string.IsNullOrEmpty(old))
+            {
+                SetLiteral(hyphandler.FindPropertyRelative("_message"), old);
+            }
+        }
+
+        private static void SetLiteral(SerializedProperty stringData, string value)
+        {
+            stringData.FindPropertyRelative("_value").stringValue = value;
+            // A leftover pre-migration literal would overwrite the value later
+            stringData.FindPropertyRelative("stringVal").stringValue = string.Empty;
         }
 
         // A control the legacy handler pointed at directly becomes a Component target
@@ -482,7 +524,8 @@ namespace AtMycelia.Hyphlow.EditorExt
         /// prefab instance are left alone, since a scene can't remove components that belong to
         /// the prefab; the prefab itself is where those get migrated. Returns how many Blocks
         /// were converted, and describes each one in <paramref name="migrations"/> if it's
-        /// given. Run it after the variables have been migrated, as handlers may refer to them.
+        /// given. Run it before the variables are migrated, as handlers may refer to legacy Variable
+        /// components, which that destroys.
         /// </summary>
         public static int MigrateFlowchart(Flowchart flowchart, bool recordUndo,
             List<LegacyVariableConverter.Migration> migrations = null)

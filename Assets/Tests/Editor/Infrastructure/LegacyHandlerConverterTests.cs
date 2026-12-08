@@ -578,5 +578,94 @@ namespace VScriptingTests.Infrastructure
             }
         }
         #endregion
+
+        #region Settings still in the legacy handlers' pre-migration fields
+        // The legacy handlers only move these in a delayed call, or not at all, so Hyphration
+        // can find them there
+        private static void SetOldTags(UnityObj legacy, params string[] tags)
+        {
+            var serialized = new SerializedObject(legacy);
+            SerializedProperty old = serialized.FindProperty("tagFilter");
+            old.arraySize = tags.Length;
+            for (int i = 0; i < tags.Length; i++)
+            {
+                old.GetArrayElementAtIndex(i).stringValue = tags[i];
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void AssertTags(VarDataTagFilter filter, params string[] expected)
+        {
+            Assert.AreEqual(expected.Length, filter.Filters.Count);
+            for (int i = 0; i < expected.Length; i++)
+            {
+                Assert.AreEqual(expected[i], filter.Filters[i].Value);
+            }
+        }
+
+        private void AssertOutputRefersTo(Variable variable)
+        {
+            var serialized = new SerializedObject(_block);
+            Assert.AreEqual((int)variable.ItemId,
+                serialized.FindProperty("_hyphandler._output._itemId").intValue);
+            Assert.AreSame(_flowchart,
+                serialized.FindProperty("_hyphandler._output._owningSource").objectReferenceValue);
+        }
+
+        [Test]
+        public void Particle_TagsInTheOldField_AreCarriedOver()
+        {
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.Particle>();
+            SetOldTags(legacy, "Player", "Enemy");
+
+            Migrate();
+
+            var converted = (AtMycelia.Hyphlow.Particle)_block.EventHandler;
+            AssertTags(converted.TagFilter, "Player", "Enemy");
+        }
+
+        [Test]
+        public void Collision_TagsAndOutputInTheOldFields_AreCarriedOver()
+        {
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.Collision>();
+            SetOldTags(legacy, "Player", "Enemy");
+            var output = GiveLegacyVariable<CollisionVariable>("hit", 11);
+            SetObject(legacy, "collisionVar", output);
+
+            Migrate();
+
+            var converted = (AtMycelia.Hyphlow.Collision)_block.EventHandler;
+            AssertTags(converted.TagFilter, "Player", "Enemy");
+            AssertOutputRefersTo(output);
+        }
+
+        [Test]
+        public void Trigger_TagsAndOutputInTheOldFields_AreCarriedOver()
+        {
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.Trigger>();
+            SetOldTags(legacy, "Enemy");
+            var output = GiveLegacyVariable<ColliderVariable>("hit", 12);
+            SetObject(legacy, "colliderVar", output);
+
+            Migrate();
+
+            var converted = (AtMycelia.Hyphlow.Trigger)_block.EventHandler;
+            AssertTags(converted.TagFilter, "Enemy");
+            AssertOutputRefersTo(output);
+        }
+
+        [Test]
+        public void MessageReceived_MessageInTheOldField_IsCarriedOver()
+        {
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.MessageReceived>();
+            var serialized = new SerializedObject(legacy);
+            serialized.FindProperty("_oldMessage").stringValue = "Ping";
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            Migrate();
+
+            Assert.AreEqual("Ping", _block.EventHandler.GetSummary());
+        }
+        #endregion
     }
 }
