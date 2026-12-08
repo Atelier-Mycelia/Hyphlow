@@ -18,6 +18,18 @@ namespace AtMycelia.HyphaTween.VScripting
         [SerializeField] protected Vector3Data _moveByAmount = new Vector3Data();
         [Tooltip("The position the tween will start at. Only applies if ToFrom is set to From.")]
         [SerializeField] protected Vector3Data _moveFromPosition = new Vector3Data();
+        [Tooltip("Whether to move the local position (relative to the parent) instead of the world position.")]
+        [SerializeField] protected BooleanData _isLocalSpace = new BooleanData(false);
+
+        protected override void RefreshVariableDataCache()
+        {
+            base.RefreshVariableDataCache();
+            _variableDataCache.Add(_toMove);
+            _variableDataCache.Add(_absoluteDest);
+            _variableDataCache.Add(_moveByAmount);
+            _variableDataCache.Add(_moveFromPosition);
+            _variableDataCache.Add(_isLocalSpace);
+        }
 
         public override void OnEnter()
         {
@@ -60,9 +72,18 @@ namespace AtMycelia.HyphaTween.VScripting
             _ourTween?.Kill();
             Vector3 startPos = DecideStartPosition();
             Vector3 endPos = DecideTargetPosition(startPos);
-            _targetTransform.position = startPos;
 
-            _ourTween = _tweener.MoveTo(_targetTransform, endPos, _duration);
+            if (_isLocalSpace.Value)
+            {
+                _targetTransform.localPosition = startPos;
+                _ourTween = _tweener.MoveLocalTo(_targetTransform, endPos, _duration);
+            }
+            else
+            {
+                _targetTransform.position = startPos;
+                _ourTween = _tweener.MoveTo(_targetTransform, endPos, _duration);
+            }
+
             return _ourTween;
         }
 
@@ -76,7 +97,9 @@ namespace AtMycelia.HyphaTween.VScripting
             }
             else
             {
-                startPos = _targetTransform.position;
+                startPos = _isLocalSpace.Value ?
+                    _targetTransform.localPosition :
+                    _targetTransform.position;
             }
 
             return startPos;
@@ -207,7 +230,14 @@ namespace AtMycelia.HyphaTween.VScripting
                 durationStr = $"{_duration.Value}";
             }
 
-            string result = $"{targetStr} {toFromStr} {targDestStr} over {durationStr} seconds.";
+            string spaceStr = _isLocalSpace.RepresentingVar ?
+                $"{_isLocalSpace.VarRef.Key} (is local)" :
+                _isLocalSpace.Value ?
+                    "local" :
+                    "world";
+
+            string result = $"{targetStr} {toFromStr} {targDestStr} in {spaceStr} space " +
+                $"over {durationStr} seconds.";
             return result;
         }
 

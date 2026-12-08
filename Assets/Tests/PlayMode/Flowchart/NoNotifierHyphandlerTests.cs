@@ -93,7 +93,7 @@ namespace VScriptingTests.FlowchartStructure
             _block.EventHandler = handler;
 
             // Goes through CommonLib's manager, to cover the relay as well
-            GameObject manager = UnityObj.FindObjectOfType<CommonLibManager>().gameObject;
+            GameObject manager = UnityObj.FindFirstObjectByType<CommonLibManager>().gameObject;
             manager.SendMessage("OnApplicationPause", true);
             manager.SendMessage("OnApplicationPause", false);
             manager.SendMessage("OnApplicationFocus", true);

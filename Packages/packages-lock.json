@@ -10,13 +10,13 @@
       "hash": "bd67eefbe39dd655b245094306e6df7a2af7147b"
     },
     "com.ateliermycelia.hyphatween": {
-      "version": "https://github.com/Atelier-Mycelia/HyphaTween.git?path=Assets/HyphaTween#v1.1.1Dev",
+      "version": "https://github.com/Atelier-Mycelia/HyphaTween.git?path=Assets/HyphaTween#v1.2.0Dev",
       "depth": 0,
       "source": "git",
       "dependencies": {
         "com.ateliermycelia.commonlib": "1.4.1"
       },
-      "hash": "4245802db43061e6a8a88c2dadca6036a047ccf4"
+      "hash": "fae01c959a26fea292b39effa08248cd1f17e536"
     },
     "com.ateliermycelia.myceliarium": {
       "version": "https://github.com/Atelier-Mycelia/Myceliarium.git?path=/Assets/Myceliarium#v0.6.1",
