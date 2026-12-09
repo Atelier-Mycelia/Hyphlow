@@ -5,7 +5,10 @@ using AtMycelia.Hyphlow.EditorExt;
 using AtMycelia.Hyphlow.MyceliariumInt;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
 using UnityObj = UnityEngine.Object;
 
 namespace VScriptingTests.Infrastructure
@@ -144,6 +147,262 @@ namespace VScriptingTests.Infrastructure
             Assert.IsNull(saved.GetComponent<AtMycelia.Hyphlow.Legacy.GameStarted>());
             Block block = saved.GetComponentInChildren<Block>(true);
             Assert.IsInstanceOf<GameStarted>(block.EventHandler);
+        }
+
+        [Test]
+        public void PrefabTarget_KeepsWhatInstancesElsewhereOverride()
+        {
+            CreateTempFolder();
+            string basePath = $"{_tempFolder}/Base.prefab";
+            var holder = new GameObject("Base");
+            var flowchart = holder.AddComponent<Flowchart>();
+            AddKeyBlock(flowchart, "Key");
+            AddKeyBlock(flowchart, "Off");
+            AddKeyBlock(flowchart, "Untouched");
+            flowchart.AddNewVariableOfContentType(typeof(float), "fireRate");
+            ((FloatMuscariable)flowchart.Variables[0]).Init(0.4f);
+            PrefabUtility.SaveAsPrefabAsset(holder, basePath);
+            UnityObj.DestroyImmediate(holder);
+
+            // An outer prefab holding an instance with overrides
+            string outerPath = $"{_tempFolder}/Outer.prefab";
+            var outer = new GameObject("Outer");
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(
+                AssetDatabase.LoadAssetAtPath<GameObject>(basePath), outer.transform);
+            var handlers = instance.GetComponents<AtMycelia.Hyphlow.Legacy.KeyPressed>();
+            Override(handlers[0], "keyCode", property => property.intValue = (int)KeyCode.F);
+            Override(handlers[1], "m_Enabled", property => property.boolValue = false);
+            var manager = instance.GetComponent<VariableManagerComponent>();
+            const string element = "_variableManager._muscariables.Array.data[0].";
+            Override(manager, element + "_value", property => property.floatValue = 1.5f);
+            Override(manager, element + "_startValue", property => property.floatValue = 1.5f);
+            PrefabUtility.SaveAsPrefabAsset(outer, outerPath);
+            UnityObj.DestroyImmediate(outer);
+
+            string asked = null;
+            IReadOnlyList<HyphrationLogEntry> log = HyphrationRunner.Run(new[]
+            {
+                new HyphrationTarget
+                {
+                    Kind = HyphrationTargetKind.Prefab,
+                    Path = basePath,
+                    DisplayName = "Base"
+                }
+            }, summary =>
+            {
+                asked = summary;
+                return true;
+            });
+
+            StringAssert.Contains(outerPath, asked);
+            foreach (HyphrationLogEntry entry in log)
+            {
+                Assert.IsTrue(entry.Succeeded, entry.FailureMessage);
+            }
+
+            var saved = AssetDatabase.LoadAssetAtPath<GameObject>(outerPath);
+            Block[] blocks = saved.GetComponentsInChildren<Block>(true);
+            Assert.AreEqual(KeyCode.F, KeyCodeOf(blocks[0]));
+            Assert.IsFalse(((Hyphandler)blocks[1].EventHandler).IsActive);
+            Assert.IsTrue(((Hyphandler)blocks[2].EventHandler).IsActive);
+            Assert.AreEqual(KeyCode.Space, KeyCodeOf(blocks[2]));
+            var number = (NumberMuscariable)saved.GetComponentInChildren<Flowchart>(true).Variables[0];
+            Assert.AreEqual(1.5d, number.Value);
+
+            var untouched = AssetDatabase.LoadAssetAtPath<GameObject>(basePath);
+            Assert.AreEqual(KeyCode.Space,
+                KeyCodeOf(untouched.GetComponentsInChildren<Block>(true)[0]));
+        }
+
+        private static void AddKeyBlock(Flowchart flowchart, string name)
+        {
+            var block = (Block)flowchart.CreateBlock(Vector2.zero);
+            block.BlockName = name;
+            var handler = flowchart.gameObject.AddComponent<AtMycelia.Hyphlow.Legacy.KeyPressed>();
+            block.EventHandler = handler;
+            Override(handler, "keyCode", property => property.intValue = (int)KeyCode.Space);
+        }
+
+        private static void Override(UnityObj target, string path,
+            System.Action<SerializedProperty> set)
+        {
+            var serialized = new SerializedObject(target);
+            set(serialized.FindProperty(path));
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static KeyCode KeyCodeOf(Block block)
+        {
+            var serialized = new SerializedObject(block);
+            return (KeyCode)serialized.FindProperty("_hyphandler._keyCode").intValue;
+        }
+
+        [Test]
+        public void CancellingTheOverridePrompt_ChangesNothing()
+        {
+            CreateTempFolder();
+            string basePath = $"{_tempFolder}/Base.prefab";
+            var holder = new GameObject("Base");
+            AddKeyBlock(holder.AddComponent<Flowchart>(), "Key");
+            PrefabUtility.SaveAsPrefabAsset(holder, basePath);
+            UnityObj.DestroyImmediate(holder);
+
+            var outer = new GameObject("Outer");
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(
+                AssetDatabase.LoadAssetAtPath<GameObject>(basePath), outer.transform);
+            Override(instance.GetComponent<AtMycelia.Hyphlow.Legacy.KeyPressed>(), "keyCode",
+                property => property.intValue = (int)KeyCode.F);
+            PrefabUtility.SaveAsPrefabAsset(outer, $"{_tempFolder}/Outer.prefab");
+            UnityObj.DestroyImmediate(outer);
+
+            IReadOnlyList<HyphrationLogEntry> log = HyphrationRunner.Run(new[]
+            {
+                new HyphrationTarget
+                {
+                    Kind = HyphrationTargetKind.Prefab,
+                    Path = basePath,
+                    DisplayName = "Base"
+                }
+            }, summary => false);
+
+            Assert.IsNull(log);
+            var saved = AssetDatabase.LoadAssetAtPath<GameObject>(basePath);
+            Assert.IsNotNull(saved.GetComponent<AtMycelia.Hyphlow.Legacy.KeyPressed>());
+        }
+
+        [Test]
+        public void PrefabTarget_KeepsWhatSceneInstancesOverride()
+        {
+            CreateTempFolder();
+            string basePath = $"{_tempFolder}/Base.prefab";
+            var holder = new GameObject("Base");
+            var flowchart = holder.AddComponent<Flowchart>();
+            var block = (Block)flowchart.CreateBlock(Vector2.zero);
+            block.EventHandler = holder.AddComponent<AtMycelia.Hyphlow.Legacy.MessageReceived>();
+            PrefabUtility.SaveAsPrefabAsset(holder, basePath);
+            UnityObj.DestroyImmediate(holder);
+
+            string scenePath = $"{_tempFolder}/UsesBase.unity";
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(
+                AssetDatabase.LoadAssetAtPath<GameObject>(basePath));
+            instance.name = "SceneInstance";
+            Override(instance.GetComponent<AtMycelia.Hyphlow.Legacy.MessageReceived>(),
+                "_message._value", property => property.stringValue = "FromTheScene");
+            // A copy, since the test runner's own scene is untitled and has to stay that way
+            EditorSceneManager.SaveScene(instance.scene, scenePath, true);
+            UnityObj.DestroyImmediate(instance);
+
+            IReadOnlyList<HyphrationLogEntry> log = HyphrationRunner.Run(new[]
+            {
+                new HyphrationTarget
+                {
+                    Kind = HyphrationTargetKind.Prefab,
+                    Path = basePath,
+                    DisplayName = "Base"
+                }
+            }, summary => true, saveOpenScenes: () => true);
+
+            foreach (HyphrationLogEntry entry in log)
+            {
+                Assert.IsTrue(entry.Succeeded, entry.FailureMessage);
+            }
+
+            // Read back from disk, to be sure it was saved
+            Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+            try
+            {
+                Block saved = System.Array.Find(scene.GetRootGameObjects(),
+                    root => root.name == "SceneInstance").GetComponent<Block>();
+                var serialized = new SerializedObject(saved);
+                Assert.AreEqual("FromTheScene",
+                    serialized.FindProperty("_hyphandler._message._value").stringValue);
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        [Test]
+        public void Variant_GetsItsOwnLegacyHandlerConverted_AndNoLegacyOneLeft()
+        {
+            CreateTempFolder();
+            string basePath = $"{_tempFolder}/Base.prefab";
+            var holder = new GameObject("Base");
+            var flowchart = holder.AddComponent<Flowchart>();
+            ((Block)flowchart.CreateBlock(Vector2.zero)).BlockName = "Trigger";
+            PrefabUtility.SaveAsPrefabAsset(holder, basePath);
+            UnityObj.DestroyImmediate(holder);
+
+            // Saving an instance as a new prefab makes a variant of the original
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(
+                AssetDatabase.LoadAssetAtPath<GameObject>(basePath));
+            var added = instance.AddComponent<AtMycelia.Hyphlow.Legacy.GameStarted>();
+            Override(instance.GetComponent<Block>(), "_legacyEventHandler",
+                property => property.objectReferenceValue = added);
+            string variantPath = $"{_tempFolder}/Variant.prefab";
+            PrefabUtility.SaveAsPrefabAsset(instance, variantPath);
+            UnityObj.DestroyImmediate(instance);
+
+            IReadOnlyList<HyphrationLogEntry> log = HyphrationRunner.Run(new[]
+            {
+                new HyphrationTarget
+                {
+                    Kind = HyphrationTargetKind.Prefab,
+                    Path = variantPath,
+                    DisplayName = "Variant"
+                }
+            });
+
+            Assert.IsTrue(log[0].Succeeded, log[0].FailureMessage);
+            Assert.AreEqual(1, log[0].MigratedCount);
+            var saved = AssetDatabase.LoadAssetAtPath<GameObject>(variantPath);
+            Assert.IsNull(saved.GetComponent<AtMycelia.Hyphlow.Legacy.GameStarted>());
+            Assert.IsInstanceOf<GameStarted>(saved.GetComponent<Block>().EventHandler);
+        }
+
+        [Test]
+        public void SceneOpenWithUnsavedChanges_IsNotSaved()
+        {
+            CreateTempFolder();
+            string scenePath = $"{_tempFolder}/Unsaved.unity";
+            var holder = new GameObject("WithLegacy");
+            BuildBlockWithLegacyHandler(holder, out _);
+            EditorSceneManager.SaveScene(holder.scene, scenePath, true);
+            UnityObj.DestroyImmediate(holder);
+
+            Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+            try
+            {
+                EditorSceneManager.MarkSceneDirty(scene);
+                LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("unsaved"));
+                LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("unsaved"));
+
+                IReadOnlyList<HyphrationLogEntry> log = HyphrationRunner.Run(new[]
+                {
+                    new HyphrationTarget
+                    {
+                        Kind = HyphrationTargetKind.Scene,
+                        Path = scenePath,
+                        DisplayName = "Unsaved"
+                    }
+                }, saveOpenScenes: () => true);
+
+                Assert.IsFalse(log[0].Succeeded);
+                StringAssert.Contains("unsaved", log[0].FailureMessage);
+                Assert.IsTrue(scene.isDirty, "The scene should have been left as it was");
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        private void CreateTempFolder()
+        {
+            string guid = AssetDatabase.CreateFolder("Assets",
+                "_HyphrationStepTemp_" + System.Guid.NewGuid().ToString("N").Substring(0, 8));
+            _tempFolder = AssetDatabase.GUIDToAssetPath(guid);
         }
 
         [Test]

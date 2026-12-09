@@ -25,6 +25,7 @@ namespace AtMycelia.Hyphlow.EditorExt
         public const string MigrationKind = "Event handler on Block";
 
         private const string SuppressField = "_suppressBlockAutoSelect";
+        private const string ActiveField = "_isActive";
 
         /// <summary>
         /// One legacy handler type, its successor, and which saved fields move where. Paths
@@ -520,9 +521,9 @@ namespace AtMycelia.Hyphlow.EditorExt
 
         /// <summary>
         /// Gives each Block of the Flowchart that has a convertible legacy handler its
-        /// Hyphandler successor, and destroys the legacy component. Blocks that are part of a
-        /// prefab instance are left alone, since a scene can't remove components that belong to
-        /// the prefab; the prefab itself is where those get migrated. Returns how many Blocks
+        /// Hyphandler successor, and destroys the legacy component. Blocks whose handler is
+        /// inherited from a prefab are left alone, since an instance or variant can't remove
+        /// components that belong to the prefab; the prefab itself is where those get migrated. Returns how many Blocks
         /// were converted, and describes each one in <paramref name="migrations"/> if it's
         /// given. Run it before the variables are migrated, as handlers may refer to legacy Variable
         /// components, which that destroys.
@@ -577,6 +578,7 @@ namespace AtMycelia.Hyphlow.EditorExt
             blockObject.Update();
             SerializedProperty hyphandler = blockObject.FindProperty(HyphandlerField);
             CopyField(legacyObject, SuppressField, hyphandler, SuppressField);
+            hyphandler.FindPropertyRelative(ActiveField).boolValue = legacy.enabled;
             for (int i = 0; i < conversion.Fields.Length; i++)
             {
                 CopyField(legacyObject, conversion.Fields[i].from, hyphandler,
@@ -648,14 +650,21 @@ namespace AtMycelia.Hyphlow.EditorExt
                     continue;
                 }
 
-                if (PrefabUtility.IsPartOfPrefabInstance(candidate))
+                // A handler the instance (or variant) added itself can be replaced right
+                // there. One inherited from the prefab can't be removed by an instance, so
+                // that has to be migrated in the prefab it comes from.
+                if (PrefabUtility.IsPartOfPrefabInstance(candidate) &&
+                    !PrefabUtility.IsAddedComponentOverride((EventHandler)candidate.EventHandler))
                 {
                     if (warn)
                     {
+                        UnityObj source = PrefabUtility.GetCorrespondingObjectFromSource(candidate);
+                        string where = source != null ?
+                            $"'{AssetDatabase.GetAssetPath(source)}'" :
+                            "the prefab it comes from";
                         Debug.LogWarning($"Skipped the event handler of Block " +
-                            $"'{candidate.BlockName}' on '{flowchart.name}': it belongs to a " +
-                            "prefab instance, so it has to be migrated in the prefab itself.",
-                            candidate);
+                            $"'{candidate.BlockName}' on '{flowchart.name}': it's inherited, " +
+                            $"so it has to be migrated in {where}.", candidate);
                     }
                     continue;
                 }

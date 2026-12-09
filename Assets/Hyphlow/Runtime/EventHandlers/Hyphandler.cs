@@ -32,6 +32,10 @@ namespace AtMycelia.Hyphlow
     [Serializable]
     public abstract class Hyphandler : IEventHandler
     {
+        [Tooltip("Turn off to keep the Event Handler and its settings without it responding " +
+            "to anything.")]
+        [SerializeField] protected bool _isActive = true;
+
         [Tooltip("If true, the flowchart window will not auto select the Block when the Event " +
             "Handler fires. Affects Editor only.")]
         [SerializeField] protected bool _suppressBlockAutoSelect = false;
@@ -112,6 +116,23 @@ namespace AtMycelia.Hyphlow
         #region Lifecycle (driven by the host Block)
 
         /// <summary>
+        /// The counterpart of a legacy handler component's enabled state. An inactive handler
+        /// never subscribes to its events.
+        /// </summary>
+        public bool IsActive
+        {
+            get => _isActive;
+            set
+            {
+                _isActive = value;
+                if (_parentBlock is Block block && block != null)
+                {
+                    block.SyncHyphandlerSubscription();
+                }
+            }
+        }
+
+        /// <summary>
         /// Whether the handler is currently subscribed to its events.
         /// </summary>
         public bool IsEnabled { get; private set; }
@@ -122,7 +143,7 @@ namespace AtMycelia.Hyphlow
         /// </summary>
         public virtual void Enable()
         {
-            if (IsEnabled || !CanSubscribe)
+            if (IsEnabled || !_isActive || !CanSubscribe)
             {
                 return;
             }
