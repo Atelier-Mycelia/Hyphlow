@@ -536,7 +536,7 @@ namespace AtMycelia.Hyphlow.EditorExt
                 return 0;
             }
 
-            List<Block> blocks = CollectMigratable(flowchart, warn: true);
+            List<Block> blocks = CollectMigratable(flowchart, warn: true, migrations);
             for (int i = 0; i < blocks.Count; i++)
             {
                 Block block = blocks[i];
@@ -638,7 +638,8 @@ namespace AtMycelia.Hyphlow.EditorExt
             }
         }
 
-        private static List<Block> CollectMigratable(Flowchart flowchart, bool warn)
+        private static List<Block> CollectMigratable(Flowchart flowchart, bool warn,
+            List<LegacyVariableConverter.Migration> migrations = null)
         {
             var results = new List<Block>();
             Block[] found = flowchart.GetComponentsInChildren<Block>(true);
@@ -666,6 +667,14 @@ namespace AtMycelia.Hyphlow.EditorExt
                         Debug.LogWarning($"Skipped the event handler of Block " +
                             $"'{candidate.BlockName}' on '{flowchart.name}': it's inherited, " +
                             $"so it has to be migrated in {where}.", candidate);
+                        migrations?.Add(new LegacyVariableConverter.Migration
+                        {
+                            Key = candidate.BlockName,
+                            Kind = MigrationKind,
+                            FromType = $"{candidate.EventHandler.GetType().Name} (legacy)",
+                            Source = flowchart.name,
+                            SkipReason = $"Inherited, so it has to be migrated in {where}"
+                        });
                     }
                     continue;
                 }
