@@ -268,8 +268,8 @@ namespace VScriptingTests.Infrastructure
 
             Assert.AreEqual(1, log.Count);
             Assert.AreEqual("TestBlock", log[0].Key);
-            Assert.AreEqual("UpdateTick", log[0].FromType);
-            Assert.AreEqual("UpdateTick", log[0].ToType);
+            Assert.AreEqual("UpdateTick (legacy)", log[0].FromType);
+            Assert.AreEqual("UpdateTick (Hyphandler)", log[0].ToType);
             Assert.AreEqual(_fcHolder.name, log[0].Source);
         }
 
@@ -362,6 +362,59 @@ namespace VScriptingTests.Infrastructure
         {
             HyphrationSteps.MigrateFlowchart(_flowchart, recordUndo: false,
                 new List<LegacyVariableConverter.Migration>());
+        }
+
+        [Test]
+        public void LegacyVariableAlreadyStandingInAsAMuscariable_IsRemovedNotAddedAgain()
+        {
+            // What an earlier automatic migration leaves: the component and its Muscariable
+            Muscariable existing = _flowchart.AddNewVariableOfContentType<float>("speed", 1.5f);
+            existing.Key = "speed";
+            var legacy = GiveLegacyVariable<FloatVariable>("Speed", 9);
+            legacy.Value = 1.5f;
+            legacy.Scope = existing.Scope;
+            var log = new List<LegacyVariableConverter.Migration>();
+
+            HyphrationSteps.MigrateFlowchart(_flowchart, recordUndo: false, log);
+
+            Assert.IsTrue(legacy == null, "The legacy component should be gone");
+            Assert.AreEqual(1, _flowchart.Variables.Count);
+            var number = (NumberMuscariable)_flowchart.Variables[0];
+            Assert.AreEqual("speed", number.Key);
+            Assert.AreEqual(existing.ItemId, number.ItemId);
+            Assert.AreEqual(1.5d, number.Value);
+            Assert.IsTrue(log.Exists(entry => entry.Kind == LegacyVariableConverter.DuplicateKind));
+        }
+
+        [Test]
+        public void LegacyVariableWithADifferentValue_IsStillAdded()
+        {
+            Muscariable existing = _flowchart.AddNewVariableOfContentType<float>("speed", 1.5f);
+            existing.Key = "speed";
+            var legacy = GiveLegacyVariable<FloatVariable>("speed", 9);
+            legacy.Value = 2f;
+            legacy.Scope = existing.Scope;
+
+            MigrateEverything();
+
+            Assert.AreEqual(2, _flowchart.Variables.Count);
+        }
+
+        [Test]
+        public void ReferencesToARemovedDuplicate_FollowToTheMuscariableThatStoodInForIt()
+        {
+            Muscariable existing = _flowchart.AddNewVariableOfContentType(typeof(GameObject), "hit");
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.Particle>();
+            var holder = GiveLegacyVariable<GameObjectVariable>("hit", 9);
+            SetObject(legacy, "GOcolliderVar", holder);
+            holder.Scope = existing.Scope;
+            Assert.AreNotEqual(existing.ItemId, holder.ItemId);
+
+            MigrateEverything();
+
+            Assert.AreEqual(1, _flowchart.Variables.Count);
+            var converted = (AtMycelia.Hyphlow.Particle)_block.EventHandler;
+            Assert.AreSame(_flowchart.Variables[0], converted.Output.Variable);
         }
 
         [Test]

@@ -180,56 +180,6 @@ namespace AtMycelia.Hyphlow
             }
         }
 
-#if UNITY_EDITOR
-        public void MigrateLegacyVariables(IList<Variable> oldLegacyVariables)
-        {
-            EnsureInitialized();//
-
-            bool addedAny = false;
-
-            if (oldLegacyVariables != null)
-            {
-                for (int i = 0; i < oldLegacyVariables.Count; i++)
-                {
-                    var legacyVar = oldLegacyVariables[i];
-                    if (legacyVar == null || IsRegistered(legacyVar))
-                    {
-                        continue;
-                    }
-
-                    // Check if we already have a muscari with the same id, type and value
-                    bool alreadyHaveMatchingMuscari = false;
-                    for (int j = 0; j < _muscariables.Count; j++)
-                    {
-                        var existingMuscari = _muscariables[j];
-                        bool sameName = existingMuscari.Key.Equals(legacyVar.Key, StringComparison.OrdinalIgnoreCase);
-                        bool sameType = existingMuscari.ContentType == legacyVar.ContentType;
-                        bool sameValue = Equals(existingMuscari.BoxedValue, legacyVar.BoxedValue);
-                        if (sameName && sameType && sameValue)
-                        {
-                            // We already have a muscari that matches this legacy var, so we can skip it.
-                            alreadyHaveMatchingMuscari = true;
-                            break;
-                        }
-                    }
-
-                    if (alreadyHaveMatchingMuscari)
-                    {
-                        continue;
-                    }
-                    EnsureValidIdFor(legacyVar);
-                    AddAsMuscari(legacyVar);
-                    addedAny = true;
-                    
-                }
-            }
-
-            if (addedAny)
-            {
-                Refresh();
-            }
-        }
-
         private bool IsRegistered(IVariable variable)
         {
             if (variable == null)
@@ -247,7 +197,6 @@ namespace AtMycelia.Hyphlow
 
             return false;
         }
-#endif
 
         /// <summary>
         /// Adds a variable to the manager before returning it. If the variable is already registered, it 

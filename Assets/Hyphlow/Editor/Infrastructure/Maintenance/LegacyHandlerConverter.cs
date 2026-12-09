@@ -549,8 +549,9 @@ namespace AtMycelia.Hyphlow.EditorExt
                 {
                     Key = block.BlockName,
                     Kind = MigrationKind,
-                    FromType = fromType,
-                    ToType = conversion.Hyphandler.Name,
+                    // Both usually share a short name, so say which is which
+                    FromType = $"{fromType} (legacy)",
+                    ToType = $"{conversion.Hyphandler.Name} (Hyphandler)",
                     Source = flowchart.name
                 });
             }

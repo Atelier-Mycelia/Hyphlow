@@ -8,8 +8,8 @@ namespace AtMycelia.Hyphlow.EditorExt
 {
     /// <summary>
     /// Brings variables saved by earlier versions up to date, keeping their key, id, scope
-    /// and value so that anything pointing at them by id keeps working. Shared by the
-    /// automatic migrator and the Hyphration Control Panel entry.
+    /// and value so that anything pointing at them by id keeps working. Hyphration's steps
+    /// are built on it.
     ///
     /// Three kinds of variable get migrated:
     /// - Legacy (Fungus-style) Variable components, which become Muscariables. Only Flowcharts
@@ -23,7 +23,7 @@ namespace AtMycelia.Hyphlow.EditorExt
     {
         /// <summary>
         /// Which of the conversions to do. Hyphration runs them as separate steps; the default
-        /// of everything is what the automatic migrator wants. These pick which existing
+        /// is all of them. These pick which existing
         /// Muscariables get superseded; legacy components always go straight to the final type,
         /// so each variable shows up in the log once.
         /// </summary>
@@ -35,6 +35,12 @@ namespace AtMycelia.Hyphlow.EditorExt
             Vectors = 4,
             All = LegacyComponents | Numbers | Vectors
         }
+
+        /// <summary>
+        /// What <see cref="Migration.Kind"/> says for a legacy component that was removed
+        /// because a Muscariable already stood in for it.
+        /// </summary>
+        public const string DuplicateKind = "Duplicate variable";
 
         /// <summary>
         /// What happened to one variable during a migration.
@@ -72,7 +78,8 @@ namespace AtMycelia.Hyphlow.EditorExt
             int migratableCount = kinds.HasFlag(Kinds.LegacyComponents) ?
                 CollectMigratable(flowchart).Count :
                 0;
-            int supersededCount = CollectSuperseded(flowchart.Variables, kinds).Count;
+            int supersededCount = WithoutInherited(flowchart,
+                CollectSuperseded(flowchart.Variables, kinds), warn: false).Count;
             return migratableCount + supersededCount;
         }
 
@@ -96,7 +103,8 @@ namespace AtMycelia.Hyphlow.EditorExt
             List<Variable> legacyVars = kinds.HasFlag(Kinds.LegacyComponents) ?
                 CollectMigratable(flowchart) :
                 new List<Variable>();
-            List<Muscariable> numerics = CollectSuperseded(flowchart.Variables, kinds);
+            List<Muscariable> numerics = WithoutInherited(flowchart,
+                CollectSuperseded(flowchart.Variables, kinds), warn: true);
             if (legacyVars.Count == 0 && numerics.Count == 0)
             {
                 return 0;
@@ -116,9 +124,34 @@ namespace AtMycelia.Hyphlow.EditorExt
                 // If this legacy var is still registered, remove it first so ID/key can be reused.
                 flowchart.RemoveVariable(legacy);
                 Muscariable converted = ConvertKeepingIdentity(legacy, legacy.Scope);
-                flowchart.AddVariable(converted);
-                NoteReplacement(intendedOrder, legacy, converted);
-                migrations?.Add(Describe(legacy.Key, legacy, converted, flowchart.name));
+
+                // An earlier automatic migration may have already made a Muscariable out of
+                // this component and left the component behind. Adding another would only
+                // duplicate it under a new key.
+                Muscariable existing = FindEquivalent(flowchart.Variables, converted);
+                if (existing != null)
+                {
+                    if (legacy.ItemId != Variable.InvalidID && legacy.ItemId != existing.ItemId)
+                    {
+                        RedirectReferences(flowchart, legacy.ItemId, existing.ItemId, recordUndo);
+                    }
+
+                    intendedOrder.RemoveAll(entry => ReferenceEquals(entry, legacy));
+                    migrations?.Add(new Migration
+                    {
+                        Key = legacy.Key,
+                        Kind = DuplicateKind,
+                        FromType = legacy.GetType().Name,
+                        ToType = existing.GetType().Name,
+                        Source = flowchart.name
+                    });
+                }
+                else
+                {
+                    flowchart.AddVariable(converted);
+                    NoteReplacement(intendedOrder, legacy, converted);
+                    migrations?.Add(Describe(legacy.Key, legacy, converted, flowchart.name));
+                }
 
                 if (recordUndo)
                 {
@@ -436,6 +469,145 @@ namespace AtMycelia.Hyphlow.EditorExt
 
             return double.Parse(value.ToString("R", CultureInfo.InvariantCulture),
                 CultureInfo.InvariantCulture);
+        }
+
+        // An instance or variant can't replace the variables it inherits without turning
+        // each into an override, so those are left for the prefab they come from. Overrides
+        // of their values are carried over when that prefab is migrated (see Hyphration's
+        // InstanceOverrideCarrier).
+        private static List<Muscariable> WithoutInherited(Flowchart flowchart,
+            List<Muscariable> candidates, bool warn)
+        {
+            if (candidates.Count == 0)
+            {
+                return candidates;
+            }
+
+            var manager = flowchart.GetComponent<VariableManagerComponent>();
+            if (manager == null || !PrefabUtility.IsPartOfPrefabInstance(manager) ||
+                PrefabUtility.IsAddedComponentOverride(manager))
+            {
+                return candidates;
+            }
+
+            VariableManagerComponent source = PrefabUtility.GetCorrespondingObjectFromSource(manager);
+            if (source == null)
+            {
+                return candidates;
+            }
+
+            var inherited = new HashSet<(byte id, System.Type type)>();
+            SerializedProperty list = new SerializedObject(source)
+                .FindProperty("_variableManager._muscariables");
+            for (int i = 0; list != null && i < list.arraySize; i++)
+            {
+                if (list.GetArrayElementAtIndex(i).managedReferenceValue is Muscariable variable)
+                {
+                    inherited.Add((variable.ItemId, variable.GetType()));
+                }
+            }
+
+            var own = new List<Muscariable>(candidates.Count);
+            var skipped = new List<string>();
+            foreach (Muscariable candidate in candidates)
+            {
+                if (inherited.Contains((candidate.ItemId, candidate.GetType())))
+                {
+                    skipped.Add(candidate.Key);
+                }
+                else
+                {
+                    own.Add(candidate);
+                }
+            }
+
+            if (warn && skipped.Count > 0)
+            {
+                Debug.LogWarning($"Skipped {skipped.Count} inherited variable(s) on " +
+                    $"'{flowchart.name}' ({string.Join(", ", skipped)}): they have to be " +
+                    $"migrated in '{AssetDatabase.GetAssetPath(source)}'.", flowchart);
+            }
+
+            return own;
+        }
+
+        // Compared as the types they'd end up as, since the existing one may not have been
+        // superseded yet
+        private static Muscariable FindEquivalent(IReadOnlyList<IVariable> variables,
+            Muscariable candidate)
+        {
+            for (int i = 0; i < variables.Count; i++)
+            {
+                if (!(variables[i] is Muscariable existing) ||
+                    !string.Equals(existing.Key, candidate.Key,
+                        System.StringComparison.OrdinalIgnoreCase) ||
+                    existing.Scope != candidate.Scope)
+                {
+                    continue;
+                }
+
+                Muscariable comparable = IsSuperseded(existing, Kinds.All) ?
+                    Supersede(existing, existing.Scope) :
+                    existing;
+                if (comparable.GetType() == candidate.GetType() &&
+                    Equals(comparable.BoxedValue, candidate.BoxedValue))
+                {
+                    return existing;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Points every variable reference on the Flowchart that used the removed component's
+        /// ID at the Muscariable that took its place.
+        /// </summary>
+        private static void RedirectReferences(Flowchart flowchart, byte oldId, byte newId,
+            bool recordUndo)
+        {
+            foreach (Component component in flowchart.GetComponentsInChildren<Component>(true))
+            {
+                if (component == null)
+                {
+                    continue;
+                }
+
+                var serialized = new SerializedObject(component);
+                bool changed = false;
+                SerializedProperty property = serialized.GetIterator();
+                while (property.Next(true))
+                {
+                    if (property.propertyType != SerializedPropertyType.Generic ||
+                        property.type != nameof(VariableReference))
+                    {
+                        continue;
+                    }
+
+                    SerializedProperty id = property.FindPropertyRelative("_itemId");
+                    SerializedProperty owner = property.FindPropertyRelative("_owningSource");
+                    if (id != null && owner != null && id.intValue == oldId &&
+                        owner.objectReferenceValue == flowchart)
+                    {
+                        id.intValue = newId;
+                        changed = true;
+                    }
+                }
+
+                if (!changed)
+                {
+                    continue;
+                }
+
+                if (recordUndo)
+                {
+                    serialized.ApplyModifiedProperties();
+                }
+                else
+                {
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
         }
 
         private static List<Muscariable> CollectSuperseded(IReadOnlyList<IVariable> variables,
