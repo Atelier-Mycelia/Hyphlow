@@ -416,6 +416,10 @@ namespace VScriptingTests.Infrastructure
             UnityObj.DestroyImmediate(instance);
 
             Assert.AreEqual(0, converted);
+            Assert.AreEqual(1, log.Count, "The skipped variable is reported once");
+            Assert.IsTrue(log[0].WasSkipped);
+            Assert.AreEqual("speed", log[0].Key);
+            StringAssert.Contains("Base.prefab", log[0].SkipReason);
             var base0 = AssetDatabase.LoadAssetAtPath<GameObject>(basePath)
                 .GetComponent<Flowchart>().Variables[0];
             Assert.IsInstanceOf<FloatMuscariable>(base0, "The prefab itself is untouched too");
