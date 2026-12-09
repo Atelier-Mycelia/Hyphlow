@@ -97,3 +97,7 @@ InitTestScene*.unity*
 
 # Auto-generated scenes by play mode tests
 /[Aa]ssets/[Ii]nit[Tt]est[Ss]cene*.unity*
+
+# Third-party Asset Store package, installed locally only to reproduce Hyphration's Flexalon prefab case; can't be redistributed
+/[Aa]ssets/Flexalon/
+/[Aa]ssets/Flexalon.meta

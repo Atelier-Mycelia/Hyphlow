@@ -191,22 +191,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         {
             if (!plan.IsScene)
             {
-                GameObject contents = PrefabUtility.LoadPrefabContents(plan.Path);
-                try
-                {
-                    if (use(new[] { contents }))
-                    {
-                        PrefabUtility.SaveAsPrefabAsset(contents, plan.Path, out bool saved);
-                        if (!saved)
-                        {
-                            throw new InvalidOperationException($"Couldn't save '{plan.Path}'.");
-                        }
-                    }
-                }
-                finally
-                {
-                    PrefabUtility.UnloadPrefabContents(contents);
-                }
+                PrefabEditing.Edit(plan.Path, contents => use(new[] { contents }));
                 return;
             }
 

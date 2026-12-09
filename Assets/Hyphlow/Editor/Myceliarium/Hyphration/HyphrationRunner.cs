@@ -225,8 +225,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
         private static void MigratePrefab(string path, List<LegacyVariableConverter.Migration> migrations)
         {
-            GameObject contents = PrefabUtility.LoadPrefabContents(path);
-            try
+            PrefabEditing.Edit(path, contents =>
             {
                 Flowchart[] flowcharts = contents.GetComponentsInChildren<Flowchart>(true);
                 for (int i = 0; i < flowcharts.Length; i++)
@@ -234,19 +233,8 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                     HyphrationSteps.MigrateFlowchart(flowcharts[i], recordUndo: false, migrations);
                 }
 
-                if (migrations.Count > 0)
-                {
-                    PrefabUtility.SaveAsPrefabAsset(contents, path, out bool saved);
-                    if (!saved)
-                    {
-                        throw new InvalidOperationException($"Couldn't save prefab '{path}'.");
-                    }
-                }
-            }
-            finally
-            {
-                PrefabUtility.UnloadPrefabContents(contents);
-            }
+                return migrations.Count > 0;
+            });
         }
 
         private static Scene FindLoadedScene(string path)
