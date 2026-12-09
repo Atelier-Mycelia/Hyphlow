@@ -1,6 +1,7 @@
 using AtMycelia.Hyphlow.EditorExt;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -19,9 +20,14 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
         /// <summary>
         /// Null if the run didn't start: Play Mode, or the user cancelled the prompt to
-        /// save their open scenes first.
+        /// save their open scenes first or the one about instance overrides.
+        /// <paramref name="confirmOverrides"/> is asked (a dialog by default) when migrating
+        /// the prefabs affects overrides elsewhere in the project, and
+        /// <paramref name="saveOpenScenes"/> before any scene gets saved (Unity's own prompt
+        /// by default).
         /// </summary>
-        public static IReadOnlyList<HyphrationLogEntry> Run(IReadOnlyList<HyphrationTarget> targets)
+        public static IReadOnlyList<HyphrationLogEntry> Run(IReadOnlyList<HyphrationTarget> targets,
+            Func<string, bool> confirmOverrides = null, Func<bool> saveOpenScenes = null)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
@@ -29,43 +35,96 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 return null;
             }
 
+            var prefabPaths = new List<string>();
             bool anyScenes = false;
             for (int i = 0; i < targets.Count; i++)
             {
                 anyScenes |= targets[i].Kind == HyphrationTargetKind.Scene;
+                if (targets[i].Kind == HyphrationTargetKind.Prefab)
+                {
+                    prefabPaths.Add(targets[i].Path);
+                }
             }
 
+            List<string> dependents = InstanceOverrideCarrier.FindDependents(prefabPaths);
+            // Scenes using the prefabs may need saving too, to keep their overrides
+            bool savesScenes = anyScenes || dependents.Exists(path =>
+                path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase));
+
             // Saving a migrated scene would otherwise also save whatever else is unsaved in it
-            if (anyScenes && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            if (savesScenes &&
+                !(saveOpenScenes ?? EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo)())
             {
                 return null;
             }
 
             var log = new List<HyphrationLogEntry>(targets.Count);
-            SceneSetup[] originalSetup = anyScenes ?
-                EditorSceneManager.GetSceneManagerSetup() :
-                Array.Empty<SceneSetup>();
+            // Only these get closed afterwards; scenes the user already had open stay as they are
+            var openedScenes = new List<Scene>();
 
             try
             {
-                for (int i = 0; i < targets.Count; i++)
+                // Has to happen while the prefabs still hold what instances override
+                EditorUtility.DisplayProgressBar(ProgressTitle, "Looking for instance overrides", 0f);
+                InstanceOverrideCarrier carrier =
+                    InstanceOverrideCarrier.Capture(prefabPaths, dependents);
+                if (carrier.HasSomethingToReport)
                 {
-                    HyphrationTarget target = targets[i];
-                    EditorUtility.DisplayProgressBar(ProgressTitle, target.DisplayName,
-                        (float)i / targets.Count);
+                    EditorUtility.ClearProgressBar();
+                    foreach (string problem in carrier.Problems)
+                    {
+                        Debug.LogWarning($"[Hyphration] {problem}");
+                    }
 
-                    HyphrationLogEntry entry = MigrateGuarded(target);
+                    if (!(confirmOverrides ?? AskAboutOverrides)(carrier.Summarize()))
+                    {
+                        return null;
+                    }
+                }
+
+                List<HyphrationTarget> ordered = InMigrationOrder(targets);
+                bool carried = false;
+                for (int i = 0; i < ordered.Count; i++)
+                {
+                    HyphrationTarget target = ordered[i];
+                    // Before the scenes, whose own steps shouldn't see the prefabs' defaults
+                    if (!carried && target.Kind == HyphrationTargetKind.Scene)
+                    {
+                        CarryOverrides();
+                    }
+
+                    EditorUtility.DisplayProgressBar(ProgressTitle, target.DisplayName,
+                        (float)i / ordered.Count);
+
+                    HyphrationLogEntry entry = MigrateGuarded(target, openedScenes);
                     log.Add(entry);
                     LogToConsole(entry);
+                }
+
+                if (!carried)
+                {
+                    CarryOverrides();
+                }
+
+                void CarryOverrides()
+                {
+                    carried = true;
+                    foreach (HyphrationLogEntry entry in carrier.Apply())
+                    {
+                        log.Add(entry);
+                        LogToConsole(entry);
+                    }
                 }
             }
             finally
             {
                 EditorUtility.ClearProgressBar();
-                if (originalSetup.Length > 0)
+                foreach (Scene opened in openedScenes)
                 {
-                    // Closes the scenes we opened just to migrate them
-                    EditorSceneManager.RestoreSceneManagerSetup(originalSetup);
+                    if (opened.IsValid() && opened.isLoaded)
+                    {
+                        EditorSceneManager.CloseScene(opened, true);
+                    }
                 }
                 AssetDatabase.SaveAssets();
             }
@@ -73,7 +132,25 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             return log;
         }
 
-        private static HyphrationLogEntry MigrateGuarded(HyphrationTarget target)
+        private static bool AskAboutOverrides(string summary)
+        {
+            return EditorUtility.DisplayDialog(ProgressTitle, summary, "Migrate", "Cancel");
+        }
+
+        // Sets, then prefabs with bases ahead of what builds on them, then scenes
+        private static List<HyphrationTarget> InMigrationOrder(IReadOnlyList<HyphrationTarget> targets)
+        {
+            return targets.OrderBy(target => target.Kind == HyphrationTargetKind.Scene ?
+                    2 :
+                    target.Kind == HyphrationTargetKind.Prefab ? 1 : 0)
+                .ThenBy(target => target.Kind == HyphrationTargetKind.Prefab ?
+                    AssetDatabase.GetDependencies(target.Path, true).Length :
+                    0)
+                .ToList();
+        }
+
+        private static HyphrationLogEntry MigrateGuarded(HyphrationTarget target,
+            List<Scene> openedScenes)
         {
             var entry = new HyphrationLogEntry
             {
@@ -87,7 +164,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 switch (target.Kind)
                 {
                     case HyphrationTargetKind.Scene:
-                        MigrateScene(target.Path, entry.Migrations);
+                        MigrateScene(target.Path, entry.Migrations, openedScenes);
                         break;
 
                     case HyphrationTargetKind.Prefab:
@@ -109,12 +186,21 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             return entry;
         }
 
-        private static void MigrateScene(string path, List<LegacyVariableConverter.Migration> migrations)
+        private static void MigrateScene(string path,
+            List<LegacyVariableConverter.Migration> migrations, List<Scene> openedScenes)
         {
             Scene scene = FindLoadedScene(path);
+            // Saving it would also save the edits the user chose not to save
+            if (scene.IsValid() && scene.isDirty)
+            {
+                throw new InvalidOperationException("The scene is open with unsaved changes. " +
+                    "Save or close it first.");
+            }
+
             if (!scene.IsValid())
             {
                 scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+                openedScenes.Add(scene);
             }
 
             GameObject[] roots = scene.GetRootGameObjects();
@@ -139,8 +225,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
         private static void MigratePrefab(string path, List<LegacyVariableConverter.Migration> migrations)
         {
-            GameObject contents = PrefabUtility.LoadPrefabContents(path);
-            try
+            PrefabEditing.Edit(path, contents =>
             {
                 Flowchart[] flowcharts = contents.GetComponentsInChildren<Flowchart>(true);
                 for (int i = 0; i < flowcharts.Length; i++)
@@ -148,19 +233,8 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                     HyphrationSteps.MigrateFlowchart(flowcharts[i], recordUndo: false, migrations);
                 }
 
-                if (migrations.Count > 0)
-                {
-                    PrefabUtility.SaveAsPrefabAsset(contents, path, out bool saved);
-                    if (!saved)
-                    {
-                        throw new InvalidOperationException($"Couldn't save prefab '{path}'.");
-                    }
-                }
-            }
-            finally
-            {
-                PrefabUtility.UnloadPrefabContents(contents);
-            }
+                return migrations.Count > 0;
+            });
         }
 
         private static Scene FindLoadedScene(string path)

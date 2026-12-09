@@ -3,6 +3,7 @@ using System.Linq;
 using System.Reflection;
 using AtMycelia.Hyphlow;
 using NUnit.Framework;
+using UnityEngine.TestTools;
 using UnityEngine;
 using UnityObj = UnityEngine.Object;
 
@@ -529,6 +530,62 @@ namespace VScriptingTests.Variables
 
             Assert.NotNull(field, $"Field '{fieldName}' not found on {instance.GetType().Name}.");
             return field.GetValue(instance);
+        }
+
+        [Test]
+        public void IdOfADeletedVariable_IsNotHandedOutAgain()
+        {
+            Muscariable first = _manager.AddNewMuscari<string, StringMuscariable>("A", "a");
+            Muscariable second = _manager.AddNewMuscari<string, StringMuscariable>("B", "b");
+            _manager.RemoveVariable(second);
+
+            Muscariable replacement = _manager.AddNewMuscari<string, StringMuscariable>("C", "c");
+
+            Assert.AreNotEqual(first.ItemId, replacement.ItemId);
+            Assert.AreNotEqual(second.ItemId, replacement.ItemId);
+        }
+
+        [Test]
+        public void ClearingAndReordering_KeepTheCounterGoing()
+        {
+            _manager.AddNewMuscari<string, StringMuscariable>("A", "a");
+            Muscariable second = _manager.AddNewMuscari<string, StringMuscariable>("B", "b");
+            _manager.ReorderVariables(_manager.Variables.Reverse().ToList());
+            Assert.AreEqual(second.ItemId + 1, NextIdOf(_manager));
+
+            _manager.Clear();
+            Assert.AreEqual(second.ItemId + 1, NextIdOf(_manager));
+            Muscariable afterClear = _manager.AddNewMuscari<string, StringMuscariable>("C", "c");
+            Assert.Greater(afterClear.ItemId, second.ItemId);
+        }
+
+        [Test]
+        public void Initialize_StartsTheCounterOver()
+        {
+            _manager.AddNewMuscari<string, StringMuscariable>("A", "a");
+
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex(
+                "already initialized"));
+            _manager.Initialize();
+
+            Assert.AreEqual(1, NextIdOf(_manager));
+        }
+
+        [Test]
+        public void CounterWrapsAround_OnlyNearTheHighestByte()
+        {
+            typeof(VariableManager).GetField("_nextValidVarID",
+                BindingFlags.NonPublic | BindingFlags.Instance).SetValue(_manager, byte.MaxValue);
+
+            Muscariable added = _manager.AddNewMuscari<string, StringMuscariable>("A", "a");
+
+            Assert.AreEqual(1, added.ItemId);
+        }
+
+        private static int NextIdOf(VariableManager manager)
+        {
+            return (byte)typeof(VariableManager).GetField("_nextValidVarID",
+                BindingFlags.NonPublic | BindingFlags.Instance).GetValue(manager);
         }
 
         [VariableInfo("TestOnly", "TestStrMusca", typeof(string), false, IsTest = true)]

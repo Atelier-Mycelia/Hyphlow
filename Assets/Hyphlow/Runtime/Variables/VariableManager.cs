@@ -55,6 +55,8 @@ namespace AtMycelia.Hyphlow
                     $"Proceeding with reinitialization.");
             }
             Clear();
+            // Unlike a plain Clear, this starts the manager over
+            _nextValidVarID = 1;
             IsInitted = true;
         }
 
@@ -73,8 +75,13 @@ namespace AtMycelia.Hyphlow
         /// firing events, you can clear the _legacyVariables and _muscariables lists 
         /// directly and then call Refresh() to update the lookup and ensure valid IDs, 
         /// but be aware that doing so will not send any signals about the variables 
-        /// being removed, which could lead to issues if you have other parts of your 
+        /// being removed. That could lead to issues if you have other parts of your 
         /// code that rely on those signals.
+        /// <br></br> <br></br>
+        /// The counter for the next ID is left alone, so that the IDs of removed
+        /// variables aren't handed out again. Why? Anything still pointing at one 
+        /// would end up bound to an unrelated variable. It only starts over when
+        /// it gets close to the highest value a byte can hold.
         /// </summary>
         public void Clear(bool triggerSignals = true)
         {
@@ -88,8 +95,6 @@ namespace AtMycelia.Hyphlow
             {
                 RemoveMuscariAtIndex(0, triggerSignals);
             }
-
-            _nextValidVarID = 1;
         }
 
         public IVariable RemoveLegacyVarAtIndex(int index, bool triggerSignals = true)
@@ -175,56 +180,6 @@ namespace AtMycelia.Hyphlow
             }
         }
 
-#if UNITY_EDITOR
-        public void MigrateLegacyVariables(IList<Variable> oldLegacyVariables)
-        {
-            EnsureInitialized();//
-
-            bool addedAny = false;
-
-            if (oldLegacyVariables != null)
-            {
-                for (int i = 0; i < oldLegacyVariables.Count; i++)
-                {
-                    var legacyVar = oldLegacyVariables[i];
-                    if (legacyVar == null || IsRegistered(legacyVar))
-                    {
-                        continue;
-                    }
-
-                    // Check if we already have a muscari with the same id, type and value
-                    bool alreadyHaveMatchingMuscari = false;
-                    for (int j = 0; j < _muscariables.Count; j++)
-                    {
-                        var existingMuscari = _muscariables[j];
-                        bool sameName = existingMuscari.Key.Equals(legacyVar.Key, StringComparison.OrdinalIgnoreCase);
-                        bool sameType = existingMuscari.ContentType == legacyVar.ContentType;
-                        bool sameValue = Equals(existingMuscari.BoxedValue, legacyVar.BoxedValue);
-                        if (sameName && sameType && sameValue)
-                        {
-                            // We already have a muscari that matches this legacy var, so we can skip it.
-                            alreadyHaveMatchingMuscari = true;
-                            break;
-                        }
-                    }
-
-                    if (alreadyHaveMatchingMuscari)
-                    {
-                        continue;
-                    }
-                    EnsureValidIdFor(legacyVar);
-                    AddAsMuscari(legacyVar);
-                    addedAny = true;
-                    
-                }
-            }
-
-            if (addedAny)
-            {
-                Refresh();
-            }
-        }
-
         private bool IsRegistered(IVariable variable)
         {
             if (variable == null)
@@ -242,7 +197,6 @@ namespace AtMycelia.Hyphlow
 
             return false;
         }
-#endif
 
         /// <summary>
         /// Adds a variable to the manager before returning it. If the variable is already registered, it 
@@ -844,9 +798,8 @@ namespace AtMycelia.Hyphlow
             newVar.Key = UniqueKeyGenerator.GetUniqueKeyFor(key, Variables);
             newVar.Value = value;
             newVar.Scope = scope;
-            newVar.ItemId = NextValidVarID();
 
-            // AddVariable raises VariableAdded itself (and only when it really adds it)
+            // AddVariable gives it its ID, and raises VariableAdded itself (and only when it really adds it)
             IVariable toRegister = newVar;
             AddVariable(toRegister);
 
@@ -882,14 +835,29 @@ namespace AtMycelia.Hyphlow
         private void UpdateNextValidId()
         {
             byte maxIdInUse = 0;
-            foreach (var elem in _lookup.Values)
+            FindMaxIdInUse();
+            void FindMaxIdInUse()
             {
-                if (elem.ItemId > maxIdInUse)
+                foreach (var elem in _lookup.Values)
                 {
-                    maxIdInUse = elem.ItemId;
+                    if (elem.ItemId > maxIdInUse)
+                    {
+                        maxIdInUse = elem.ItemId;
+                    }
                 }
             }
-            _nextValidVarID = (byte)(maxIdInUse + 1);
+
+            // Never lowers the counter: if the highest-numbered variables were deleted,
+            // their IDs would otherwise be handed out again
+            int fromVariables = maxIdInUse + 1;
+            if (fromVariables >= byte.MaxValue)
+            {
+                _nextValidVarID = 1;
+            }
+            else if (fromVariables > _nextValidVarID)
+            {
+                _nextValidVarID = (byte)fromVariables;
+            }
         }
 
 

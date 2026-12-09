@@ -25,6 +25,7 @@ namespace AtMycelia.Hyphlow.EditorExt
         public const string MigrationKind = "Event handler on Block";
 
         private const string SuppressField = "_suppressBlockAutoSelect";
+        private const string ActiveField = "_isActive";
 
         /// <summary>
         /// One legacy handler type, its successor, and which saved fields move where. Paths
@@ -95,7 +96,8 @@ namespace AtMycelia.Hyphlow.EditorExt
                 [typeof(Legacy.MessageReceived)] = new Conversion
                 {
                     Hyphandler = typeof(MessageReceived),
-                    Fields = new[] { ("_message", "_message") }
+                    Fields = new[] { ("_message", "_message") },
+                    Adjust = CarryOldMessage
                 },
                 [typeof(Legacy.Collision)] = new Conversion
                 {
@@ -106,7 +108,8 @@ namespace AtMycelia.Hyphlow.EditorExt
                         ("_tagFilter", "_tagFilter"),
                         ("_collisionVar", "_output")
                     },
-                    Adjust = ConvertWatchTarget
+                    Adjust = Chain(ConvertWatchTarget, CarryOldTags,
+                        VariableComponent("collisionVar", "_output"))
                 },
                 [typeof(Legacy.Trigger)] = new Conversion
                 {
@@ -117,13 +120,15 @@ namespace AtMycelia.Hyphlow.EditorExt
                         ("_tagFilter", "_tagFilter"),
                         ("_colliderVar", "_output")
                     },
-                    Adjust = ConvertWatchTarget
+                    Adjust = Chain(ConvertWatchTarget, CarryOldTags,
+                        VariableComponent("colliderVar", "_output"))
                 },
                 [typeof(Legacy.Particle)] = new Conversion
                 {
                     Hyphandler = typeof(Particle),
                     Fields = new[] { ("FireOn", "_fireOn") },
-                    Adjust = VariableComponent("GOcolliderVar", "_output")
+                    Adjust = Chain(CarryOldTags,
+                        VariableComponent("GOcolliderVar", "_output"))
                 },
                 [typeof(Legacy.InputActionEventHandler)] = new Conversion
                 {
@@ -219,6 +224,44 @@ namespace AtMycelia.Hyphlow.EditorExt
 
             reference.FindPropertyRelative("_itemId").intValue = variable.ItemId;
             reference.FindPropertyRelative("_owningSource").objectReferenceValue = owner;
+        }
+
+        // Tags used to be plain strings. The legacy handlers convert them in a delayed call after
+        // loading (Particle never saves the result), so they're read from the old field here
+        private static void CarryOldTags(SerializedObject legacy,
+            SerializedProperty hyphandler, Action flush)
+        {
+            SerializedProperty old = legacy.FindProperty("tagFilter");
+            if (old == null || old.arraySize == 0)
+            {
+                return;
+            }
+
+            SerializedProperty tags = hyphandler.FindPropertyRelative("_tagFilter._tagFilter");
+            tags.arraySize = old.arraySize;
+            for (int i = 0; i < old.arraySize; i++)
+            {
+                SetLiteral(tags.GetArrayElementAtIndex(i),
+                    old.GetArrayElementAtIndex(i).stringValue);
+            }
+        }
+
+        // The message used to be a plain string, and nothing moves it for event handlers
+        private static void CarryOldMessage(SerializedObject legacy,
+            SerializedProperty hyphandler, Action flush)
+        {
+            string old = legacy.FindProperty("_oldMessage")?.stringValue;
+            if (!string.IsNullOrEmpty(old))
+            {
+                SetLiteral(hyphandler.FindPropertyRelative("_message"), old);
+            }
+        }
+
+        private static void SetLiteral(SerializedProperty stringData, string value)
+        {
+            stringData.FindPropertyRelative("_value").stringValue = value;
+            // A leftover pre-migration literal would overwrite the value later
+            stringData.FindPropertyRelative("stringVal").stringValue = string.Empty;
         }
 
         // A control the legacy handler pointed at directly becomes a Component target
@@ -478,11 +521,12 @@ namespace AtMycelia.Hyphlow.EditorExt
 
         /// <summary>
         /// Gives each Block of the Flowchart that has a convertible legacy handler its
-        /// Hyphandler successor, and destroys the legacy component. Blocks that are part of a
-        /// prefab instance are left alone, since a scene can't remove components that belong to
-        /// the prefab; the prefab itself is where those get migrated. Returns how many Blocks
+        /// Hyphandler successor, and destroys the legacy component. Blocks whose handler is
+        /// inherited from a prefab are left alone, since an instance or variant can't remove
+        /// components that belong to the prefab; the prefab itself is where those get migrated. Returns how many Blocks
         /// were converted, and describes each one in <paramref name="migrations"/> if it's
-        /// given. Run it after the variables have been migrated, as handlers may refer to them.
+        /// given. Run it before the variables are migrated, as handlers may refer to legacy Variable
+        /// components, which that destroys.
         /// </summary>
         public static int MigrateFlowchart(Flowchart flowchart, bool recordUndo,
             List<LegacyVariableConverter.Migration> migrations = null)
@@ -505,8 +549,9 @@ namespace AtMycelia.Hyphlow.EditorExt
                 {
                     Key = block.BlockName,
                     Kind = MigrationKind,
-                    FromType = fromType,
-                    ToType = conversion.Hyphandler.Name,
+                    // Both usually share a short name, so say which is which
+                    FromType = $"{fromType} (legacy)",
+                    ToType = $"{conversion.Hyphandler.Name} (Hyphandler)",
                     Source = flowchart.name
                 });
             }
@@ -534,6 +579,7 @@ namespace AtMycelia.Hyphlow.EditorExt
             blockObject.Update();
             SerializedProperty hyphandler = blockObject.FindProperty(HyphandlerField);
             CopyField(legacyObject, SuppressField, hyphandler, SuppressField);
+            hyphandler.FindPropertyRelative(ActiveField).boolValue = legacy.enabled;
             for (int i = 0; i < conversion.Fields.Length; i++)
             {
                 CopyField(legacyObject, conversion.Fields[i].from, hyphandler,
@@ -605,14 +651,21 @@ namespace AtMycelia.Hyphlow.EditorExt
                     continue;
                 }
 
-                if (PrefabUtility.IsPartOfPrefabInstance(candidate))
+                // A handler the instance (or variant) added itself can be replaced right
+                // there. One inherited from the prefab can't be removed by an instance, so
+                // that has to be migrated in the prefab it comes from.
+                if (PrefabUtility.IsPartOfPrefabInstance(candidate) &&
+                    !PrefabUtility.IsAddedComponentOverride((EventHandler)candidate.EventHandler))
                 {
                     if (warn)
                     {
+                        UnityObj source = PrefabUtility.GetCorrespondingObjectFromSource(candidate);
+                        string where = source != null ?
+                            $"'{AssetDatabase.GetAssetPath(source)}'" :
+                            "the prefab it comes from";
                         Debug.LogWarning($"Skipped the event handler of Block " +
-                            $"'{candidate.BlockName}' on '{flowchart.name}': it belongs to a " +
-                            "prefab instance, so it has to be migrated in the prefab itself.",
-                            candidate);
+                            $"'{candidate.BlockName}' on '{flowchart.name}': it's inherited, " +
+                            $"so it has to be migrated in {where}.", candidate);
                     }
                     continue;
                 }

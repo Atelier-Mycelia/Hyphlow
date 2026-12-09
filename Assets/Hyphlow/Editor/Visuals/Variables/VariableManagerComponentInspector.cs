@@ -43,7 +43,6 @@ namespace AtMycelia.Hyphlow.EditorExt
             _rootElement.Add(_inspectorRoot);
 
             BuildManager(_inspectorRoot);
-            AddMigrationButton(_inspectorRoot);
             AddRefreshButton(_inspectorRoot);
         }
 
@@ -56,25 +55,6 @@ namespace AtMycelia.Hyphlow.EditorExt
             }
 
             _manager = VariableRowManager.CreateFor(rootElem, component);
-        }
-
-        protected void AddMigrationButton(VisualElement rootElem)
-        {
-            Button migrateButton = new Button(OnMigrateClicked)
-            {
-                text = "Migrate from Flowchart",
-            };
-
-            migrateButton.style.height = 30;
-            migrateButton.style.fontSize = 14;
-            migrateButton.style.marginTop = 6;
-            rootElem.Add(migrateButton);
-        }
-
-        private void OnMigrateClicked()
-        {
-            VariableManagerComponent component = (VariableManagerComponent)target;
-            component.MigrateFromFlowchart(out _);
         }
 
         protected void AddRefreshButton(VisualElement rootElem)

@@ -268,8 +268,8 @@ namespace VScriptingTests.Infrastructure
 
             Assert.AreEqual(1, log.Count);
             Assert.AreEqual("TestBlock", log[0].Key);
-            Assert.AreEqual("UpdateTick", log[0].FromType);
-            Assert.AreEqual("UpdateTick", log[0].ToType);
+            Assert.AreEqual("UpdateTick (legacy)", log[0].FromType);
+            Assert.AreEqual("UpdateTick (Hyphandler)", log[0].ToType);
             Assert.AreEqual(_fcHolder.name, log[0].Source);
         }
 
@@ -362,6 +362,59 @@ namespace VScriptingTests.Infrastructure
         {
             HyphrationSteps.MigrateFlowchart(_flowchart, recordUndo: false,
                 new List<LegacyVariableConverter.Migration>());
+        }
+
+        [Test]
+        public void LegacyVariableAlreadyStandingInAsAMuscariable_IsRemovedNotAddedAgain()
+        {
+            // What an earlier automatic migration leaves: the component and its Muscariable
+            Muscariable existing = _flowchart.AddNewVariableOfContentType<float>("speed", 1.5f);
+            existing.Key = "speed";
+            var legacy = GiveLegacyVariable<FloatVariable>("Speed", 9);
+            legacy.Value = 1.5f;
+            legacy.Scope = existing.Scope;
+            var log = new List<LegacyVariableConverter.Migration>();
+
+            HyphrationSteps.MigrateFlowchart(_flowchart, recordUndo: false, log);
+
+            Assert.IsTrue(legacy == null, "The legacy component should be gone");
+            Assert.AreEqual(1, _flowchart.Variables.Count);
+            var number = (NumberMuscariable)_flowchart.Variables[0];
+            Assert.AreEqual("speed", number.Key);
+            Assert.AreEqual(existing.ItemId, number.ItemId);
+            Assert.AreEqual(1.5d, number.Value);
+            Assert.IsTrue(log.Exists(entry => entry.Kind == LegacyVariableConverter.DuplicateKind));
+        }
+
+        [Test]
+        public void LegacyVariableWithADifferentValue_IsStillAdded()
+        {
+            Muscariable existing = _flowchart.AddNewVariableOfContentType<float>("speed", 1.5f);
+            existing.Key = "speed";
+            var legacy = GiveLegacyVariable<FloatVariable>("speed", 9);
+            legacy.Value = 2f;
+            legacy.Scope = existing.Scope;
+
+            MigrateEverything();
+
+            Assert.AreEqual(2, _flowchart.Variables.Count);
+        }
+
+        [Test]
+        public void ReferencesToARemovedDuplicate_FollowToTheMuscariableThatStoodInForIt()
+        {
+            Muscariable existing = _flowchart.AddNewVariableOfContentType(typeof(GameObject), "hit");
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.Particle>();
+            var holder = GiveLegacyVariable<GameObjectVariable>("hit", 9);
+            SetObject(legacy, "GOcolliderVar", holder);
+            holder.Scope = existing.Scope;
+            Assert.AreNotEqual(existing.ItemId, holder.ItemId);
+
+            MigrateEverything();
+
+            Assert.AreEqual(1, _flowchart.Variables.Count);
+            var converted = (AtMycelia.Hyphlow.Particle)_block.EventHandler;
+            Assert.AreSame(_flowchart.Variables[0], converted.Output.Variable);
         }
 
         [Test]
@@ -576,6 +629,95 @@ namespace VScriptingTests.Infrastructure
             {
                 UnityObj.DestroyImmediate(target);
             }
+        }
+        #endregion
+
+        #region Settings still in the legacy handlers' pre-migration fields
+        // The legacy handlers only move these in a delayed call, or not at all, so Hyphration
+        // can find them there
+        private static void SetOldTags(UnityObj legacy, params string[] tags)
+        {
+            var serialized = new SerializedObject(legacy);
+            SerializedProperty old = serialized.FindProperty("tagFilter");
+            old.arraySize = tags.Length;
+            for (int i = 0; i < tags.Length; i++)
+            {
+                old.GetArrayElementAtIndex(i).stringValue = tags[i];
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void AssertTags(VarDataTagFilter filter, params string[] expected)
+        {
+            Assert.AreEqual(expected.Length, filter.Filters.Count);
+            for (int i = 0; i < expected.Length; i++)
+            {
+                Assert.AreEqual(expected[i], filter.Filters[i].Value);
+            }
+        }
+
+        private void AssertOutputRefersTo(Variable variable)
+        {
+            var serialized = new SerializedObject(_block);
+            Assert.AreEqual((int)variable.ItemId,
+                serialized.FindProperty("_hyphandler._output._itemId").intValue);
+            Assert.AreSame(_flowchart,
+                serialized.FindProperty("_hyphandler._output._owningSource").objectReferenceValue);
+        }
+
+        [Test]
+        public void Particle_TagsInTheOldField_AreCarriedOver()
+        {
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.Particle>();
+            SetOldTags(legacy, "Player", "Enemy");
+
+            Migrate();
+
+            var converted = (AtMycelia.Hyphlow.Particle)_block.EventHandler;
+            AssertTags(converted.TagFilter, "Player", "Enemy");
+        }
+
+        [Test]
+        public void Collision_TagsAndOutputInTheOldFields_AreCarriedOver()
+        {
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.Collision>();
+            SetOldTags(legacy, "Player", "Enemy");
+            var output = GiveLegacyVariable<CollisionVariable>("hit", 11);
+            SetObject(legacy, "collisionVar", output);
+
+            Migrate();
+
+            var converted = (AtMycelia.Hyphlow.Collision)_block.EventHandler;
+            AssertTags(converted.TagFilter, "Player", "Enemy");
+            AssertOutputRefersTo(output);
+        }
+
+        [Test]
+        public void Trigger_TagsAndOutputInTheOldFields_AreCarriedOver()
+        {
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.Trigger>();
+            SetOldTags(legacy, "Enemy");
+            var output = GiveLegacyVariable<ColliderVariable>("hit", 12);
+            SetObject(legacy, "colliderVar", output);
+
+            Migrate();
+
+            var converted = (AtMycelia.Hyphlow.Trigger)_block.EventHandler;
+            AssertTags(converted.TagFilter, "Enemy");
+            AssertOutputRefersTo(output);
+        }
+
+        [Test]
+        public void MessageReceived_MessageInTheOldField_IsCarriedOver()
+        {
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.MessageReceived>();
+            var serialized = new SerializedObject(legacy);
+            serialized.FindProperty("_oldMessage").stringValue = "Ping";
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            Migrate();
+
+            Assert.AreEqual("Ping", _block.EventHandler.GetSummary());
         }
         #endregion
     }

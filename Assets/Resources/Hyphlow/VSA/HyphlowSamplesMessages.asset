@@ -15,15 +15,16 @@ MonoBehaviour:
   _includeInSaves: 1
   _includeInRegistry: 1
   _uniqueId: dbd67569-78c3-4ae3-8f3c-27c7719e89c8
-  _alwaysKeepGuid: 1
+  _uniqueIdOwnerGuid: 986bcfca7dec34e4aac7bd1e87cfca67
   _varManager:
     _muscariables:
     - rid: 588464199262797903
     - rid: 588464199262797904
     - rid: 588464199262798038
     - rid: 588464199262798079
+    - rid: 4482877325514637399
     _legacyVariables: []
-    _nextValidVarID: 6
+    _nextValidVarID: 7
     _isInitted: 1
   _isDetached: 0
   _nextVarID: 1
@@ -81,4 +82,17 @@ MonoBehaviour:
         value: 
         _startValue: 
         _value: BulletFired
+        startValue: 
+    - rid: 4482877325514637399
+      type: {class: StringMuscariable, ns: AtMycelia.Hyphlow, asm: AtMycelia.Hyphlow.Core}
+      data:
+        _scope: 2
+        _key: reset
+        _itemId: 6
+        scope: 0
+        key: 
+        itemID: 0
+        value: 
+        _startValue: 
+        _value: ResettiSpaghetti
         startValue: 
