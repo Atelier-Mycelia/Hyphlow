@@ -60,6 +60,12 @@ namespace AtMycelia.Hyphlow.EditorExt
             public string ToType { get; set; }
 
             /// <summary>
+            /// Why the item was left as it was. Null means it was migrated.
+            /// </summary>
+            public string SkipReason { get; set; }
+            public bool WasSkipped => SkipReason != null;
+
+            /// <summary>
             /// The Flowchart the variable was on, or empty for Variable Sets.
             /// </summary>
             public string Source { get; set; }

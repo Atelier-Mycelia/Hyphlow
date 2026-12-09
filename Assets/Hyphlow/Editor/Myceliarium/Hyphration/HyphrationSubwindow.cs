@@ -298,7 +298,9 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 _keyLabel.text = string.IsNullOrEmpty(migration.Source) ?
                     key :
                     $"{key}  •  Flowchart '{migration.Source}'";
-                _typesLabel.text = $"{migration.FromType}  →  {migration.ToType}";
+                _typesLabel.text = migration.WasSkipped ?
+                    $"{migration.FromType}  •  Left alone: {migration.SkipReason}" :
+                    $"{migration.FromType}  →  {migration.ToType}";
                 _typesLabel.tooltip = _typesLabel.text;
             }
         }
@@ -395,15 +397,18 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 {
                     _countLabel.text = "Failed";
                 }
-                else if (entry.MigratedCount == 0)
+                else if (entry.MigratedCount == 0 && entry.SkippedCount == 0)
                 {
                     _countLabel.text = "Nothing to migrate";
                 }
                 else
                 {
-                    _countLabel.text = entry.MigratedCount == 1 ?
+                    string migrated = entry.MigratedCount == 1 ?
                         "1 migrated" :
                         $"{entry.MigratedCount} migrated";
+                    _countLabel.text = entry.SkippedCount == 0 ?
+                        migrated :
+                        $"{migrated}, {entry.SkippedCount} skipped";
                 }
             }
         }
@@ -508,7 +513,8 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
             _detailsTitleLabel.text = entry == null || entry.Migrations.Count == 0 ?
                 "Migrated items" :
-                $"Migrated items ({entry.Migrations.Count})";
+                $"Migrated items ({entry.MigratedCount})" +
+                (entry.SkippedCount > 0 ? $", skipped ({entry.SkippedCount})" : string.Empty);
             _detailsEmptyLabel.text = emptyMessage ?? string.Empty;
             SetShown(_detailsEmptyLabel, emptyMessage != null);
 
