@@ -2416,6 +2416,7 @@ MonoBehaviour:
     - rid: 4482877307388166967
       type: {class: UpdateTick, ns: AtMycelia.Hyphlow, asm: AtMycelia.Hyphlow.Core}
       data:
+        _isActive: 1
         _suppressBlockAutoSelect: 1
         _fireOn: 1
 --- !u!114 &2054613183
@@ -2627,6 +2628,7 @@ MonoBehaviour:
     - rid: 4482877307388166964
       type: {class: MessageReceived, ns: AtMycelia.Hyphlow, asm: AtMycelia.Hyphlow.Core}
       data:
+        _isActive: 1
         _suppressBlockAutoSelect: 0
         _message:
           _backingVarRef:
@@ -2702,6 +2704,7 @@ MonoBehaviour:
     - rid: 4482877307388166963
       type: {class: KeyPressed, ns: AtMycelia.Hyphlow, asm: AtMycelia.Hyphlow.Core}
       data:
+        _isActive: 1
         _suppressBlockAutoSelect: 0
         _keyPressType: 0
         _keyCode: 114
@@ -2851,6 +2854,7 @@ MonoBehaviour:
     - rid: 4482877307388166961
       type: {class: KeyPressed, ns: AtMycelia.Hyphlow, asm: AtMycelia.Hyphlow.Core}
       data:
+        _isActive: 1
         _suppressBlockAutoSelect: 0
         _keyPressType: 0
         _keyCode: 32
@@ -2971,6 +2975,7 @@ MonoBehaviour:
     - rid: 4482877307388166959
       type: {class: ToggleChanged, ns: AtMycelia.Hyphlow, asm: AtMycelia.Hyphlow.Core}
       data:
+        _isActive: 1
         _suppressBlockAutoSelect: 0
         _target:
           _backingVarRef:
@@ -3079,6 +3084,7 @@ MonoBehaviour:
     - rid: 4482877307388166957
       type: {class: SliderChanged, ns: AtMycelia.Hyphlow, asm: AtMycelia.Hyphlow.Core}
       data:
+        _isActive: 1
         _suppressBlockAutoSelect: 0
         _target:
           _backingVarRef:
@@ -3187,6 +3193,7 @@ MonoBehaviour:
     - rid: 4482877307388166952
       type: {class: GameStarted, ns: AtMycelia.Hyphlow, asm: AtMycelia.Hyphlow.Core}
       data:
+        _isActive: 1
         _suppressBlockAutoSelect: 0
         _waitForFrames: 1
 --- !u!114 &2054613199

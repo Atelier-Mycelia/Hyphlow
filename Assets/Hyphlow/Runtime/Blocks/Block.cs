@@ -186,13 +186,15 @@ namespace AtMycelia.Hyphlow
 
         /// <summary>
         /// Makes sure the only Hyphandler subscribed to its events is the one this Block holds right
-        /// now, and only while the Block is enabled. Unity can swap the instance out from under us
+        /// now, and only while the Block is enabled and has no legacy handler (the two aren't
+        /// meant to coexist, and the legacy one is what the Block reports as its handler). Unity can swap the instance out from under us
         /// when it deserializes in place (undo, inspector edits...), which would otherwise leave the
         /// old instance subscribed and the new one deaf.
         /// </summary>
-        private void SyncHyphandlerSubscription()
+        internal void SyncHyphandlerSubscription()
         {
-            bool shouldBeSubscribed = _hyphandler != null && isActiveAndEnabled;
+            bool shouldBeSubscribed = _hyphandler != null && _hyphandler.IsActive &&
+                _legacyEventHandler == null && isActiveAndEnabled;
             if (_subscribedHyphandler != null &&
                 (!shouldBeSubscribed || !ReferenceEquals(_subscribedHyphandler, _hyphandler)))
             {
@@ -214,6 +216,7 @@ namespace AtMycelia.Hyphlow
         }
 
         private Hyphandler _subscribedHyphandler;
+        [NonSerialized] private bool _warnedAboutBothHandlers;
 
         protected virtual void OnDisable()
         {
@@ -253,8 +256,10 @@ namespace AtMycelia.Hyphlow
             if (_hyphandler != null)
             {
                 _hyphandler.ParentBlock = this;
-                if (_legacyEventHandler != null)
+                if (_legacyEventHandler != null && !_warnedAboutBothHandlers)
                 {
+                    // Refresh runs often, and once is enough to point it out
+                    _warnedAboutBothHandlers = true;
                     Debug.LogWarning($"{this} has both a legacy EventHandler and a Hyphandler. " +
                         "Only the legacy one will be used until one of them is removed.", this);
                 }

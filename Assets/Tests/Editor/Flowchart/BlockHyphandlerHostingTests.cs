@@ -50,6 +50,41 @@ namespace VScriptingTests.FlowchartStructure
             return handler;
         }
 
+        [Test]
+        public void InactiveHyphandler_StaysUnsubscribed_UntilMadeActive()
+        {
+            CountingHyphandler handler = AssignCountingHyphandler();
+
+            handler.IsActive = false;
+            Assert.AreEqual(0, CountingHyphandler.ActiveSubscriptions);
+
+            _block.enabled = false;
+            _block.enabled = true;
+            Assert.AreEqual(0, CountingHyphandler.ActiveSubscriptions);
+
+            handler.IsActive = true;
+            Assert.AreEqual(1, CountingHyphandler.ActiveSubscriptions);
+        }
+
+        [Test]
+        public void HyphandlerAlongsideALegacyHandler_NeverSubscribes()
+        {
+            // Both set at once, the way a prefab variant's overrides can leave them
+            var legacy = _fcHolder.AddComponent<AtMycelia.Hyphlow.Legacy.KeyPressed>();
+            var serialized = new SerializedObject(_block);
+            serialized.FindProperty("_legacyEventHandler").objectReferenceValue = legacy;
+            serialized.FindProperty("_hyphandler").managedReferenceValue = new CountingHyphandler();
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            LogAssert.Expect(LogType.Warning, new Regex("both a legacy EventHandler"));
+            _block.Refresh();
+            _block.enabled = false;
+            _block.enabled = true;
+
+            Assert.AreEqual(0, CountingHyphandler.ActiveSubscriptions);
+            Assert.AreSame(legacy, _block.EventHandler);
+        }
+
         #region Ownership and exclusivity
 
         [Test]
