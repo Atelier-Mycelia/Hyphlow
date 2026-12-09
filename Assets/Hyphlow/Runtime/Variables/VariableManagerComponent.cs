@@ -123,13 +123,6 @@ namespace AtMycelia.Hyphlow
         private void OnEnable()
         {
             EnsureOwner();
-            #if UNITY_EDITOR
-            if (!Application.isPlaying)
-            {
-                QueueMigrationIfNeeded();
-            }
-            #endif
-
             _variableManager.OnEnable();
         }
 
@@ -145,137 +138,13 @@ namespace AtMycelia.Hyphlow
         }
 
 #if UNITY_EDITOR
-        private static bool _migrationQueued;
-
         private static bool ShouldSkipEditorWork()
         {
             return EditorApplication.isCompiling ||
                 EditorApplication.isUpdating ||
                 EditorApplication.isPlayingOrWillChangePlaymode;
         }
-
-        private void QueueMigrationIfNeeded()
-        {
-            if (_migrationQueued || ShouldSkipEditorWork())
-            {
-                return;
-            }
-
-            _migrationQueued = true;
-            EditorApplication.delayCall += RunQueuedMigration;
-        }
-
-        private static void RunQueuedMigration()
-        {
-            _migrationQueued = false;
-
-            if (ShouldSkipEditorWork())
-            {
-                return;
-            }
-
-            MigrateAllFlowchartVariables();
-        }
-
-        private static void MigrateAllFlowchartVariables()
-        {
-            Flowchart[] flowcharts = FindObjectsByType<Flowchart>(FindObjectsSortMode.None);
-            int migratedCount = 0;
-            string fcsMigratedFor = "";
-            for (int i = 0; i < flowcharts.Length; i++)
-            {
-                Flowchart flowchart = flowcharts[i];
-                if (flowchart == null)
-                {
-                    continue;
-                }
-
-                if (!flowchart.gameObject.scene.IsValid() || !flowchart.gameObject.scene.isLoaded)
-                {
-                    continue;
-                }
-
-                VariableManagerComponent component = flowchart.GetComponent<VariableManagerComponent>();
-                if (component == null)
-                {
-                    component = Undo.AddComponent<VariableManagerComponent>(flowchart.gameObject);
-                }
-
-                bool success;
-                component.MigrateFromFlowchart(out success);
-                component.SetGlobalVarsToPublic();
-                if (success)
-                {
-                    fcsMigratedFor += flowchart.name + ", ";
-                    migratedCount++;
-                }
-            }
-
-            if (migratedCount > 0)
-            {
-                string logMessage = $"VariableManagerComponent: Migrated variables " +
-                    $"for {migratedCount} Flowchart(s): {fcsMigratedFor}";
-                Debug.Log(logMessage);
-            }
-        }
-
-        public void MigrateFromFlowchart(out bool success)
-        {
-            success = false;
-            EnsureOwner();
-            IList<Variable> legacyVarsToMigrate = GetComponents<Variable>();
-
-            if (legacyVarsToMigrate.Count == 0)
-            {
-                Debug.Log("VariableManagerComponent: No Flowchart variables found to migrate.");
-                return;
-            }
-
-            // In case they are already migrated
-            for (int i = 0; i < legacyVarsToMigrate.Count; i++)
-            {
-                Variable legacyVar = legacyVarsToMigrate[i];
-                _variableManager.RemoveVariable(legacyVar);
-                // ^Since we expect the legacy stuff to get converted
-            }
-            _variableManager.MigrateLegacyVariables(legacyVarsToMigrate);
-
-            ClearFcLocalVarLists();
-            void ClearFcLocalVarLists()
-            {
-                // Doing it by reflection since we don't want to add more bloat to Flowchart
-                // just for this migration, and we don't want to make the fields public either.
-                var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-                var flowchartType = typeof(Flowchart);
-                var legacyVariablesField = flowchartType.GetField("_legacyVariables", flags);
-                if (legacyVariablesField != null)
-                {
-                    legacyVariablesField.SetValue(_cachedFlowchart, new List<Variable>());
-                }
-
-                var muscariablesField = flowchartType.GetField("_oldMuscariables", flags);
-                if (muscariablesField != null)
-                {
-                    muscariablesField.SetValue(_cachedFlowchart, new List<Muscariable>());
-                }
-            }
-
-            // We don't want the old variables hanging around anymore at this point;
-            // otherwise, we might re-migrate them on the next editor update and end
-            // up with duplicates. So let's just delete them.
-            for (int i = 0; i < legacyVarsToMigrate.Count; i++)
-            {
-                Variable legacyVar = legacyVarsToMigrate[i];
-                DestroyImmediate(legacyVar);
-            }
-
-            _variableManager.Refresh();
-            Owner = _cachedFlowchart;
-
-            EditorUtility.SetDirty(this);
-            EditorUtility.SetDirty(_cachedFlowchart);
-            success = true;
-        }
+#endif
 
         public IVariable AddVariable(IVariable toAdd)
         {
@@ -365,7 +234,6 @@ namespace AtMycelia.Hyphlow
                 return;
             }
 
-            QueueMigrationIfNeeded();
             SetGlobalVarsToPublic();
 #endif
         }
@@ -398,7 +266,6 @@ namespace AtMycelia.Hyphlow
             bool result = var.Scope == AccessScope.Global;
             return result;
         }
-#endif
 
         public void Dispose()
         {

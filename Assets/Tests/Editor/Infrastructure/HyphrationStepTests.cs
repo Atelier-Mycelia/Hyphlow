@@ -362,6 +362,36 @@ namespace VScriptingTests.Infrastructure
         }
 
         [Test]
+        public void VariablesInheritedFromAPrefab_AreLeftAloneOnItsInstances()
+        {
+            CreateTempFolder();
+            string basePath = $"{_tempFolder}/Base.prefab";
+            var holder = new GameObject("Base");
+            var flowchart = holder.AddComponent<Flowchart>();
+            flowchart.AddNewVariableOfContentType(typeof(float), "speed");
+            PrefabUtility.SaveAsPrefabAsset(holder, basePath);
+            UnityObj.DestroyImmediate(holder);
+
+            // A variant, which makes everything in it an instance of the base
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(
+                AssetDatabase.LoadAssetAtPath<GameObject>(basePath));
+            string variantPath = $"{_tempFolder}/Variant.prefab";
+            PrefabUtility.SaveAsPrefabAsset(instance, variantPath);
+
+            var ownFlowchart = instance.GetComponent<Flowchart>();
+            var log = new List<LegacyVariableConverter.Migration>();
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex(
+                "Skipped 1 inherited variable"));
+            int converted = HyphrationSteps.MigrateFlowchart(ownFlowchart, recordUndo: false, log);
+            UnityObj.DestroyImmediate(instance);
+
+            Assert.AreEqual(0, converted);
+            var base0 = AssetDatabase.LoadAssetAtPath<GameObject>(basePath)
+                .GetComponent<Flowchart>().Variables[0];
+            Assert.IsInstanceOf<FloatMuscariable>(base0, "The prefab itself is untouched too");
+        }
+
+        [Test]
         public void SceneOpenWithUnsavedChanges_IsNotSaved()
         {
             CreateTempFolder();

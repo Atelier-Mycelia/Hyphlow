@@ -35,8 +35,7 @@ namespace AtMycelia.Hyphlow.EditorExt
 
         public static int EditorAssets => StartPriority + 1; 
         public static int DefaultAssets => EditorAssets + 1;
-        public static int LegacyVariableMigration => DefaultAssets + 1;
-        public static int OldFungusStateRemoval => LegacyVariableMigration + 1;
+        public static int OldFungusStateRemoval => DefaultAssets + 1;
 
         public static int EndPriority => OldFungusStateRemoval + 1;
 
@@ -65,17 +64,6 @@ namespace AtMycelia.Hyphlow.EditorExt
                 DefaultAssetMaintenance.Run();
             }
 
-            yield break;
-        }
-    }
-
-    public class LegacyVariableMigrationModule : MaintenanceModule
-    {
-        public override int Priority => MaintenanceOrder.LegacyVariableMigration;
-
-        public override IEnumerator RunSceneMaintenance()
-        {
-            LegacyVariableAutoMigrator.Run();
             yield break;
         }
     }
