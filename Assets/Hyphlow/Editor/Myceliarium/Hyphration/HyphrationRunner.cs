@@ -213,7 +213,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 }
             }
 
-            if (migrations.Count > 0)
+            if (migrations.Exists(migration => !migration.WasSkipped))
             {
                 EditorSceneManager.MarkSceneDirty(scene);
                 if (!EditorSceneManager.SaveScene(scene))
@@ -233,7 +233,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                     HyphrationSteps.MigrateFlowchart(flowcharts[i], recordUndo: false, migrations);
                 }
 
-                return migrations.Count > 0;
+                return migrations.Exists(migration => !migration.WasSkipped);
             });
         }
 
@@ -279,8 +279,11 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 return;
             }
 
+            string skipped = entry.SkippedCount > 0 ?
+                $", left {entry.SkippedCount} alone" :
+                string.Empty;
             var message = new StringBuilder($"[Hyphration] Migrated {entry.MigratedCount} " +
-                $"item(s) in {kind} '{entry.DisplayName}' ({entry.Path}).");
+                $"item(s){skipped} in {kind} '{entry.DisplayName}' ({entry.Path}).");
             for (int i = 0; i < entry.Migrations.Count; i++)
             {
                 LegacyVariableConverter.Migration migration = entry.Migrations[i];
@@ -290,8 +293,10 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 string what = string.IsNullOrEmpty(migration.Kind) ?
                     "variable" :
                     migration.Kind;
-                message.Append($"\n  - {what} '{migration.Key}'{source}: " +
-                    $"{migration.FromType} → {migration.ToType}");
+                string outcome = migration.WasSkipped ?
+                    $"{migration.FromType} left alone: {migration.SkipReason}" :
+                    $"{migration.FromType} → {migration.ToType}";
+                message.Append($"\n  - {what} '{migration.Key}'{source}: {outcome}");
             }
 
             Debug.Log(message.ToString());

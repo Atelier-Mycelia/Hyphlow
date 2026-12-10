@@ -362,6 +362,36 @@ namespace VScriptingTests.Infrastructure
         }
 
         [Test]
+        public void HandlerInheritedFromAPrefab_IsReportedAsSkipped_NotAsMigrated()
+        {
+            CreateTempFolder();
+            string basePath = $"{_tempFolder}/Base.prefab";
+            var holder = new GameObject("Base");
+            BuildBlockWithLegacyHandler(holder, out _);
+            PrefabUtility.SaveAsPrefabAsset(holder, basePath);
+            UnityObj.DestroyImmediate(holder);
+
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(
+                AssetDatabase.LoadAssetAtPath<GameObject>(basePath));
+            var log = new List<LegacyVariableConverter.Migration>();
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex(
+                "Skipped the event handler"));
+            int converted = new HandlerHyphrationStep().Migrate(
+                instance.GetComponent<Flowchart>(), false, log);
+            UnityObj.DestroyImmediate(instance);
+
+            Assert.AreEqual(0, converted);
+            Assert.AreEqual(1, log.Count);
+            Assert.IsTrue(log[0].WasSkipped);
+            StringAssert.Contains("Base.prefab", log[0].SkipReason);
+
+            var entry = new HyphrationLogEntry();
+            entry.Migrations.AddRange(log);
+            Assert.AreEqual(0, entry.MigratedCount);
+            Assert.AreEqual(1, entry.SkippedCount);
+        }
+
+        [Test]
         public void VariablesInheritedFromAPrefab_AreLeftAloneOnItsInstances()
         {
             CreateTempFolder();
@@ -386,6 +416,10 @@ namespace VScriptingTests.Infrastructure
             UnityObj.DestroyImmediate(instance);
 
             Assert.AreEqual(0, converted);
+            Assert.AreEqual(1, log.Count, "The skipped variable is reported once");
+            Assert.IsTrue(log[0].WasSkipped);
+            Assert.AreEqual("speed", log[0].Key);
+            StringAssert.Contains("Base.prefab", log[0].SkipReason);
             var base0 = AssetDatabase.LoadAssetAtPath<GameObject>(basePath)
                 .GetComponent<Flowchart>().Variables[0];
             Assert.IsInstanceOf<FloatMuscariable>(base0, "The prefab itself is untouched too");

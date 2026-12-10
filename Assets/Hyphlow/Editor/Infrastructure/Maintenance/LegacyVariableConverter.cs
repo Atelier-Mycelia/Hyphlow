@@ -60,6 +60,12 @@ namespace AtMycelia.Hyphlow.EditorExt
             public string ToType { get; set; }
 
             /// <summary>
+            /// Why the item was left as it was. Null means it was migrated.
+            /// </summary>
+            public string SkipReason { get; set; }
+            public bool WasSkipped => SkipReason != null;
+
+            /// <summary>
             /// The Flowchart the variable was on, or empty for Variable Sets.
             /// </summary>
             public string Source { get; set; }
@@ -101,10 +107,10 @@ namespace AtMycelia.Hyphlow.EditorExt
             }
 
             List<Variable> legacyVars = kinds.HasFlag(Kinds.LegacyComponents) ?
-                CollectMigratable(flowchart) :
+                CollectMigratable(flowchart, migrations) :
                 new List<Variable>();
             List<Muscariable> numerics = WithoutInherited(flowchart,
-                CollectSuperseded(flowchart.Variables, kinds), warn: true);
+                CollectSuperseded(flowchart.Variables, kinds), warn: true, migrations);
             if (legacyVars.Count == 0 && numerics.Count == 0)
             {
                 return 0;
@@ -476,7 +482,7 @@ namespace AtMycelia.Hyphlow.EditorExt
         // of their values are carried over when that prefab is migrated (see Hyphration's
         // InstanceOverrideCarrier).
         private static List<Muscariable> WithoutInherited(Flowchart flowchart,
-            List<Muscariable> candidates, bool warn)
+            List<Muscariable> candidates, bool warn, List<Migration> migrations = null)
         {
             if (candidates.Count == 0)
             {
@@ -514,6 +520,17 @@ namespace AtMycelia.Hyphlow.EditorExt
                 if (inherited.Contains((candidate.ItemId, candidate.GetType())))
                 {
                     skipped.Add(candidate.Key);
+                    if (warn)
+                    {
+                        migrations?.Add(new Migration
+                        {
+                            Key = candidate.Key,
+                            FromType = candidate.GetType().Name,
+                            Source = flowchart.name,
+                            SkipReason = "Inherited, so it has to be migrated in " +
+                                $"'{AssetDatabase.GetAssetPath(source)}'"
+                        });
+                    }
                 }
                 else
                 {
@@ -625,7 +642,8 @@ namespace AtMycelia.Hyphlow.EditorExt
             return results;
         }
 
-        private static List<Variable> CollectMigratable(Flowchart flowchart)
+        private static List<Variable> CollectMigratable(Flowchart flowchart,
+            List<Migration> migrations = null)
         {
             var results = new List<Variable>();
             Variable[] found = flowchart.GetComponentsInChildren<Variable>(true);
@@ -642,6 +660,14 @@ namespace AtMycelia.Hyphlow.EditorExt
                     Debug.LogWarning($"Skipped legacy variable '{candidate.Key}' on " +
                         $"'{flowchart.name}': it belongs to a prefab instance, so it has to be " +
                         "migrated in the prefab itself.", candidate);
+                    migrations?.Add(new Migration
+                    {
+                        Key = candidate.Key,
+                        FromType = candidate.GetType().Name,
+                        Source = flowchart.name,
+                        SkipReason = "It belongs to a prefab instance, so it has to be " +
+                            "migrated in the prefab itself"
+                    });
                     continue;
                 }
 
