@@ -324,6 +324,136 @@ namespace VScriptingTests.Infrastructure
         }
 
         [Test]
+        public void PrefabTarget_LeavesReferencesOutsideTheFlowchartsObjectAlone()
+        {
+            CreateTempFolder();
+            string basePath = $"{_tempFolder}/Base.prefab";
+            var holder = new GameObject("Base");
+            var flowHolder = new GameObject("Flow");
+            flowHolder.transform.SetParent(holder.transform);
+            var target = new GameObject("Target").transform;
+            target.SetParent(holder.transform);
+            var flowchart = flowHolder.AddComponent<Flowchart>();
+            AddKeyBlock(flowchart, "Key");
+            flowchart.AddNewVariableOfContentType(typeof(Transform), "inherited");
+            flowchart.AddNewVariableOfContentType(typeof(Transform), "overridden");
+            var manager = flowHolder.GetComponent<VariableManagerComponent>();
+            SetVariableTarget(manager, 0, target);
+            SetVariableTarget(manager, 1, target);
+            PrefabUtility.SaveAsPrefabAsset(holder, basePath);
+            UnityObj.DestroyImmediate(holder);
+
+            string scenePath = $"{_tempFolder}/UsesBase.unity";
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(
+                AssetDatabase.LoadAssetAtPath<GameObject>(basePath));
+            instance.name = "SceneInstance";
+            var elsewhere = new GameObject("Elsewhere");
+            SetVariableTarget(instance.GetComponentInChildren<VariableManagerComponent>(), 1,
+                elsewhere.transform);
+            EditorSceneManager.SaveScene(instance.scene, scenePath, true);
+            UnityObj.DestroyImmediate(instance);
+            UnityObj.DestroyImmediate(elsewhere);
+
+            RunOnPrefab(basePath);
+
+            Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+            try
+            {
+                GameObject[] roots = scene.GetRootGameObjects();
+                GameObject saved = System.Array.Find(roots, root => root.name == "SceneInstance");
+                var savedManager = saved.GetComponentInChildren<VariableManagerComponent>();
+                Assert.AreSame(saved.transform.Find("Target"), VariableTarget(savedManager, 0));
+                Assert.AreSame(
+                    System.Array.Find(roots, root => root.name == "Elsewhere").transform,
+                    VariableTarget(savedManager, 1));
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        [Test]
+        public void PrefabTarget_KeepsVariablesWhoseListSlotsAnInstanceOverrides()
+        {
+            CreateTempFolder();
+            string basePath = $"{_tempFolder}/Base.prefab";
+            var holder = new GameObject("Base");
+            var flowchart = holder.AddComponent<Flowchart>();
+            flowchart.AddNewVariableOfContentType(typeof(float), "speed");
+            ((FloatMuscariable)flowchart.Variables[0]).Init(0.4f);
+            PrefabUtility.SaveAsPrefabAsset(holder, basePath);
+            UnityObj.DestroyImmediate(holder);
+
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(basePath)
+                .GetComponent<VariableManagerComponent>();
+            const string slot = "_variableManager._muscariables.Array.data[0]";
+            long id = new SerializedObject(source).FindProperty(slot).managedReferenceId;
+
+            // A slot overridden with the prefab's own reference
+            string outerPath = $"{_tempFolder}/Outer.prefab";
+            var outer = new GameObject("Outer");
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(
+                AssetDatabase.LoadAssetAtPath<GameObject>(basePath), outer.transform);
+            var modifications = new List<PropertyModification>(
+                PrefabUtility.GetPropertyModifications(instance))
+            {
+                new PropertyModification
+                {
+                    target = source,
+                    propertyPath = slot,
+                    value = id.ToString()
+                }
+            };
+            PrefabUtility.SetPropertyModifications(instance, modifications.ToArray());
+            PrefabUtility.SaveAsPrefabAsset(outer, outerPath);
+            UnityObj.DestroyImmediate(outer);
+            StringAssert.Contains(id.ToString(), File.ReadAllText(outerPath),
+                "The override has to be there for this to test anything");
+
+            RunOnPrefab(basePath);
+
+            var saved = AssetDatabase.LoadAssetAtPath<GameObject>(outerPath)
+                .GetComponentInChildren<Flowchart>(true);
+            var number = new SerializedObject(saved.GetComponent<VariableManagerComponent>())
+                .FindProperty(slot).managedReferenceValue as NumberMuscariable;
+            Assert.IsNotNull(number, "The slot points at a variable again");
+            Assert.AreEqual(0.4d, number.Value, 0.0001d);
+        }
+
+        private static void RunOnPrefab(string path)
+        {
+            IReadOnlyList<HyphrationLogEntry> log = HyphrationRunner.Run(new[]
+            {
+                new HyphrationTarget
+                {
+                    Kind = HyphrationTargetKind.Prefab,
+                    Path = path,
+                    DisplayName = Path.GetFileNameWithoutExtension(path)
+                }
+            }, summary => true, saveOpenScenes: () => true);
+
+            foreach (HyphrationLogEntry entry in log)
+            {
+                Assert.IsTrue(entry.Succeeded, entry.FailureMessage);
+            }
+        }
+
+        private static void SetVariableTarget(VariableManagerComponent manager, int index,
+            Transform target)
+        {
+            Override(manager, $"_variableManager._muscariables.Array.data[{index}]._value",
+                property => property.objectReferenceValue = target);
+        }
+
+        private static UnityObj VariableTarget(VariableManagerComponent manager, int index)
+        {
+            return new SerializedObject(manager)
+                .FindProperty($"_variableManager._muscariables.Array.data[{index}]._value")
+                .objectReferenceValue;
+        }
+
+        [Test]
         public void Variant_GetsItsOwnLegacyHandlerConverted_AndNoLegacyOneLeft()
         {
             CreateTempFolder();

@@ -31,6 +31,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         private const string HyphandlerField = "_hyphandler";
         private const string LegacyHandlerField = "_legacyEventHandler";
         private const string VariablesPath = "_variableManager._muscariables";
+        private const string VariableSlotPrefix = VariablesPath + ".Array.data[";
 
         private readonly List<AssetPlan> _plans = new List<AssetPlan>();
         private readonly List<string> _problems = new List<string>();
@@ -57,6 +58,14 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             public int[] ChildPath;
             public string Name;
             public readonly List<ItemPlan> Items = new List<ItemPlan>();
+
+            // What the instance had, so that losing one can't go unnoticed
+            public List<byte> VariableIds;
+
+            // The prefab's own references that migrating it replaces, where the instance
+            // overrides a list slot with them
+            public readonly HashSet<long> StaleSlotIds = new HashSet<long>();
+            public bool RemovedSlots;
         }
 
         // A Block's Hyphandler or a variable that has to differ from what the source will hold
@@ -76,32 +85,57 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         {
             public string Path;
             public bool IsManagedType;
+            public bool IsObject;
             public object Value;
 
-            public bool SameAs(Leaf other)
+            public bool IsInheritedFrom(Leaf source)
             {
-                return other != null && IsManagedType == other.IsManagedType &&
-                    Equals(Value, other.Value);
+                if (source == null || IsManagedType != source.IsManagedType ||
+                    IsObject != source.IsObject)
+                {
+                    return false;
+                }
+
+                return IsObject ?
+                    Inherits((UnityObj)Value, (UnityObj)source.Value) :
+                    Equals(Value, source.Value);
+            }
+
+            // An instance's object and the prefab object it comes from are the same value
+            private static bool Inherits(UnityObj mine, UnityObj theirs)
+            {
+                if (mine == theirs)
+                {
+                    return true;
+                }
+
+                if (mine == null || theirs == null)
+                {
+                    return false;
+                }
+
+                for (UnityObj current = PrefabUtility.GetCorrespondingObjectFromSource(mine);
+                    current != null;
+                    current = PrefabUtility.GetCorrespondingObjectFromSource(current))
+                {
+                    if (current == theirs)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
             }
         }
 
-        // An object inside the Flowchart's own hierarchy, described so it can be found again
-        private sealed class LocalRef : IEquatable<LocalRef>
+        // An object in the asset being changed, described so it can be found again once
+        // that asset has been closed and reopened
+        private sealed class LocalRef
         {
+            public int Root;
             public int[] ChildPath;
             public Type ComponentType;
             public int ComponentIndex;
-
-            public bool Equals(LocalRef other)
-            {
-                return other != null && ComponentType == other.ComponentType &&
-                    ComponentIndex == other.ComponentIndex &&
-                    ChildPath.SequenceEqual(other.ChildPath);
-            }
-
-            public override bool Equals(object obj) => Equals(obj as LocalRef);
-
-            public override int GetHashCode() => ChildPath.Length ^ ComponentIndex;
         }
 
         #endregion
@@ -168,7 +202,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                     {
                         foreach (Flowchart flowchart in roots[i].GetComponentsInChildren<Flowchart>(true))
                         {
-                            CaptureFlowchart(plan, i, roots[i].transform, flowchart, wanted);
+                            CaptureFlowchart(plan, roots, i, flowchart, wanted);
                         }
                     }
 
@@ -229,7 +263,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             }
         }
 
-        private void CaptureFlowchart(AssetPlan asset, int rootIndex, Transform root,
+        private void CaptureFlowchart(AssetPlan asset, GameObject[] roots, int rootIndex,
             Flowchart flowchart, HashSet<string> wanted)
         {
             Flowchart source = PrefabUtility.GetCorrespondingObjectFromSource(flowchart);
@@ -241,8 +275,9 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             var plan = new FlowchartPlan
             {
                 Root = rootIndex,
-                ChildPath = ChildPathOf(flowchart.transform, root),
-                Name = flowchart.name
+                ChildPath = ChildPathOf(flowchart.transform, roots[rootIndex].transform),
+                Name = flowchart.name,
+                VariableIds = VariablesById(flowchart).Keys.ToList()
             };
 
             HashSet<byte> blocksWithOwnHandler = BlocksWithOwnHandler(asset.Path, flowchart);
@@ -251,18 +286,91 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             {
                 Flowchart ofInstance = ConvertedCopy(flowchart, preview);
                 Flowchart ofSource = ConvertedCopy(source, preview);
-                CompareHandlers(ofInstance, ofSource, blocksWithOwnHandler, plan);
-                CompareVariables(ofInstance, ofSource, plan);
+                var mine = new Side(ofInstance.transform, flowchart.transform);
+                var theirs = new Side(ofSource.transform, source.transform);
+                CompareHandlers(ofInstance, mine, ofSource, theirs, blocksWithOwnHandler, plan);
+                CompareVariables(ofInstance, mine, ofSource, theirs, plan);
+                FindStaleSlots(flowchart, source, ofSource, plan);
+
+                // While the asset is still open, since its objects don't outlive it
+                foreach (Leaf leaf in plan.Items.SelectMany(item => item.Leaves))
+                {
+                    if (leaf.IsObject)
+                    {
+                        leaf.Value = Persist((UnityObj)leaf.Value, roots);
+                    }
+                }
             }
             finally
             {
                 EditorSceneManager.ClosePreviewScene(preview);
             }
 
-            if (plan.Items.Count > 0)
+            if (plan.Items.Count > 0 || plan.StaleSlotIds.Count > 0)
             {
                 asset.Flowcharts.Add(plan);
             }
+        }
+
+        // Which hierarchy a converted copy was made from
+        private readonly struct Side
+        {
+            public Side(Transform copy, Transform original)
+            {
+                Copy = copy;
+                Original = original;
+            }
+
+            public readonly Transform Copy;
+            public readonly Transform Original;
+        }
+
+        // A list slot overridden with one of the prefab's own references is left pointing
+        // at nothing once migrating gives that variable a new one
+        private static void FindStaleSlots(Flowchart flowchart, Flowchart source,
+            Flowchart ofSource, FlowchartPlan plan)
+        {
+            var manager = flowchart.GetComponent<VariableManagerComponent>();
+            var sourceManager = source.GetComponent<VariableManagerComponent>();
+            if (manager == null || sourceManager == null)
+            {
+                return;
+            }
+
+            Dictionary<byte, SerializedProperty> migrated = VariablesById(ofSource);
+            var replaced = new HashSet<long>();
+            foreach (KeyValuePair<byte, SerializedProperty> pair in VariablesById(source))
+            {
+                if (!migrated.TryGetValue(pair.Key, out SerializedProperty after) ||
+                    after.managedReferenceValue.GetType() !=
+                        pair.Value.managedReferenceValue.GetType())
+                {
+                    replaced.Add(pair.Value.managedReferenceId);
+                }
+            }
+
+            PropertyModification[] modifications =
+                PrefabUtility.GetPropertyModifications(manager);
+            if (modifications == null)
+            {
+                return;
+            }
+
+            foreach (PropertyModification modification in modifications)
+            {
+                if (modification.target == sourceManager &&
+                    IsSlot(modification.propertyPath) &&
+                    long.TryParse(modification.value, out long id) && replaced.Contains(id))
+                {
+                    plan.StaleSlotIds.Add(id);
+                }
+            }
+        }
+
+        private static bool IsSlot(string propertyPath)
+        {
+            return propertyPath.StartsWith(VariableSlotPrefix, StringComparison.Ordinal) &&
+                propertyPath.IndexOf(']') == propertyPath.Length - 1;
         }
 
         private static bool ComesFrom(Flowchart source, HashSet<string> wanted)
@@ -310,8 +418,8 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             return flowchart;
         }
 
-        private static void CompareHandlers(Flowchart ofInstance, Flowchart ofSource,
-            HashSet<byte> skip, FlowchartPlan plan)
+        private static void CompareHandlers(Flowchart ofInstance, Side mine,
+            Flowchart ofSource, Side theirs, HashSet<byte> skip, FlowchartPlan plan)
         {
             var sourceBlocks = new Dictionary<byte, Block>();
             foreach (Block block in ofSource.GetComponents<Block>())
@@ -327,10 +435,10 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                     continue;
                 }
 
-                SerializedProperty mine = new SerializedObject(block).FindProperty(HyphandlerField);
-                SerializedProperty theirs =
+                SerializedProperty own = new SerializedObject(block).FindProperty(HyphandlerField);
+                SerializedProperty inherited =
                     new SerializedObject(counterpart).FindProperty(HyphandlerField);
-                ItemPlan item = Compare(mine, ofInstance.transform, theirs, ofSource.transform);
+                ItemPlan item = Compare(own, mine, inherited, theirs);
                 if (item != null)
                 {
                     item.Id = block.ItemId;
@@ -340,17 +448,17 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             }
         }
 
-        private static void CompareVariables(Flowchart ofInstance, Flowchart ofSource,
-            FlowchartPlan plan)
+        private static void CompareVariables(Flowchart ofInstance, Side mine,
+            Flowchart ofSource, Side theirs, FlowchartPlan plan)
         {
-            Dictionary<byte, SerializedProperty> mine = VariablesById(ofInstance);
-            Dictionary<byte, SerializedProperty> theirs = VariablesById(ofSource);
+            Dictionary<byte, SerializedProperty> ownById = VariablesById(ofInstance);
+            Dictionary<byte, SerializedProperty> inheritedById = VariablesById(ofSource);
 
-            foreach (byte id in mine.Keys.Union(theirs.Keys))
+            foreach (byte id in ownById.Keys.Union(inheritedById.Keys))
             {
-                mine.TryGetValue(id, out SerializedProperty own);
-                theirs.TryGetValue(id, out SerializedProperty inherited);
-                ItemPlan item = Compare(own, ofInstance.transform, inherited, ofSource.transform);
+                ownById.TryGetValue(id, out SerializedProperty own);
+                inheritedById.TryGetValue(id, out SerializedProperty inherited);
+                ItemPlan item = Compare(own, mine, inherited, theirs);
                 if (item != null)
                 {
                     var variable = (Muscariable)(own ?? inherited).managedReferenceValue;
@@ -385,11 +493,11 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         }
 
         // Null when both come out the same
-        private static ItemPlan Compare(SerializedProperty mine, Transform myRoot,
-            SerializedProperty theirs, Transform theirRoot)
+        private static ItemPlan Compare(SerializedProperty own, Side mine,
+            SerializedProperty inherited, Side theirs)
         {
-            Type myType = mine?.managedReferenceValue?.GetType();
-            Type theirType = theirs?.managedReferenceValue?.GetType();
+            Type myType = own?.managedReferenceValue?.GetType();
+            Type theirType = inherited?.managedReferenceValue?.GetType();
             if (myType == null)
             {
                 return theirType == null ?
@@ -397,13 +505,13 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                     new ItemPlan { Leaves = new List<Leaf>() };
             }
 
-            List<Leaf> myLeaves = ReadLeaves(mine, myRoot);
+            List<Leaf> myLeaves = ReadLeaves(own, mine);
             if (myType == theirType)
             {
-                Dictionary<string, Leaf> others = ReadLeaves(theirs, theirRoot)
+                Dictionary<string, Leaf> others = ReadLeaves(inherited, theirs)
                     .ToDictionary(leaf => leaf.Path);
                 myLeaves.RemoveAll(leaf =>
-                    others.TryGetValue(leaf.Path, out Leaf other) && leaf.SameAs(other));
+                    others.TryGetValue(leaf.Path, out Leaf other) && leaf.IsInheritedFrom(other));
                 if (myLeaves.Count == 0)
                 {
                     return null;
@@ -414,7 +522,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         }
 
         // In serialization order, so sizes and managed types come before what's inside them
-        private static List<Leaf> ReadLeaves(SerializedProperty item, Transform root)
+        private static List<Leaf> ReadLeaves(SerializedProperty item, Side side)
         {
             var leaves = new List<Leaf>();
             SerializedProperty current = item.Copy();
@@ -438,7 +546,8 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                         leaf.Value = current.managedReferenceValue?.GetType();
                         break;
                     case SerializedPropertyType.ObjectReference:
-                        leaf.Value = Describe(current.objectReferenceValue, root);
+                        leaf.IsObject = true;
+                        leaf.Value = ToOriginal(current.objectReferenceValue, side);
                         break;
                     default:
                         leaf.Value = current.boxedValue;
@@ -451,7 +560,33 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             return leaves;
         }
 
-        private static object Describe(UnityObj target, Transform root)
+        // References within the copy stand for the matching objects of what was copied
+        private static UnityObj ToOriginal(UnityObj target, Side side)
+        {
+            LocalRef local = Describe(target, side.Copy);
+            return local == null ?
+                target :
+                Find(local, side.Original);
+        }
+
+        private static object Persist(UnityObj target, GameObject[] roots)
+        {
+            for (int i = 0; i < roots.Length; i++)
+            {
+                LocalRef local = Describe(target, roots[i].transform);
+                if (local != null)
+                {
+                    local.Root = i;
+                    return local;
+                }
+            }
+
+            // An asset, which stays around
+            return target;
+        }
+
+        // Null when the target isn't part of the root's hierarchy
+        private static LocalRef Describe(UnityObj target, Transform root)
         {
             var component = target as Component;
             GameObject holder = component != null ?
@@ -459,7 +594,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 target as GameObject;
             if (holder == null || !holder.transform.IsChildOf(root))
             {
-                return target;
+                return null;
             }
 
             return new LocalRef
@@ -470,6 +605,25 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                     Array.IndexOf(holder.GetComponents(component.GetType()), component) :
                     0
             };
+        }
+
+        private static UnityObj Find(LocalRef local, Transform root)
+        {
+            Transform holder = Follow(root, local.ChildPath);
+            if (holder == null)
+            {
+                return null;
+            }
+
+            if (local.ComponentType == null)
+            {
+                return holder.gameObject;
+            }
+
+            Component[] components = holder.GetComponents(local.ComponentType);
+            return local.ComponentIndex >= 0 && local.ComponentIndex < components.Length ?
+                components[local.ComponentIndex] :
+                null;
         }
 
         private static int[] ChildPathOf(Transform target, Transform root)
@@ -494,7 +648,8 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             var lines = new List<string>();
             foreach (AssetPlan plan in _plans)
             {
-                int count = plan.Flowcharts.Sum(flowchart => flowchart.Items.Count);
+                int count = plan.Flowcharts.Sum(flowchart =>
+                    flowchart.Items.Count + flowchart.StaleSlotIds.Count);
                 lines.Add($"{plan.Path} ({count} to keep)");
             }
 
@@ -529,6 +684,53 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         }
 
         #region Apply
+
+        /// <summary>
+        /// Call before the prefabs are migrated, once the user has agreed. Removes the list
+        /// slot overrides that migrating would leave pointing at nothing. While the prefab
+        /// is unchanged they point at what the instance would inherit anyway.
+        /// </summary>
+        public void RemoveStaleSlotOverrides()
+        {
+            foreach (AssetPlan plan in _plans.Where(plan =>
+                plan.Flowcharts.Any(flowchart => flowchart.StaleSlotIds.Count > 0)))
+            {
+                try
+                {
+                    OpenFor(plan, roots =>
+                    {
+                        bool changed = false;
+                        foreach (FlowchartPlan flowchartPlan in plan.Flowcharts)
+                        {
+                            Flowchart flowchart = FindFlowchart(roots, flowchartPlan);
+                            if (flowchart != null)
+                            {
+                                flowchartPlan.RemovedSlots =
+                                    RemoveStaleSlots(flowchart, flowchartPlan);
+                                changed |= flowchartPlan.RemovedSlots;
+                            }
+                        }
+
+                        return changed;
+                    });
+                }
+                catch (Exception e)
+                {
+                    Debug.LogException(e);
+                    _problems.Add($"'{plan.Path}' may lose variables: {e.Message}");
+                }
+            }
+        }
+
+        private static Flowchart FindFlowchart(GameObject[] roots, FlowchartPlan plan)
+        {
+            Transform holder = plan.Root < roots.Length ?
+                Follow(roots[plan.Root].transform, plan.ChildPath) :
+                null;
+            return holder != null ?
+                holder.GetComponent<Flowchart>() :
+                null;
+        }
 
         /// <summary>
         /// Call after the prefabs are migrated. Returns one log entry for each asset that
@@ -591,23 +793,30 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             bool changed = false;
             foreach (FlowchartPlan flowchartPlan in plan.Flowcharts)
             {
-                Transform holder = flowchartPlan.Root < roots.Length ?
-                    Follow(roots[flowchartPlan.Root].transform, flowchartPlan.ChildPath) :
-                    null;
-                Flowchart flowchart = holder != null ?
-                    holder.GetComponent<Flowchart>() :
-                    null;
+                Flowchart flowchart = FindFlowchart(roots, flowchartPlan);
                 if (flowchart == null)
                 {
                     failures.Add($"Flowchart '{flowchartPlan.Name}' wasn't found again");
                     continue;
                 }
 
+                if (flowchartPlan.RemovedSlots)
+                {
+                    kept.Add(new LegacyVariableConverter.Migration
+                    {
+                        Key = "variable list",
+                        Kind = MigrationKind,
+                        FromType = "overridden",
+                        ToType = "the prefab's",
+                        Source = flowchartPlan.Name
+                    });
+                }
+
                 foreach (ItemPlan item in flowchartPlan.Items)
                 {
                     string failure = item.IsVariable ?
-                        ApplyVariable(flowchart, item) :
-                        ApplyHandler(flowchart, item);
+                        ApplyVariable(flowchart, item, roots) :
+                        ApplyHandler(flowchart, item, roots);
                     if (failure != null)
                     {
                         failures.Add($"{item.Label} on '{flowchartPlan.Name}' {failure}");
@@ -624,9 +833,47 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                         Source = flowchartPlan.Name
                     });
                 }
+
+                Dictionary<byte, SerializedProperty> now = VariablesById(flowchart);
+                foreach (byte id in flowchartPlan.VariableIds.Where(id => !now.ContainsKey(id)))
+                {
+                    failures.Add($"the variable with ID {id} on '{flowchartPlan.Name}' is gone");
+                }
             }
 
             return changed;
+        }
+
+        private static bool RemoveStaleSlots(Flowchart flowchart, FlowchartPlan plan)
+        {
+            var manager = flowchart.GetComponent<VariableManagerComponent>();
+            if (plan.StaleSlotIds.Count == 0 || manager == null)
+            {
+                return false;
+            }
+
+            VariableManagerComponent source =
+                PrefabUtility.GetCorrespondingObjectFromSource(manager);
+            GameObject instanceRoot =
+                PrefabUtility.GetOutermostPrefabInstanceRoot(manager.gameObject);
+            if (source == null || instanceRoot == null)
+            {
+                return false;
+            }
+
+            PropertyModification[] all = PrefabUtility.GetPropertyModifications(instanceRoot);
+            PropertyModification[] remaining = all.Where(modification =>
+                    !(modification.target == source && IsSlot(modification.propertyPath) &&
+                        long.TryParse(modification.value, out long id) &&
+                        plan.StaleSlotIds.Contains(id)))
+                .ToArray();
+            if (remaining.Length == all.Length)
+            {
+                return false;
+            }
+
+            PrefabUtility.SetPropertyModifications(instanceRoot, remaining);
+            return true;
         }
 
         private static Transform Follow(Transform root, int[] childPath)
@@ -643,7 +890,8 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         }
 
         // These return why the value couldn't be kept, or null if it was
-        private static string ApplyHandler(Flowchart flowchart, ItemPlan item)
+        private static string ApplyHandler(Flowchart flowchart, ItemPlan item,
+            GameObject[] roots)
         {
             Block block = flowchart.GetComponents<Block>()
                 .FirstOrDefault(candidate => candidate.ItemId == item.Id);
@@ -659,10 +907,11 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 return "still has a legacy handler";
             }
 
-            return Write(blockObject, HyphandlerField, flowchart.transform, item);
+            return Write(blockObject, HyphandlerField, roots, item);
         }
 
-        private static string ApplyVariable(Flowchart flowchart, ItemPlan item)
+        private static string ApplyVariable(Flowchart flowchart, ItemPlan item,
+            GameObject[] roots)
         {
             if (item.Type == null)
             {
@@ -681,10 +930,10 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 return $"isn't a {item.Type.Name}";
             }
 
-            return Write(element.serializedObject, element.propertyPath, flowchart.transform, item);
+            return Write(element.serializedObject, element.propertyPath, roots, item);
         }
 
-        private static string Write(SerializedObject owner, string itemPath, Transform root,
+        private static string Write(SerializedObject owner, string itemPath, GameObject[] roots,
             ItemPlan item)
         {
             SerializedProperty target = owner.FindProperty(itemPath);
@@ -724,7 +973,15 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 }
                 else if (property.propertyType == SerializedPropertyType.ObjectReference)
                 {
-                    property.objectReferenceValue = Resolve(leaf.Value, root);
+                    // Better to keep what the prefab has than to write nothing over it
+                    if (TryResolve(leaf.Value, roots, out UnityObj resolved))
+                    {
+                        property.objectReferenceValue = resolved;
+                    }
+                    else
+                    {
+                        missed.Add(leaf.Path);
+                    }
                 }
                 else if (property.propertyType == SerializedPropertyType.ArraySize)
                 {
@@ -750,28 +1007,20 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             }
         }
 
-        private static UnityObj Resolve(object value, Transform root)
+        // False when there was something to point at and it can't be found. An instance
+        // that overrode a reference with nothing resolves fine, to nothing.
+        private static bool TryResolve(object value, GameObject[] roots, out UnityObj result)
         {
-            if (!(value is LocalRef local))
+            if (value is LocalRef local)
             {
-                return value as UnityObj;
+                result = local.Root < roots.Length ?
+                    Find(local, roots[local.Root].transform) :
+                    null;
+                return result != null;
             }
 
-            Transform holder = Follow(root, local.ChildPath);
-            if (holder == null)
-            {
-                return null;
-            }
-
-            if (local.ComponentType == null)
-            {
-                return holder.gameObject;
-            }
-
-            Component[] components = holder.GetComponents(local.ComponentType);
-            return local.ComponentIndex >= 0 && local.ComponentIndex < components.Length ?
-                components[local.ComponentIndex] :
-                null;
+            result = value as UnityObj;
+            return result != null || ReferenceEquals(value, null);
         }
 
         #endregion

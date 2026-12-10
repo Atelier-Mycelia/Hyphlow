@@ -82,6 +82,8 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                     }
                 }
 
+                carrier.RemoveStaleSlotOverrides();
+
                 List<HyphrationTarget> ordered = InMigrationOrder(targets);
                 bool carried = false;
                 for (int i = 0; i < ordered.Count; i++)
