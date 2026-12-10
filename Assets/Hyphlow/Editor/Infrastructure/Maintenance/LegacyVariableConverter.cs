@@ -3,6 +3,8 @@ using UnityEditor;
 using UnityEngine;
 using UnityObj = UnityEngine.Object;
 using System.Globalization;
+using LegacyVar = AtMycelia.Hyphlow.Variable;
+using Type = System.Type;
 
 namespace AtMycelia.Hyphlow.EditorExt
 {
@@ -92,6 +94,43 @@ namespace AtMycelia.Hyphlow.EditorExt
             return migratableCount + supersededCount;
         }
 
+        private static List<LegacyVar> CollectMigratable(Flowchart flowchart,
+            List<Migration> migrations = null)
+        {
+            var results = new List<LegacyVar>();
+			LegacyVar[] found = flowchart.GetComponents<LegacyVar>();
+            for (int i = 0; i < found.Length; i++)
+            {
+				LegacyVar candidate = found[i];
+                if (candidate == null)
+                {
+                    continue;
+                }
+
+                if (PrefabUtility.IsPartOfPrefabInstance(candidate))
+                {
+                    string logMessage = $"Skipped legacy variable '{candidate.Key}' on " +
+                        $"'{flowchart.name}': it belongs to a prefab instance, so it has to be " +
+                        "migrated in the prefab itself.";
+                    Debug.LogWarning(logMessage, candidate);
+                    var newMigration = new Migration
+                    {
+                        Key = candidate.Key,
+                        FromType = candidate.GetType().Name,
+                        Source = flowchart.name,
+                        SkipReason = "It belongs to a prefab instance, so it has to be " +
+                            "migrated in the prefab itself"
+                    };
+                    migrations?.Add(newMigration);
+                    continue;
+                }
+
+                results.Add(candidate);
+            }
+
+            return results;
+        }
+
         /// <summary>
         /// Converts the flowchart's out-of-date variables and destroys the legacy components
         /// they came from. Legacy variables that are part of a prefab instance are left alone,
@@ -109,12 +148,14 @@ namespace AtMycelia.Hyphlow.EditorExt
                 return 0;
             }
 
-            List<Variable> legacyVars = kinds.HasFlag(Kinds.LegacyComponents) ?
+            List<LegacyVar> legacyVars = kinds.HasFlag(Kinds.LegacyComponents) ?
                 CollectMigratable(flowchart, migrations) :
-                new List<Variable>();
-            List<Muscariable> numerics = WithoutInherited(flowchart,
-                CollectSuperseded(flowchart.Variables, kinds), warn: true, migrations);
-            if (legacyVars.Count == 0 && numerics.Count == 0)
+                new List<LegacyVar>();
+            List<Muscariable> supersededMuscaris = CollectSuperseded(flowchart.Variables, kinds);
+            List<Muscariable> numerics = WithoutInherited(flowchart, supersededMuscaris,
+            warn: true, migrations);
+            bool noVarsToMigrate = legacyVars.Count == 0 && numerics.Count == 0;
+            if (noVarsToMigrate)
             {
                 return 0;
             }
@@ -128,9 +169,8 @@ namespace AtMycelia.Hyphlow.EditorExt
 
             for (int i = 0; i < legacyVars.Count; i++)
             {
-                Variable legacy = legacyVars[i];
-
-                // If this legacy var is still registered, remove it first so ID/key can be reused.
+				LegacyVar legacy = legacyVars[i];
+                // If this legacy var is still registered, remove it first so its ID/key can be reused.
                 flowchart.RemoveVariable(legacy);
                 Muscariable converted = ConvertKeepingIdentity(legacy, legacy.Scope);
 
@@ -140,7 +180,7 @@ namespace AtMycelia.Hyphlow.EditorExt
                 Muscariable existing = FindEquivalent(flowchart.Variables, converted);
                 if (existing != null)
                 {
-                    if (legacy.ItemId != Variable.InvalidID && legacy.ItemId != existing.ItemId)
+                    if (legacy.ItemId != LegacyVar.InvalidID && legacy.ItemId != existing.ItemId)
                     {
                         RedirectReferences(flowchart, legacy.ItemId, existing.ItemId, recordUndo);
                     }
@@ -179,13 +219,14 @@ namespace AtMycelia.Hyphlow.EditorExt
                 Muscariable replacement = Supersede(old, old.Scope);
                 flowchart.AddVariable(replacement);
                 NoteReplacement(intendedOrder, old, replacement);
-                migrations?.Add(Describe(old.Key, old, replacement, flowchart.name));
+                Migration desc = Describe(old.Key, old, replacement, flowchart.name);
+                migrations?.Add(desc);
             }
 
             RestoreOrder(intendedOrder, flowchart.Variables, flowchart.ReorderVariables);
 
             EditorUtility.SetDirty(flowchart);
-            var manager = flowchart.GetComponent<VariableManagerComponent>();
+            flowchart.TryGetComponent<VariableManagerComponent>(out var manager);
             if (manager != null)
             {
                 EditorUtility.SetDirty(manager);
@@ -250,7 +291,7 @@ namespace AtMycelia.Hyphlow.EditorExt
         /// <summary>
         /// Whether the variable is of one of the types that NumberMuscariable replaces.
         /// </summary>
-        public static bool IsSupersededNumeric(IVariable variable)
+        public static bool IsSupersededNumber(IVariable variable)
         {
             return variable is IntMuscariable ||
                 variable is FloatMuscariable ||
@@ -267,10 +308,11 @@ namespace AtMycelia.Hyphlow.EditorExt
                 variable is VectorFourMuscariable;
         }
 
-        private static bool IsSuperseded(IVariable variable, Kinds kinds)
+        private static bool IsSuperseded(IVariable variable, Kinds kindsWeCareAbout)
         {
-            return (kinds.HasFlag(Kinds.Numbers) && IsSupersededNumeric(variable)) ||
-                (kinds.HasFlag(Kinds.Vectors) && IsSupersededVector(variable));
+            bool supersededNumber = kindsWeCareAbout.HasFlag(Kinds.Numbers) && IsSupersededNumber(variable);
+            bool supersededVector = kindsWeCareAbout.HasFlag(Kinds.Vectors) && IsSupersededVector(variable);
+            return supersededNumber || supersededVector;
         }
 
         private static Muscariable Supersede(Muscariable old, AccessScope scope)
@@ -314,7 +356,7 @@ namespace AtMycelia.Hyphlow.EditorExt
 
             for (int i = 0; i < current.Count; i++)
             {
-                if (current[i] is Variable)
+                if (current[i] is LegacyVar)
                 {
                     return;
                 }
@@ -359,8 +401,8 @@ namespace AtMycelia.Hyphlow.EditorExt
                 Source = source
             };
         }
-
-        private static Muscariable ConvertKeepingIdentity(Variable legacy, AccessScope scope)
+    
+        private static Muscariable ConvertKeepingIdentity(LegacyVar legacy, AccessScope scope)
         {
             if (legacy is QuaternionVariable rotation)
             {
@@ -388,7 +430,9 @@ namespace AtMycelia.Hyphlow.EditorExt
                 Scope = scope,
                 Dimension = VectorDimension.ThreeD
             };
-            vector.Init((Vector4)legacy.Value.eulerAngles);
+            Quaternion baseQuat = legacy.Value;
+            Vector4 initVal = (Vector4)baseQuat.eulerAngles;
+            vector.Init(initVal);
             return vector;
         }
 
@@ -419,9 +463,9 @@ namespace AtMycelia.Hyphlow.EditorExt
                     break;
 
                 default:
-                    throw new System.ArgumentException(
-                        $"{old.GetType().Name} isn't one of the types NumberMuscariable replaces.",
-                        nameof(old));
+                    string logMessage = $"{old.GetType().Name} isn't one of the types " + 
+                    "NumberMuscariable replaces.";
+                    throw new System.ArgumentException(logMessage, nameof(old));
             }
 
             var number = new NumberMuscariable
@@ -466,9 +510,8 @@ namespace AtMycelia.Hyphlow.EditorExt
                     break;
 
                 default:
-                    throw new System.ArgumentException(
-                        $"{old.GetType().Name} isn't one of the types VectorMuscariable replaces.",
-                        nameof(old));
+                    string logMessage = $"{old.GetType().Name} isn't one of the types VectorMuscariable replaces.";
+                    throw new System.ArgumentException(logMessage, nameof(old));
             }
 
             var vector = new VectorMuscariable
@@ -495,8 +538,8 @@ namespace AtMycelia.Hyphlow.EditorExt
                 return value;
             }
 
-            return double.Parse(value.ToString("R", CultureInfo.InvariantCulture),
-                CultureInfo.InvariantCulture);
+            string valueStr = value.ToString("R", CultureInfo.InvariantCulture);
+            return double.Parse(valueStr, CultureInfo.InvariantCulture);
         }
 
         // An instance or variant can't replace the variables it inherits without turning
@@ -529,42 +572,52 @@ namespace AtMycelia.Hyphlow.EditorExt
                 .FindProperty("_variableManager._muscariables");
             for (int i = 0; list != null && i < list.arraySize; i++)
             {
-                if (list.GetArrayElementAtIndex(i).managedReferenceValue is Muscariable variable)
+                SerializedProperty element = list.GetArrayElementAtIndex(i);
+                if (element.managedReferenceValue is Muscariable variable)
                 {
-                    inherited.Add((variable.ItemId, variable.GetType()));
+                    var pair = (variable.ItemId, variable.GetType());
+                    inherited.Add(pair);
                 }
             }
 
             var own = new List<Muscariable>(candidates.Count);
             var skipped = new List<string>();
-            foreach (Muscariable candidate in candidates)
+            string pathToSource = AssetDatabase.GetAssetPath(source);
+            foreach (Muscariable candidateEl in candidates)
             {
-                if (inherited.Contains((candidate.ItemId, candidate.GetType())))
+                Type candidateType = candidateEl.GetType();
+                var idTypePair = (candidateEl.ItemId, candidateType);
+                bool shouldSkip = inherited.Contains(idTypePair);
+
+                if (shouldSkip)
                 {
-                    skipped.Add(candidate.Key);
+                    skipped.Add(candidateEl.Key);
                     if (warn)
                     {
-                        migrations?.Add(new Migration
+                        var skipInfo = new Migration
                         {
-                            Key = candidate.Key,
-                            FromType = candidate.GetType().Name,
+                            Key = candidateEl.Key,
+                            FromType = candidateEl.GetType().Name,
                             Source = flowchart.name,
                             SkipReason = "Inherited, so it has to be migrated in " +
-                                $"'{AssetDatabase.GetAssetPath(source)}'"
-                        });
+                                $"'{pathToSource}'"
+                        };
+                        migrations?.Add(skipInfo);
                     }
                 }
                 else
                 {
-                    own.Add(candidate);
+                    own.Add(candidateEl);
                 }
             }
 
             if (warn && skipped.Count > 0)
             {
-                Debug.LogWarning($"Skipped {skipped.Count} inherited variable(s) on " +
-                    $"'{flowchart.name}' ({string.Join(", ", skipped)}): they have to be " +
-                    $"migrated in '{AssetDatabase.GetAssetPath(source)}'.", flowchart);
+                string allSkipped = string.Join(", ", skipped);
+                string logMessage = $"Skipped {skipped.Count} inherited variable(s) on " +
+                    $"'{flowchart.name}' ({allSkipped}): they have to be " +
+                    $"migrated in '{pathToSource}'.";
+                Debug.LogWarning(logMessage, flowchart);
             }
 
             return own;
@@ -577,10 +630,13 @@ namespace AtMycelia.Hyphlow.EditorExt
         {
             for (int i = 0; i < variables.Count; i++)
             {
-                if (!(variables[i] is Muscariable existing) ||
-                    !string.Equals(existing.Key, candidate.Key,
-                        System.StringComparison.OrdinalIgnoreCase) ||
-                    existing.Scope != candidate.Scope)
+                IVariable currentVar = variables[i];
+                Muscariable existing = currentVar as Muscariable;
+                bool isMuscari = existing != null;
+                bool sameKey = isMuscari && string.Equals(existing.Key, candidate.Key,
+                    System.StringComparison.OrdinalIgnoreCase);
+                bool sameScope = isMuscari && existing.Scope == candidate.Scope;
+                if (!isMuscari || !sameKey || !sameScope)
                 {
                     continue;
                 }
@@ -588,8 +644,9 @@ namespace AtMycelia.Hyphlow.EditorExt
                 Muscariable comparable = IsSuperseded(existing, Kinds.All) ?
                     Supersede(existing, existing.Scope) :
                     existing;
-                if (comparable.GetType() == candidate.GetType() &&
-                    Equals(comparable.BoxedValue, candidate.BoxedValue))
+                bool sameType = comparable.GetType() == candidate.GetType();
+                bool sameValue = Equals(comparable.BoxedValue, candidate.BoxedValue);
+                if (sameType && sameValue)
                 {
                     return existing;
                 }
@@ -605,7 +662,8 @@ namespace AtMycelia.Hyphlow.EditorExt
         private static void RedirectReferences(Flowchart flowchart, byte oldId, byte newId,
             bool recordUndo)
         {
-            foreach (Component component in flowchart.GetComponentsInChildren<Component>(true))
+            IList<Component> componentsToCheck = flowchart.GetComponentsInChildren<Component>(true);
+            foreach (Component component in componentsToCheck)
             {
                 if (component == null)
                 {
@@ -617,15 +675,17 @@ namespace AtMycelia.Hyphlow.EditorExt
                 SerializedProperty property = serialized.GetIterator();
                 while (property.Next(true))
                 {
-                    if (property.propertyType != SerializedPropertyType.Generic ||
-                        property.type != nameof(VariableReference))
+                    bool isRefProperty = property.propertyType == SerializedPropertyType.Generic &&
+                        property.type == nameof(VariableReference);
+                    if (!isRefProperty)
                     {
                         continue;
                     }
 
                     SerializedProperty id = property.FindPropertyRelative("_itemId");
                     SerializedProperty owner = property.FindPropertyRelative("_owningSource");
-                    if (id != null && owner != null && id.intValue == oldId &&
+                    bool validProps = id != null && owner != null;
+                    if (validProps && id.intValue == oldId &&
                         owner.objectReferenceValue == flowchart)
                     {
                         id.intValue = newId;
@@ -664,39 +724,5 @@ namespace AtMycelia.Hyphlow.EditorExt
             return results;
         }
 
-        private static List<Variable> CollectMigratable(Flowchart flowchart,
-            List<Migration> migrations = null)
-        {
-            var results = new List<Variable>();
-            Variable[] found = flowchart.GetComponentsInChildren<Variable>(true);
-            for (int i = 0; i < found.Length; i++)
-            {
-                Variable candidate = found[i];
-                if (candidate == null || results.Contains(candidate))
-                {
-                    continue;
-                }
-
-                if (PrefabUtility.IsPartOfPrefabInstance(candidate))
-                {
-                    Debug.LogWarning($"Skipped legacy variable '{candidate.Key}' on " +
-                        $"'{flowchart.name}': it belongs to a prefab instance, so it has to be " +
-                        "migrated in the prefab itself.", candidate);
-                    migrations?.Add(new Migration
-                    {
-                        Key = candidate.Key,
-                        FromType = candidate.GetType().Name,
-                        Source = flowchart.name,
-                        SkipReason = "It belongs to a prefab instance, so it has to be " +
-                            "migrated in the prefab itself"
-                    });
-                    continue;
-                }
-
-                results.Add(candidate);
-            }
-
-            return results;
-        }
     }
 }

@@ -29,31 +29,35 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         public static IReadOnlyList<HyphrationLogEntry> Run(IReadOnlyList<HyphrationTarget> targets,
             Func<string, bool> confirmOverrides = null, Func<bool> saveOpenScenes = null)
         {
+            #region Refuse to run in Play Mode
             if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
-                Debug.LogWarning("[Hyphration] Can't migrate during Play Mode.");
+                string logMessage = "[Hyphration] Can't migrate during Play Mode.";
+                Debug.LogWarning(logMessage);
                 return null;
             }
+            #endregion
 
+            #region Find Prefab Paths
             var prefabPaths = new List<string>();
-            bool anyScenes = false;
+            bool targetingAnyScenes = false;
             for (int i = 0; i < targets.Count; i++)
             {
-                anyScenes |= targets[i].Kind == HyphrationTargetKind.Scene;
-                if (targets[i].Kind == HyphrationTargetKind.Prefab)
+                HyphrationTarget targetEl = targets[i];
+                targetingAnyScenes |= targetEl.Kind == HyphrationTargetKind.Scene;
+                if (targetEl.Kind == HyphrationTargetKind.Prefab)
                 {
-                    prefabPaths.Add(targets[i].Path);
+                    prefabPaths.Add(targetEl.Path);
                 }
             }
+            #endregion
 
             List<string> dependents = InstanceOverrideCarrier.FindDependents(prefabPaths);
             // Scenes using the prefabs may need saving too, to keep their overrides
-            bool savesScenes = anyScenes || dependents.Exists(path =>
-                path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase));
-
+            bool savesScenes = targetingAnyScenes || dependents.Exists(IsPathToUnityScene);
+            saveOpenScenes ??= EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo;
             // Saving a migrated scene would otherwise also save whatever else is unsaved in it
-            if (savesScenes &&
-                !(saveOpenScenes ?? EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo)())
+            if (savesScenes && !saveOpenScenes())
             {
                 return null;
             }
@@ -66,17 +70,21 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             {
                 // Has to happen while the prefabs still hold what instances override
                 EditorUtility.DisplayProgressBar(ProgressTitle, "Looking for instance overrides", 0f);
-                InstanceOverrideCarrier carrier =
-                    InstanceOverrideCarrier.Capture(prefabPaths, dependents);
+                var carrier = InstanceOverrideCarrier.Capture(prefabPaths, dependents);
+                var alreadyLogged = new HashSet<string>();
                 if (carrier.HasSomethingToReport)
                 {
+                    confirmOverrides ??= AskAboutOverrides;
                     EditorUtility.ClearProgressBar();
                     foreach (string problem in carrier.Problems)
                     {
-                        Debug.LogWarning($"[Hyphration] {problem}");
+                        string logMessage = $"[Hyphration] {problem}";
+                        Debug.LogError(logMessage);
+                        alreadyLogged.Add(problem);
                     }
 
-                    if (!(confirmOverrides ?? AskAboutOverrides)(carrier.Summarize()))
+                    var summary = carrier.Summarize();
+                    if (!confirmOverrides(summary))
                     {
                         return null;
                     }
@@ -116,7 +124,13 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                     foreach (HyphrationLogEntry entry in carrier.Apply())
                     {
                         log.Add(entry);
-                        LogToConsole(entry);
+                        // Problems shown before the confirmation still belong in the returned log
+                        bool inConsoleAlready = entry.FailureMessage != null &&
+                            alreadyLogged.Contains(entry.FailureMessage);
+                        if (!inConsoleAlready)
+                        {
+                            LogToConsole(entry);
+                        }
                     }
                 }
             }
@@ -136,6 +150,11 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             return log;
         }
 
+        private static bool IsPathToUnityScene(string path)
+        {
+            return path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase);
+        }
+
         private static bool AskAboutOverrides(string summary)
         {
             return EditorUtility.DisplayDialog(ProgressTitle, summary, "Migrate", "Cancel");
@@ -144,13 +163,39 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         // Sets, then prefabs with bases ahead of what builds on them, then scenes
         private static List<HyphrationTarget> InMigrationOrder(IReadOnlyList<HyphrationTarget> targets)
         {
-            return targets.OrderBy(target => target.Kind == HyphrationTargetKind.Scene ?
-                    2 :
-                    target.Kind == HyphrationTargetKind.Prefab ? 1 : 0)
-                .ThenBy(target => target.Kind == HyphrationTargetKind.Prefab ?
-                    AssetDatabase.GetDependencies(target.Path, true).Length :
-                    0)
+            return targets.OrderBy(TargetOrderingFirstPass)
+                .ThenBy(TargetOrderingSecondPass)
                 .ToList();
+        }
+
+        private static int TargetOrderingFirstPass(HyphrationTarget target)
+        {
+            // Variable Sets, then prefabs, then scenes, so what scenes inherit
+            // from prefabs is already migrated
+            bool targetingScene = target.Kind == HyphrationTargetKind.Scene;
+            bool targetingPrefab = target.Kind == HyphrationTargetKind.Prefab;
+            int result = 0;
+            if (targetingScene)
+            {
+                result = 2;
+            }
+            else if (targetingPrefab)
+            {
+                result = 1;
+            }
+            return result;
+        }
+
+        private static int TargetOrderingSecondPass(HyphrationTarget target)
+        {
+            // A base prefab has fewer dependencies than whatever builds on it
+            bool targetingPrefab = target.Kind == HyphrationTargetKind.Prefab;
+            int result = 0;
+            if (targetingPrefab)
+            {
+                result = AssetDatabase.GetDependencies(target.Path, true).Length;
+            }
+            return result;
         }
 
         private static HyphrationLogEntry NotMigrated(HyphrationTarget target, string why)
@@ -206,11 +251,13 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             List<LegacyVariableConverter.Migration> migrations, List<Scene> openedScenes)
         {
             Scene scene = FindLoadedScene(path);
-            // Saving it would also save the edits the user chose not to save
+            string logMessage = null;
             if (scene.IsValid() && scene.isDirty)
             {
-                throw new InvalidOperationException("The scene is open with unsaved changes. " +
-                    "Save or close it first.");
+                // Saving it would also save the edits the user chose not to save
+                logMessage = "The scene is open with unsaved changes. " +
+                    "Save or close it first.";
+                throw new InvalidOperationException(logMessage);
             }
 
             if (!scene.IsValid())
@@ -222,10 +269,12 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             GameObject[] roots = scene.GetRootGameObjects();
             for (int i = 0; i < roots.Length; i++)
             {
-                Flowchart[] flowcharts = roots[i].GetComponentsInChildren<Flowchart>(true);
+                GameObject currentRoot = roots[i];
+                Flowchart[] flowcharts = currentRoot.GetComponentsInChildren<Flowchart>(true);
                 for (int j = 0; j < flowcharts.Length; j++)
                 {
-                    HyphrationSteps.MigrateFlowchart(flowcharts[j], recordUndo: false, migrations);
+                    Flowchart currentFlowchart = flowcharts[j];
+                    HyphrationSteps.MigrateFlowchart(currentFlowchart, recordUndo: false, migrations);
                 }
             }
 
@@ -234,7 +283,8 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 EditorSceneManager.MarkSceneDirty(scene);
                 if (!EditorSceneManager.SaveScene(scene))
                 {
-                    throw new InvalidOperationException($"Couldn't save scene '{path}'.");
+                    logMessage = $"Couldn't save scene '{path}'.";
+                    throw new InvalidOperationException(logMessage);
                 }
             }
         }
@@ -246,10 +296,12 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 Flowchart[] flowcharts = contents.GetComponentsInChildren<Flowchart>(true);
                 for (int i = 0; i < flowcharts.Length; i++)
                 {
-                    HyphrationSteps.MigrateFlowchart(flowcharts[i], recordUndo: false, migrations);
+                    Flowchart currentFlowchart = flowcharts[i];
+                    HyphrationSteps.MigrateFlowchart(currentFlowchart, recordUndo: false, migrations);
                 }
 
-                return migrations.Exists(migration => !migration.WasSkipped);
+                bool anyMigrationsWereDone = migrations.Exists(migration => !migration.WasSkipped);
+                return anyMigrationsWereDone;
             });
         }
 
@@ -272,7 +324,8 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             VariableSet set = AssetDatabase.LoadAssetAtPath<VariableSet>(path);
             if (set == null)
             {
-                throw new InvalidOperationException($"No Variable Set found at '{path}'.");
+                string logMessage = $"No Variable Set found at '{path}'.";
+                throw new InvalidOperationException(logMessage);
             }
 
             if (HyphrationSteps.MigrateSet(set, migrations) > 0)
@@ -283,23 +336,33 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
         private static void LogToConsole(HyphrationLogEntry entry)
         {
-            string kind = entry.Kind == HyphrationTargetKind.Scene ?
-                "scene" :
-                entry.Kind == HyphrationTargetKind.Prefab ?
-                "prefab" :
-                "Variable Set";
+            bool targetingScene = entry.Kind == HyphrationTargetKind.Scene;
+            bool targetingPrefab = entry.Kind == HyphrationTargetKind.Prefab;
+            string kind = null;
+            if (targetingScene || targetingPrefab)
+            {
+                kind = entry.Kind.ToString();
+            }
+            else
+            {
+                kind = "Variable Set";
+            }
+
             if (!entry.Succeeded)
             {
-                Debug.LogError($"[Hyphration] Failed to migrate {kind} '{entry.DisplayName}': " +
-                    entry.FailureMessage);
+                string logMessage = $"[Hyphration] Failed to migrate {kind} '{entry.DisplayName}': " +
+                    entry.FailureMessage;
+                Debug.LogError(logMessage);
                 return;
             }
 
             string skipped = entry.SkippedCount > 0 ?
                 $", left {entry.SkippedCount} alone" :
                 string.Empty;
-            var message = new StringBuilder($"[Hyphration] Migrated {entry.MigratedCount} " +
-                $"item(s){skipped} in {kind} '{entry.DisplayName}' ({entry.Path}).");
+            string rawMessage = $"[Hyphration] Migrated {entry.MigratedCount} " +
+                $"item(s){skipped} in {kind} '{entry.DisplayName}' ({entry.Path}).";
+            var message = new StringBuilder(rawMessage);
+
             for (int i = 0; i < entry.Migrations.Count; i++)
             {
                 LegacyVariableConverter.Migration migration = entry.Migrations[i];
@@ -315,7 +378,8 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 message.Append($"\n  - {what} '{migration.Key}'{source}: {outcome}");
             }
 
-            Debug.Log(message.ToString());
+            string finalMessage = message.ToString();
+            Debug.Log(finalMessage);
         }
     }
 }

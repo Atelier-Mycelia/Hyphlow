@@ -117,6 +117,32 @@ namespace VScriptingTests.Infrastructure
         }
 
         [Test]
+        public void NestedFlowchart_KeepsItsLegacyVariables_WhenItsParentIsMigrated()
+        {
+            var parent = _fcHolder.AddComponent<Flowchart>();
+            var childHolder = new GameObject("Child");
+            childHolder.transform.SetParent(_fcHolder.transform);
+            var child = childHolder.AddComponent<Flowchart>();
+            var legacyInt = childHolder.AddComponent<IntegerVariable>();
+            legacyInt.Key = "Lives";
+            legacyInt.Value = 3;
+
+            Assert.AreEqual(0, HyphrationSteps.CountMigratable(parent));
+            int fromParent = HyphrationSteps.MigrateFlowchart(parent, recordUndo: false,
+                new List<LegacyVariableConverter.Migration>());
+
+            Assert.AreEqual(0, fromParent);
+            Assert.IsNull(parent.GetVariable("Lives"));
+            Assert.IsTrue(legacyInt != null, "The child's component is still there");
+
+            int fromChild = HyphrationSteps.MigrateFlowchart(child, recordUndo: false,
+                new List<LegacyVariableConverter.Migration>());
+
+            Assert.AreEqual(1, fromChild);
+            Assert.IsInstanceOf<NumberMuscariable>(child.GetVariable("Lives"));
+        }
+
+        [Test]
         public void PrefabTarget_IsMigratedAndSaved()
         {
             string guid = AssetDatabase.CreateFolder("Assets",

@@ -67,24 +67,32 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         private static IReadOnlyList<HyphrationStep> Discover()
         {
             var steps = new List<HyphrationStep>();
-            foreach (Type type in TypeCache.GetTypesDerivedFrom<HyphrationStep>())
+            IList<Type> stepTypes = TypeCache.GetTypesDerivedFrom<HyphrationStep>();
+            foreach (Type type in stepTypes)
             {
-                if (!type.IsAbstract && type.GetConstructor(Type.EmptyTypes) != null)
+                bool validToInstantiate = !type.IsAbstract && type.GetConstructor(Type.EmptyTypes) != null;
+                if (validToInstantiate)
                 {
-                    steps.Add((HyphrationStep)Activator.CreateInstance(type));
+                    HyphrationStep stepInstance = (HyphrationStep)Activator.CreateInstance(type);
+                    steps.Add(stepInstance);
                 }
             }
 
             // List.Sort isn't stable, and two steps may share a priority
             var ordered = new List<HyphrationStep>(steps.Count);
-            foreach (HyphrationStep step in steps)
+            foreach (HyphrationStep currentStep in steps)
             {
-                int at = ordered.FindIndex(other => other.Priority > step.Priority);
-                ordered.Insert(at < 0 ? ordered.Count : at, step);
+                int beforeAnother = ordered.FindIndex(other => other.Priority > currentStep.Priority);
+                int theEnd = ordered.Count;
+                int whereToPutIt = beforeAnother < 0 ? 
+                theEnd : 
+                beforeAnother;
+                ordered.Insert(whereToPutIt, currentStep);
             }
 
             return ordered;
         }
+
 
         /// <summary>
         /// Runs every step on the Flowchart, in order. Returns how many items were converted
@@ -97,7 +105,8 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             IReadOnlyList<HyphrationStep> steps = All;
             for (int i = 0; i < steps.Count; i++)
             {
-                total += steps[i].Migrate(flowchart, recordUndo, migrations);
+                HyphrationStep currentStep = steps[i];
+                total += currentStep.Migrate(flowchart, recordUndo, migrations);
             }
             return total;
         }
@@ -108,7 +117,8 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             IReadOnlyList<HyphrationStep> steps = All;
             for (int i = 0; i < steps.Count; i++)
             {
-                total += steps[i].CountMigratable(flowchart);
+                HyphrationStep currentStep = steps[i];
+                total += currentStep.CountMigratable(flowchart);
             }
             return total;
         }
@@ -120,7 +130,8 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             IReadOnlyList<HyphrationStep> steps = All;
             for (int i = 0; i < steps.Count; i++)
             {
-                total += steps[i].MigrateSet(set, migrations);
+                HyphrationStep currentStep = steps[i];
+                total += currentStep.MigrateSet(set, migrations);
             }
             return total;
         }
@@ -131,7 +142,8 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             IReadOnlyList<HyphrationStep> steps = All;
             for (int i = 0; i < steps.Count; i++)
             {
-                total += steps[i].CountMigratable(set);
+                HyphrationStep currentStep = steps[i];
+                total += currentStep.CountMigratable(set);
             }
             return total;
         }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityObj = UnityEngine.Object;
+using LegacyEventHandler = AtMycelia.Hyphlow.EventHandler;
 
 namespace AtMycelia.Hyphlow.EditorExt
 {
@@ -545,15 +546,16 @@ namespace AtMycelia.Hyphlow.EditorExt
                 string fromType = legacy.GetType().Name;
 
                 Convert(block, legacy, conversion, recordUndo);
-                migrations?.Add(new LegacyVariableConverter.Migration
+                var newMigration = new LegacyVariableConverter.Migration
                 {
                     Key = block.BlockName,
                     Kind = MigrationKind,
-                    // Both usually share a short name, so say which is which
                     FromType = $"{fromType} (legacy)",
+                    // ^Both usually share a short name, so say which is which
                     ToType = $"{conversion.Hyphandler.Name} (Hyphandler)",
                     Source = flowchart.name
-                });
+                };
+                migrations?.Add(newMigration);
             }
 
             return blocks.Count;
@@ -570,27 +572,32 @@ namespace AtMycelia.Hyphlow.EditorExt
             var blockObject = new SerializedObject(block);
             var legacyObject = new SerializedObject(legacy);
 
-            blockObject.FindProperty(HyphandlerField).managedReferenceValue =
-                Activator.CreateInstance(conversion.Hyphandler);
-            blockObject.FindProperty(LegacyHandlerField).objectReferenceValue = null;
+            SerializedProperty modernProp = blockObject.FindProperty(HyphandlerField);
+            object modernHandler = Activator.CreateInstance(conversion.Hyphandler);
+            modernProp.managedReferenceValue = modernHandler;
+
+            SerializedProperty legacyProp = blockObject.FindProperty(LegacyHandlerField);
+            legacyProp.objectReferenceValue = null;
             Apply(blockObject, recordUndo);
 
             // The managed reference has to exist in the data before its fields can be reached
             blockObject.Update();
-            SerializedProperty hyphandler = blockObject.FindProperty(HyphandlerField);
-            CopyField(legacyObject, SuppressField, hyphandler, SuppressField);
-            hyphandler.FindPropertyRelative(ActiveField).boolValue = legacy.enabled;
+            CopyField(legacyObject, SuppressField, modernProp, SuppressField);
+            modernProp.FindPropertyRelative(ActiveField).boolValue = legacy.enabled;
             for (int i = 0; i < conversion.Fields.Length; i++)
             {
-                CopyField(legacyObject, conversion.Fields[i].from, hyphandler,
-                    conversion.Fields[i].to);
+                string from = conversion.Fields[i].from;
+                string to = conversion.Fields[i].to;
+                CopyField(legacyObject, from, modernProp, to);
             }
 
-            conversion.Adjust?.Invoke(legacyObject, hyphandler, () =>
+            conversion.Adjust?.Invoke(legacyObject, modernProp, ApplyThenUpdateBlock);
+            void ApplyThenUpdateBlock()
             {
                 Apply(blockObject, recordUndo);
                 blockObject.Update();
-            });
+            }
+
             Apply(blockObject, recordUndo);
 
             if (recordUndo)
@@ -622,19 +629,24 @@ namespace AtMycelia.Hyphlow.EditorExt
         {
             SerializedProperty source = from.FindProperty(fromName);
             SerializedProperty destination = hyphandler.FindPropertyRelative(toName);
+            string logMessage = null;
+            UnityObj targObj = from.targetObject;
+            string fromTargetType = from.targetObject.GetType().Name;
             if (source == null || destination == null)
             {
-                Debug.LogWarning($"Couldn't carry over '{fromName}' from " +
-                    $"{from.targetObject.GetType().Name}: field not found.", from.targetObject);
+                logMessage = $"Couldn't carry over '{fromName}' from " +
+                    $"{fromTargetType}: field not found.";
+                Debug.LogWarning(logMessage, targObj);
                 return;
             }
 
             var problems = new List<string>();
             if (!SerializedPropertyCopier.Copy(source, destination, problems))
             {
-                Debug.LogWarning($"Couldn't fully carry over '{fromName}' from " +
-                    $"{from.targetObject.GetType().Name}:\n  - " +
-                    string.Join("\n  - ", problems), from.targetObject);
+                string problemsToLog = string.Join("\n  - ", problems);
+                logMessage = $"Couldn't fully carry over '{fromName}' from " +
+                    $"{fromTargetType}:\n  - {problemsToLog}";
+                Debug.LogWarning(logMessage, targObj);
             }
         }
 
@@ -646,17 +658,18 @@ namespace AtMycelia.Hyphlow.EditorExt
             for (int i = 0; i < found.Length; i++)
             {
                 Block candidate = found[i];
-                if (candidate == null || !ReferenceEquals(candidate.ParentFlowchart, flowchart) ||
-                    !CanConvert(candidate.EventHandler))
+                
+                if (!ValidToMigrate(candidate, flowchart))
                 {
                     continue;
                 }
 
+                LegacyEventHandler legacy = (LegacyEventHandler)candidate.EventHandler;
                 // A handler the instance (or variant) added itself can be replaced right
                 // there. One inherited from the prefab can't be removed by an instance, so
                 // that has to be migrated in the prefab it comes from.
                 if (PrefabUtility.IsPartOfPrefabInstance(candidate) &&
-                    !PrefabUtility.IsAddedComponentOverride((EventHandler)candidate.EventHandler))
+                    !PrefabUtility.IsAddedComponentOverride(legacy))
                 {
                     if (warn)
                     {
@@ -664,14 +677,15 @@ namespace AtMycelia.Hyphlow.EditorExt
                         string where = source != null ?
                             $"'{AssetDatabase.GetAssetPath(source)}'" :
                             "the prefab it comes from";
-                        Debug.LogWarning($"Skipped the event handler of Block " +
+                        string logMessage = $"Skipped the event handler of Block " +
                             $"'{candidate.BlockName}' on '{flowchart.name}': it's inherited, " +
-                            $"so it has to be migrated in {where}.", candidate);
+                            $"so it has to be migrated in {where}.";
+                        Debug.LogWarning(logMessage, candidate);
                         migrations?.Add(new LegacyVariableConverter.Migration
                         {
                             Key = candidate.BlockName,
                             Kind = MigrationKind,
-                            FromType = $"{candidate.EventHandler.GetType().Name} (legacy)",
+                            FromType = $"{legacy.GetType().Name} (legacy)",
                             Source = flowchart.name,
                             SkipReason = $"Inherited, so it has to be migrated in {where}"
                         });
@@ -683,6 +697,21 @@ namespace AtMycelia.Hyphlow.EditorExt
             }
 
             return results;
+        }
+    
+        private static bool ValidToMigrate(Block block, Flowchart flowchart)
+        {   
+            if (block == null || flowchart == null || 
+            !(block.EventHandler is LegacyEventHandler legacyHandler))
+            {
+                return false;
+            }
+
+            bool blockIsOnFc = ReferenceEquals(block.ParentFlowchart, flowchart);
+            bool handlerIsConvertible = CanConvert(legacyHandler);
+
+            bool result = blockIsOnFc && handlerIsConvertible;
+            return result;
         }
     }
 }
