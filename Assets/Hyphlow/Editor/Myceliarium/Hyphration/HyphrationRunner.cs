@@ -82,7 +82,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                     }
                 }
 
-                carrier.RemoveStaleSlotOverrides();
+                Dictionary<string, string> blocked = carrier.RemoveSlotOverrides();
 
                 List<HyphrationTarget> ordered = InMigrationOrder(targets);
                 bool carried = false;
@@ -98,7 +98,9 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                     EditorUtility.DisplayProgressBar(ProgressTitle, target.DisplayName,
                         (float)i / ordered.Count);
 
-                    HyphrationLogEntry entry = MigrateGuarded(target, openedScenes);
+                    HyphrationLogEntry entry = blocked.TryGetValue(target.Path, out string why) ?
+                        NotMigrated(target, why) :
+                        MigrateGuarded(target, openedScenes);
                     log.Add(entry);
                     LogToConsole(entry);
                 }
@@ -149,6 +151,18 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                     AssetDatabase.GetDependencies(target.Path, true).Length :
                     0)
                 .ToList();
+        }
+
+        private static HyphrationLogEntry NotMigrated(HyphrationTarget target, string why)
+        {
+            return new HyphrationLogEntry
+            {
+                Kind = target.Kind,
+                DisplayName = target.DisplayName,
+                Path = target.Path,
+                Succeeded = false,
+                FailureMessage = $"Left as it was, since {why}"
+            };
         }
 
         private static HyphrationLogEntry MigrateGuarded(HyphrationTarget target,

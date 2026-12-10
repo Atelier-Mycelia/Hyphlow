@@ -1,6 +1,7 @@
 using AtMycelia.Hyphlow.EditorExt;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text;
 using UnityEditor;
@@ -62,10 +63,21 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             // What the instance had, so that losing one can't go unnoticed
             public List<byte> VariableIds;
 
-            // The prefab's own references that migrating it replaces, where the instance
-            // overrides a list slot with them
-            public readonly HashSet<long> StaleSlotIds = new HashSet<long>();
+            // Only for a variable list that has to be rebuilt: what it held, in order
+            public List<SlotPlan> Slots;
+            public readonly HashSet<byte> SourceListIds = new HashSet<byte>();
+            public readonly HashSet<long> OwnReferenceIds = new HashSet<long>();
+            public readonly List<string> Prefabs = new List<string>();
+            public string CannotRebuild;
             public bool RemovedSlots;
+        }
+
+        private sealed class SlotPlan
+        {
+            public byte Id;
+
+            // Null for the prefab's own variable, which the rebuilt list just points at
+            public ItemPlan Own;
         }
 
         // A Block's Hyphandler or a variable that has to differ from what the source will hold
@@ -267,7 +279,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             Flowchart flowchart, HashSet<string> wanted)
         {
             Flowchart source = PrefabUtility.GetCorrespondingObjectFromSource(flowchart);
-            if (source == null || !ComesFrom(source, wanted))
+            if (source == null || !PrefabsAmong(source, wanted).Any())
             {
                 return;
             }
@@ -279,6 +291,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 Name = flowchart.name,
                 VariableIds = VariablesById(flowchart).Keys.ToList()
             };
+            plan.Prefabs.AddRange(PrefabsAmong(source, wanted));
 
             HashSet<byte> blocksWithOwnHandler = BlocksWithOwnHandler(asset.Path, flowchart);
             Scene preview = EditorSceneManager.NewPreviewScene();
@@ -290,10 +303,15 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 var theirs = new Side(ofSource.transform, source.transform);
                 CompareHandlers(ofInstance, mine, ofSource, theirs, blocksWithOwnHandler, plan);
                 CompareVariables(ofInstance, mine, ofSource, theirs, plan);
-                FindStaleSlots(flowchart, source, ofSource, plan);
+                if (HasStaleSlots(flowchart, source, ofSource))
+                {
+                    CaptureList(flowchart, source, ofInstance, mine, plan);
+                }
 
                 // While the asset is still open, since its objects don't outlive it
-                foreach (Leaf leaf in plan.Items.SelectMany(item => item.Leaves))
+                IEnumerable<ItemPlan> own = plan.Slots?.Where(slot => slot.Own != null)
+                    .Select(slot => slot.Own) ?? Enumerable.Empty<ItemPlan>();
+                foreach (Leaf leaf in plan.Items.Concat(own).SelectMany(item => item.Leaves))
                 {
                     if (leaf.IsObject)
                     {
@@ -306,7 +324,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 EditorSceneManager.ClosePreviewScene(preview);
             }
 
-            if (plan.Items.Count > 0 || plan.StaleSlotIds.Count > 0)
+            if (plan.Items.Count > 0 || plan.Slots != null)
             {
                 asset.Flowcharts.Add(plan);
             }
@@ -327,14 +345,14 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
         // A list slot overridden with one of the prefab's own references is left pointing
         // at nothing once migrating gives that variable a new one
-        private static void FindStaleSlots(Flowchart flowchart, Flowchart source,
-            Flowchart ofSource, FlowchartPlan plan)
+        private static bool HasStaleSlots(Flowchart flowchart, Flowchart source,
+            Flowchart ofSource)
         {
             var manager = flowchart.GetComponent<VariableManagerComponent>();
             var sourceManager = source.GetComponent<VariableManagerComponent>();
             if (manager == null || sourceManager == null)
             {
-                return;
+                return false;
             }
 
             Dictionary<byte, SerializedProperty> migrated = VariablesById(ofSource);
@@ -351,20 +369,10 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
             PropertyModification[] modifications =
                 PrefabUtility.GetPropertyModifications(manager);
-            if (modifications == null)
-            {
-                return;
-            }
-
-            foreach (PropertyModification modification in modifications)
-            {
-                if (modification.target == sourceManager &&
-                    IsSlot(modification.propertyPath) &&
-                    long.TryParse(modification.value, out long id) && replaced.Contains(id))
-                {
-                    plan.StaleSlotIds.Add(id);
-                }
-            }
+            return modifications != null && modifications.Any(modification =>
+                modification.target == sourceManager &&
+                IsSlot(modification.propertyPath) &&
+                long.TryParse(modification.value, out long id) && replaced.Contains(id));
         }
 
         private static bool IsSlot(string propertyPath)
@@ -373,18 +381,60 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 propertyPath.IndexOf(']') == propertyPath.Length - 1;
         }
 
-        private static bool ComesFrom(Flowchart source, HashSet<string> wanted)
+        // Slot overrides go by position, so removing only the stale ones would shuffle the
+        // list. All of it gets recorded instead, to be put back together afterwards.
+        private static void CaptureList(Flowchart flowchart, Flowchart source,
+            Flowchart ofInstance, Side mine, FlowchartPlan plan)
+        {
+            var inherited = new HashSet<long>();
+            foreach (KeyValuePair<byte, SerializedProperty> pair in VariablesById(source))
+            {
+                inherited.Add(pair.Value.managedReferenceId);
+                plan.SourceListIds.Add(pair.Key);
+            }
+
+            Dictionary<byte, SerializedProperty> converted = VariablesById(ofInstance);
+            plan.Slots = new List<SlotPlan>();
+            foreach (KeyValuePair<byte, SerializedProperty> pair in VariablesById(flowchart))
+            {
+                var slot = new SlotPlan { Id = pair.Key };
+                long referenceId = pair.Value.managedReferenceId;
+                if (!inherited.Contains(referenceId))
+                {
+                    plan.OwnReferenceIds.Add(referenceId);
+                    if (!converted.TryGetValue(pair.Key, out SerializedProperty after))
+                    {
+                        plan.CannotRebuild = $"the variable with ID {pair.Key} can't be converted";
+                        continue;
+                    }
+
+                    slot.Own = new ItemPlan
+                    {
+                        Type = after.managedReferenceValue.GetType(),
+                        Leaves = ReadLeaves(after, mine)
+                    };
+                }
+
+                plan.Slots.Add(slot);
+            }
+
+            // The rebuilt list covers these, so there's nothing separate to write for them
+            var prefabs = new HashSet<byte>(plan.Slots.Where(slot => slot.Own == null)
+                .Select(slot => slot.Id));
+            plan.Items.RemoveAll(item => item.IsVariable && !prefabs.Contains(item.Id));
+        }
+
+        private static IEnumerable<string> PrefabsAmong(Flowchart source, HashSet<string> wanted)
         {
             for (Flowchart current = source; current != null;
                 current = PrefabUtility.GetCorrespondingObjectFromSource(current))
             {
-                if (wanted.Contains(AssetDatabase.GetAssetPath(current)))
+                string path = AssetDatabase.GetAssetPath(current);
+                if (wanted.Contains(path))
                 {
-                    return true;
+                    yield return path;
                 }
             }
-
-            return false;
         }
 
         // A legacy handler the instance added itself isn't replaced by migrating the source,
@@ -649,7 +699,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             foreach (AssetPlan plan in _plans)
             {
                 int count = plan.Flowcharts.Sum(flowchart =>
-                    flowchart.Items.Count + flowchart.StaleSlotIds.Count);
+                    flowchart.Items.Count + (flowchart.Slots != null ? 1 : 0));
                 lines.Add($"{plan.Path} ({count} to keep)");
             }
 
@@ -686,14 +736,37 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         #region Apply
 
         /// <summary>
-        /// Call before the prefabs are migrated, once the user has agreed. Removes the list
-        /// slot overrides that migrating would leave pointing at nothing. While the prefab
-        /// is unchanged they point at what the instance would inherit anyway.
+        /// Call before the prefabs are migrated, once the user has agreed. Takes the list
+        /// overrides off the instances whose lists get rebuilt afterwards. Returns the
+        /// prefabs that mustn't be migrated, with why: their instances couldn't be kept.
         /// </summary>
-        public void RemoveStaleSlotOverrides()
+        public Dictionary<string, string> RemoveSlotOverrides()
         {
+            var blocked = new Dictionary<string, string>();
+            foreach (AssetPlan plan in _plans)
+            {
+                foreach (FlowchartPlan flowchart in plan.Flowcharts.Where(f => f.Slots != null))
+                {
+                    string reason = IsReadOnly(plan.Path) ?
+                        "it's read-only" :
+                        flowchart.CannotRebuild;
+                    if (reason != null)
+                    {
+                        Block(flowchart, $"the variable list of '{flowchart.Name}' in " +
+                            $"'{plan.Path}' couldn't be kept: {reason}");
+                    }
+                }
+            }
+
+            // Nothing will change for these, so there's nothing to carry either
+            foreach (AssetPlan plan in _plans)
+            {
+                plan.Flowcharts.RemoveAll(flowchart => flowchart.Prefabs.Any(blocked.ContainsKey));
+            }
+            _plans.RemoveAll(plan => plan.Flowcharts.Count == 0);
+
             foreach (AssetPlan plan in _plans.Where(plan =>
-                plan.Flowcharts.Any(flowchart => flowchart.StaleSlotIds.Count > 0)))
+                plan.Flowcharts.Any(flowchart => flowchart.Slots != null)))
             {
                 try
                 {
@@ -703,10 +776,10 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                         foreach (FlowchartPlan flowchartPlan in plan.Flowcharts)
                         {
                             Flowchart flowchart = FindFlowchart(roots, flowchartPlan);
-                            if (flowchart != null)
+                            if (flowchart != null && flowchartPlan.Slots != null)
                             {
                                 flowchartPlan.RemovedSlots =
-                                    RemoveStaleSlots(flowchart, flowchartPlan);
+                                    RemoveListOverrides(flowchart, flowchartPlan);
                                 changed |= flowchartPlan.RemovedSlots;
                             }
                         }
@@ -719,6 +792,21 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                     Debug.LogException(e);
                     _problems.Add($"'{plan.Path}' may lose variables: {e.Message}");
                 }
+            }
+
+            return blocked;
+
+            void Block(FlowchartPlan flowchart, string why)
+            {
+                foreach (string prefab in flowchart.Prefabs)
+                {
+                    blocked[prefab] = why;
+                }
+            }
+
+            static bool IsReadOnly(string path)
+            {
+                return (File.GetAttributes(path) & FileAttributes.ReadOnly) != 0;
             }
         }
 
@@ -800,16 +888,26 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                     continue;
                 }
 
+                // Ahead of the items, which write onto what the list holds
                 if (flowchartPlan.RemovedSlots)
                 {
-                    kept.Add(new LegacyVariableConverter.Migration
+                    changed = true;
+                    string failure = RebuildList(flowchart, flowchartPlan, roots);
+                    if (failure != null)
                     {
-                        Key = "variable list",
-                        Kind = MigrationKind,
-                        FromType = "overridden",
-                        ToType = "the prefab's",
-                        Source = flowchartPlan.Name
-                    });
+                        failures.Add($"variable list on '{flowchartPlan.Name}' {failure}");
+                    }
+                    else
+                    {
+                        kept.Add(new LegacyVariableConverter.Migration
+                        {
+                            Key = "variable list",
+                            Kind = MigrationKind,
+                            FromType = "overridden",
+                            ToType = "rebuilt",
+                            Source = flowchartPlan.Name
+                        });
+                    }
                 }
 
                 foreach (ItemPlan item in flowchartPlan.Items)
@@ -844,14 +942,9 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             return changed;
         }
 
-        private static bool RemoveStaleSlots(Flowchart flowchart, FlowchartPlan plan)
+        private static bool RemoveListOverrides(Flowchart flowchart, FlowchartPlan plan)
         {
             var manager = flowchart.GetComponent<VariableManagerComponent>();
-            if (plan.StaleSlotIds.Count == 0 || manager == null)
-            {
-                return false;
-            }
-
             VariableManagerComponent source =
                 PrefabUtility.GetCorrespondingObjectFromSource(manager);
             GameObject instanceRoot =
@@ -861,11 +954,12 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 return false;
             }
 
+            string[] ownPaths = plan.OwnReferenceIds
+                .Select(id => $"managedReferences[{id}]")
+                .ToArray();
             PropertyModification[] all = PrefabUtility.GetPropertyModifications(instanceRoot);
             PropertyModification[] remaining = all.Where(modification =>
-                    !(modification.target == source && IsSlot(modification.propertyPath) &&
-                        long.TryParse(modification.value, out long id) &&
-                        plan.StaleSlotIds.Contains(id)))
+                    modification.target != source || !BelongsToList(modification.propertyPath))
                 .ToArray();
             if (remaining.Length == all.Length)
             {
@@ -874,6 +968,81 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
             PrefabUtility.SetPropertyModifications(instanceRoot, remaining);
             return true;
+
+            bool BelongsToList(string path)
+            {
+                return IsSlot(path) || path == VariablesPath + ".Array.size" ||
+                    ownPaths.Any(own => path.StartsWith(own, StringComparison.Ordinal));
+            }
+        }
+
+        private static string RebuildList(Flowchart flowchart, FlowchartPlan plan,
+            GameObject[] roots)
+        {
+            var serialized = new SerializedObject(
+                flowchart.GetComponent<VariableManagerComponent>());
+            SerializedProperty list = serialized.FindProperty(VariablesPath);
+
+            // What it holds now is what the migrated prefab gives it
+            var fromPrefab = new Dictionary<byte, object>();
+            for (int i = 0; i < list.arraySize; i++)
+            {
+                if (list.GetArrayElementAtIndex(i).managedReferenceValue is Muscariable variable)
+                {
+                    fromPrefab[variable.ItemId] = variable;
+                }
+            }
+
+            var missing = new List<byte>();
+            var rebuilt = new List<(object value, ItemPlan own)>();
+            foreach (SlotPlan slot in plan.Slots)
+            {
+                if (slot.Own != null)
+                {
+                    rebuilt.Add((Activator.CreateInstance(slot.Own.Type), slot.Own));
+                }
+                else if (fromPrefab.TryGetValue(slot.Id, out object variable))
+                {
+                    rebuilt.Add((variable, null));
+                }
+                else
+                {
+                    missing.Add(slot.Id);
+                }
+            }
+
+            // Ones the prefab only now has in its list, having been legacy components before
+            rebuilt.AddRange(fromPrefab
+                .Where(pair => !plan.SourceListIds.Contains(pair.Key))
+                .Select(pair => (pair.Value, (ItemPlan)null)));
+
+            list.arraySize = rebuilt.Count;
+            for (int i = 0; i < rebuilt.Count; i++)
+            {
+                list.GetArrayElementAtIndex(i).managedReferenceValue = rebuilt[i].value;
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            serialized.Update();
+
+            var problems = missing.Select(id => $"lost the variable with ID {id}").ToList();
+            for (int i = 0; i < rebuilt.Count; i++)
+            {
+                if (rebuilt[i].own == null)
+                {
+                    continue;
+                }
+
+                string failure = Write(serialized, $"{VariablesPath}.Array.data[{i}]", roots,
+                    rebuilt[i].own);
+                if (failure != null)
+                {
+                    problems.Add(failure);
+                }
+            }
+
+            return problems.Count > 0 ?
+                string.Join(", ", problems) :
+                null;
         }
 
         private static Transform Follow(Transform root, int[] childPath)

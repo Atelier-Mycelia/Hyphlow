@@ -421,6 +421,85 @@ namespace VScriptingTests.Infrastructure
             Assert.AreEqual(0.4d, number.Value, 0.0001d);
         }
 
+        // Slot overrides go by position, so a reordered list has to be handled as a whole
+        [Test]
+        public void PrefabTarget_KeepsAnInstancesReorderedVariableList()
+        {
+            CreateTempFolder();
+            string basePath = SaveBaseWithFloats("speed", "x", "y", "z");
+
+            string scenePath = $"{_tempFolder}/UsesBase.unity";
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(
+                AssetDatabase.LoadAssetAtPath<GameObject>(basePath));
+            instance.name = "SceneInstance";
+            ReorderWithOwnVariable(instance);
+            EditorSceneManager.SaveScene(instance.scene, scenePath, true);
+            UnityObj.DestroyImmediate(instance);
+
+            RunOnPrefab(basePath);
+
+            var prefabList = new SerializedObject(AssetDatabase.LoadAssetAtPath<GameObject>(basePath)
+                .GetComponent<VariableManagerComponent>()).FindProperty(VariableList);
+            Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+            try
+            {
+                var manager = System.Array.Find(scene.GetRootGameObjects(),
+                        root => root.name == "SceneInstance")
+                    .GetComponent<VariableManagerComponent>();
+                var list = new SerializedObject(manager).FindProperty(VariableList);
+                var found = new List<string>();
+                for (int i = 0; i < list.arraySize; i++)
+                {
+                    var number = (NumberMuscariable)list.GetArrayElementAtIndex(i)
+                        .managedReferenceValue;
+                    found.Add($"{number.Key} {number.Value}");
+                }
+
+                CollectionAssert.AreEqual(new[] { "speed 1", "z 4", "own 10", "y 3" }, found);
+                Assert.AreEqual(prefabList.GetArrayElementAtIndex(3).managedReferenceId,
+                    list.GetArrayElementAtIndex(1).managedReferenceId,
+                    "The prefab's variables are still inherited from it");
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        private const string VariableList = "_variableManager._muscariables";
+
+        // Valued 1, 2, 3... in order
+        private string SaveBaseWithFloats(params string[] keys)
+        {
+            string path = $"{_tempFolder}/Base.prefab";
+            var holder = new GameObject("Base");
+            var flowchart = holder.AddComponent<Flowchart>();
+            for (int i = 0; i < keys.Length; i++)
+            {
+                flowchart.AddNewVariableOfContentType(typeof(float), keys[i]);
+                ((FloatMuscariable)flowchart.Variables[i]).Init(i + 1);
+            }
+            PrefabUtility.SaveAsPrefabAsset(holder, path);
+            UnityObj.DestroyImmediate(holder);
+            return path;
+        }
+
+        // speed, x, y, z becomes speed, z, one of the instance's own, y
+        private static void ReorderWithOwnVariable(GameObject instance)
+        {
+            var serialized = new SerializedObject(instance.GetComponent<VariableManagerComponent>());
+            SerializedProperty list = serialized.FindProperty(VariableList);
+            object y = list.GetArrayElementAtIndex(2).managedReferenceValue;
+            object z = list.GetArrayElementAtIndex(3).managedReferenceValue;
+            var own = new FloatMuscariable { Key = "own", ItemId = 20 };
+            own.Init(10f);
+
+            list.GetArrayElementAtIndex(1).managedReferenceValue = z;
+            list.GetArrayElementAtIndex(2).managedReferenceValue = own;
+            list.GetArrayElementAtIndex(3).managedReferenceValue = y;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         private static void RunOnPrefab(string path)
         {
             IReadOnlyList<HyphrationLogEntry> log = HyphrationRunner.Run(new[]
