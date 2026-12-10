@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityObj = UnityEngine.Object;
@@ -77,178 +78,6 @@ namespace AtMycelia.Hyphlow.EditorExt
         }
 
         /// <summary>
-        /// How many variables <see cref="MigrateFlowchart"/> would convert.
-        /// </summary>
-        public static int CountMigratable(Flowchart flowchart, Kinds kinds = Kinds.All)
-        {
-            if (flowchart == null)
-            {
-                return 0;
-            }
-
-            int migratableCount = kinds.HasFlag(Kinds.LegacyComponents) ?
-                CollectMigratable(flowchart).Count :
-                0;
-            int supersededCount = WithoutInherited(flowchart,
-                CollectSuperseded(flowchart.Variables, kinds), warn: false).Count;
-            return migratableCount + supersededCount;
-        }
-
-        private static List<LegacyVar> CollectMigratable(Flowchart flowchart,
-            List<Migration> migrations = null)
-        {
-            var results = new List<LegacyVar>();
-			LegacyVar[] found = flowchart.GetComponents<LegacyVar>();
-            for (int i = 0; i < found.Length; i++)
-            {
-				LegacyVar candidate = found[i];
-                if (candidate == null)
-                {
-                    continue;
-                }
-
-                if (PrefabUtility.IsPartOfPrefabInstance(candidate))
-                {
-                    string logMessage = $"Skipped legacy variable '{candidate.Key}' on " +
-                        $"'{flowchart.name}': it belongs to a prefab instance, so it has to be " +
-                        "migrated in the prefab itself.";
-                    Debug.LogWarning(logMessage, candidate);
-                    var newMigration = new Migration
-                    {
-                        Key = candidate.Key,
-                        FromType = candidate.GetType().Name,
-                        Source = flowchart.name,
-                        SkipReason = "It belongs to a prefab instance, so it has to be " +
-                            "migrated in the prefab itself"
-                    };
-                    migrations?.Add(newMigration);
-                    continue;
-                }
-
-                results.Add(candidate);
-            }
-
-            return results;
-        }
-
-        /// <summary>
-        /// Converts the flowchart's out-of-date variables and destroys the legacy components
-        /// they came from. Legacy variables that are part of a prefab instance are left alone,
-        /// since a scene can't remove components that belong to the prefab; the prefab itself
-        /// is where those get migrated. The converted variables take their originals' places
-        /// in the list, unless such a variable is left over (see <see cref="RestoreOrder"/>).
-        /// Returns how many were converted, and describes each one in
-        /// <paramref name="migrations"/> if it's given.
-        /// </summary>
-        public static int MigrateFlowchart(Flowchart flowchart, bool recordUndo,
-            List<Migration> migrations = null, Kinds kinds = Kinds.All)
-        {
-            if (flowchart == null)
-            {
-                return 0;
-            }
-
-            List<LegacyVar> legacyVars = kinds.HasFlag(Kinds.LegacyComponents) ?
-                CollectMigratable(flowchart, migrations) :
-                new List<LegacyVar>();
-            List<Muscariable> supersededMuscaris = CollectSuperseded(flowchart.Variables, kinds);
-            List<Muscariable> numerics = WithoutInherited(flowchart, supersededMuscaris,
-            warn: true, migrations);
-            bool noVarsToMigrate = legacyVars.Count == 0 && numerics.Count == 0;
-            if (noVarsToMigrate)
-            {
-                return 0;
-            }
-
-            if (recordUndo)
-            {
-                Undo.RecordObject(flowchart, "Migrate variables");
-            }
-
-            var intendedOrder = new List<IVariable>(flowchart.Variables);
-
-            for (int i = 0; i < legacyVars.Count; i++)
-            {
-				LegacyVar legacy = legacyVars[i];
-                // If this legacy var is still registered, remove it first so its ID/key can be reused.
-                flowchart.RemoveVariable(legacy);
-                Muscariable converted = ConvertKeepingIdentity(legacy, legacy.Scope);
-
-                // An earlier automatic migration may have already made a Muscariable out of
-                // this component and left the component behind. Adding another would only
-                // duplicate it under a new key.
-                Muscariable existing = FindEquivalent(flowchart.Variables, converted);
-                if (existing != null)
-                {
-                    if (legacy.ItemId != LegacyVar.InvalidID && legacy.ItemId != existing.ItemId)
-                    {
-                        RedirectReferences(flowchart, legacy.ItemId, existing.ItemId, recordUndo);
-                    }
-
-                    intendedOrder.RemoveAll(entry => ReferenceEquals(entry, legacy));
-                    migrations?.Add(new Migration
-                    {
-                        Key = legacy.Key,
-                        Kind = DuplicateKind,
-                        FromType = legacy.GetType().Name,
-                        ToType = existing.GetType().Name,
-                        Source = flowchart.name
-                    });
-                }
-                else
-                {
-                    flowchart.AddVariable(converted);
-                    NoteReplacement(intendedOrder, legacy, converted);
-                    migrations?.Add(Describe(legacy.Key, legacy, converted, flowchart.name));
-                }
-
-                if (recordUndo)
-                {
-                    Undo.DestroyObjectImmediate(legacy);
-                }
-                else
-                {
-                    UnityObj.DestroyImmediate(legacy);
-                }
-            }
-
-            for (int i = 0; i < numerics.Count; i++)
-            {
-                Muscariable old = numerics[i];
-                flowchart.RemoveVariable(old);
-                Muscariable replacement = Supersede(old, old.Scope);
-                flowchart.AddVariable(replacement);
-                NoteReplacement(intendedOrder, old, replacement);
-                Migration desc = Describe(old.Key, old, replacement, flowchart.name);
-                migrations?.Add(desc);
-            }
-
-            RestoreOrder(intendedOrder, flowchart.Variables, flowchart.ReorderVariables);
-
-            EditorUtility.SetDirty(flowchart);
-            flowchart.TryGetComponent<VariableManagerComponent>(out var manager);
-            if (manager != null)
-            {
-                EditorUtility.SetDirty(manager);
-            }
-
-            return legacyVars.Count + numerics.Count;
-        }
-
-        /// <summary>
-        /// How many variables <see cref="MigrateSet"/> would convert.
-        /// </summary>
-        public static int CountMigratable(VariableSet set, Kinds kinds = Kinds.All)
-        {
-            if (set == null)
-            {
-                return 0;
-            }
-
-            return CollectSuperseded(set.Variables, kinds).Count;
-        }
-
-        /// <summary>
         /// Converts the set's out-of-date Muscariables. Legacy (MonoBehaviour) Variables
         /// aren't handled, since a ScriptableObject can't hold components. The converted
         /// variables take their originals' places in the list. Returns how many were converted, and
@@ -263,21 +92,21 @@ namespace AtMycelia.Hyphlow.EditorExt
             }
 
             List<Muscariable> numerics = CollectSuperseded(set.Variables, kinds);
-            var intendedOrder = new List<IVariable>(set.Variables);
 
             #region Migrate Muscariables
             for (int i = 0; i < numerics.Count; i++)
             {
                 Muscariable old = numerics[i];
+                int index = IndexOfReference(set.Variables, old);
+                // ^We need this so we can make sure to keep the set's ordering intact
                 set.RemoveVariable(old);
+
                 Muscariable replacement = Supersede(old, AccessScope.Global);
-                set.AddVariable(replacement);
-                NoteReplacement(intendedOrder, old, replacement);
-                migrations?.Add(Describe(old.Key, old, replacement, string.Empty));
+                set.Insert(index, replacement);
+                Migration desc = Describe(old.Key, old, replacement, string.Empty);
+                migrations?.Add(desc);
             }
             #endregion
-
-            RestoreOrder(intendedOrder, set.Variables, set.ReorderVariables);
 
             int migrated = numerics.Count;
             if (migrated > 0)
@@ -288,14 +117,49 @@ namespace AtMycelia.Hyphlow.EditorExt
             return migrated;
         }
 
-        /// <summary>
-        /// Whether the variable is of one of the types that NumberMuscariable replaces.
-        /// </summary>
-        public static bool IsSupersededNumber(IVariable variable)
+        private static List<Muscariable> CollectSuperseded(IReadOnlyList<IVariable> variables,
+            Kinds kindsWeCareAbout)
         {
-            return variable is IntMuscariable ||
-                variable is FloatMuscariable ||
-                variable is DoubleMuscariable;
+            var results = new List<Muscariable>();
+            for (int i = 0; i < variables.Count; i++)
+            {
+                var current = variables[i];
+                if (IsSuperseded(current, kindsWeCareAbout))
+                {
+                    results.Add((Muscariable)current);
+                }
+            }
+            return results;
+        }
+
+        private static bool IsSuperseded(IVariable variable, Kinds kindsWeCareAbout)
+        {
+            bool supersededNumber = kindsWeCareAbout.HasFlag(Kinds.Numbers) && 
+            IsSupersededNumber(variable);
+            bool supersededVector = kindsWeCareAbout.HasFlag(Kinds.Vectors) && 
+            IsSupersededVector(variable);
+
+            return supersededNumber || supersededVector;
+        }
+
+        // By reference, since Muscariables compare by value
+        private static int IndexOfReference(IReadOnlyList<IVariable> list, IVariable item)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (ReferenceEquals(list[i], item))
+                {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        private static Muscariable Supersede(Muscariable old, AccessScope scope)
+        {
+            return IsSupersededVector(old) ? 
+            ToVector(old, scope) : 
+            ToNumber(old, scope);
         }
 
         /// <summary>
@@ -308,131 +172,50 @@ namespace AtMycelia.Hyphlow.EditorExt
                 variable is VectorFourMuscariable;
         }
 
-        private static bool IsSuperseded(IVariable variable, Kinds kindsWeCareAbout)
-        {
-            bool supersededNumber = kindsWeCareAbout.HasFlag(Kinds.Numbers) && IsSupersededNumber(variable);
-            bool supersededVector = kindsWeCareAbout.HasFlag(Kinds.Vectors) && IsSupersededVector(variable);
-            return supersededNumber || supersededVector;
-        }
-
-        private static Muscariable Supersede(Muscariable old, AccessScope scope)
-        {
-            return IsSupersededVector(old) ? 
-            ToVector(old, scope) : 
-            ToNumber(old, scope);
-        }
-
-        // Reference comparisons throughout, since Muscariables compare by value
-        private static void NoteReplacement(List<IVariable> intendedOrder, IVariable old,
-            IVariable replacement)
-        {
-            for (int i = 0; i < intendedOrder.Count; i++)
-            {
-                if (ReferenceEquals(intendedOrder[i], old))
-                {
-                    intendedOrder[i] = replacement;
-                    return;
-                }
-            }
-        }
-
         /// <summary>
-        /// Migrating removes each old variable and appends its replacement, so this puts the
-        /// replacements back where the originals were. It skips the reorder if a legacy
-        /// Variable is still registered (one on a prefab instance, say), since reordering
-        /// re-adds every variable, which would convert that one behind the user's back.
+        /// Keeps the dimension the old type had, and pads Vector2s and Vector3s with zeroes the
+        /// way VectorMuscariable does.
         /// </summary>
-        private static void RestoreOrder(List<IVariable> intendedOrder,
-            IReadOnlyList<IVariable> current, System.Action<IList<IVariable>> reorder)
+        private static VectorMuscariable ToVector(Muscariable old, AccessScope scope)
         {
-            var finalOrder = new List<IVariable>(current.Count);
-            for (int i = 0; i < intendedOrder.Count; i++)
+            Vector4 start, current;
+            VectorDimension dimension;
+            switch (old)
             {
-                if (ContainsReference(current, intendedOrder[i]))
-                {
-                    finalOrder.Add(intendedOrder[i]);
-                }
+                case VectorTwoMuscariable twoVar:
+                    start = new Vector4(twoVar.StartValue.x, twoVar.StartValue.y, 0f, 0f);
+                    current = new Vector4(twoVar.Value.x, twoVar.Value.y, 0f, 0f);
+                    dimension = VectorDimension.TwoD;
+                    break;
+
+                case VectorThreeMuscariable threeVar:
+                    start = new Vector4(threeVar.StartValue.x, threeVar.StartValue.y,
+                        threeVar.StartValue.z, 0f);
+                    current = new Vector4(threeVar.Value.x, threeVar.Value.y, threeVar.Value.z, 0f);
+                    dimension = VectorDimension.ThreeD;
+                    break;
+
+                case VectorFourMuscariable fourVar:
+                    start = fourVar.StartValue;
+                    current = fourVar.Value;
+                    dimension = VectorDimension.FourD;
+                    break;
+
+                default:
+                    string logMessage = $"{old.GetType().Name} isn't one of the types " +
+                    "VectorMuscariable replaces.";
+                    throw new System.ArgumentException(logMessage, nameof(old));
             }
 
-            for (int i = 0; i < current.Count; i++)
-            {
-                if (current[i] is LegacyVar)
-                {
-                    return;
-                }
-
-                if (!ContainsReference(finalOrder, current[i]))
-                {
-                    finalOrder.Add(current[i]);
-                }
-            }
-
-            bool alreadyInOrder = true;
-            for (int i = 0; i < current.Count && alreadyInOrder; i++)
-            {
-                alreadyInOrder = ReferenceEquals(current[i], finalOrder[i]);
-            }
-
-            if (!alreadyInOrder)
-            {
-                reorder(finalOrder);
-            }
-        }
-
-        private static bool ContainsReference(IReadOnlyList<IVariable> list, IVariable item)
-        {
-            for (int i = 0; i < list.Count; i++)
-            {
-                if (ReferenceEquals(list[i], item))
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private static Migration Describe(string key, IVariable from, IVariable to, string source)
-        {
-            return new Migration
-            {
-                Key = key,
-                FromType = from.GetType().Name,
-                ToType = to.GetType().Name,
-                Source = source
-            };
-        }
-    
-        private static Muscariable ConvertKeepingIdentity(LegacyVar legacy, AccessScope scope)
-        {
-            if (legacy is QuaternionVariable rotation)
-            {
-                return ToEulerVector(rotation, scope);
-            }
-
-            Muscariable migrated = legacy.ToMuscariable();
-            migrated.Key = legacy.Key;
-            migrated.ItemId = legacy.ItemId;
-            migrated.Scope = scope;
-            migrated.BoxedValue = legacy.BoxedValue;
-
-            return IsSuperseded(migrated, Kinds.All) ? 
-            Supersede(migrated, scope) : 
-            migrated;
-        }
-
-        // The raw x, y, z and w of a quaternion mean nothing to someone editing it
-        private static VectorMuscariable ToEulerVector(QuaternionVariable legacy, AccessScope scope)
-        {
             var vector = new VectorMuscariable
             {
-                Key = legacy.Key,
-                ItemId = legacy.ItemId,
+                Key = old.Key,
+                ItemId = old.ItemId,
                 Scope = scope,
-                Dimension = VectorDimension.ThreeD
+                Dimension = dimension
             };
-            Quaternion baseQuat = legacy.Value;
-            Vector4 initVal = (Vector4)baseQuat.eulerAngles;
-            vector.Init(initVal);
+            vector.Init(start); // Sets the start value, and the current one along with it
+            vector.Value = current;
             return vector;
         }
 
@@ -481,52 +264,6 @@ namespace AtMycelia.Hyphlow.EditorExt
         }
 
         /// <summary>
-        /// Keeps the dimension the old type had, and pads Vector2s and Vector3s with zeroes the
-        /// way VectorMuscariable does.
-        /// </summary>
-        private static VectorMuscariable ToVector(Muscariable old, AccessScope scope)
-        {
-            Vector4 start, current;
-            VectorDimension dimension;
-            switch (old)
-            {
-                case VectorTwoMuscariable twoVar:
-                    start = new Vector4(twoVar.StartValue.x, twoVar.StartValue.y, 0f, 0f);
-                    current = new Vector4(twoVar.Value.x, twoVar.Value.y, 0f, 0f);
-                    dimension = VectorDimension.TwoD;
-                    break;
-
-                case VectorThreeMuscariable threeVar:
-                    start = new Vector4(threeVar.StartValue.x, threeVar.StartValue.y,
-                        threeVar.StartValue.z, 0f);
-                    current = new Vector4(threeVar.Value.x, threeVar.Value.y, threeVar.Value.z, 0f);
-                    dimension = VectorDimension.ThreeD;
-                    break;
-
-                case VectorFourMuscariable fourVar:
-                    start = fourVar.StartValue;
-                    current = fourVar.Value;
-                    dimension = VectorDimension.FourD;
-                    break;
-
-                default:
-                    string logMessage = $"{old.GetType().Name} isn't one of the types VectorMuscariable replaces.";
-                    throw new System.ArgumentException(logMessage, nameof(old));
-            }
-
-            var vector = new VectorMuscariable
-            {
-                Key = old.Key,
-                ItemId = old.ItemId,
-                Scope = scope,
-                Dimension = dimension
-            };
-            vector.Init(start); // Sets the start value, and the current one along with it
-            vector.Value = current;
-            return vector;
-        }
-
-        /// <summary>
         /// A plain cast would turn a float like 0.4 into 0.4000000059604645, since that's the
         /// double closest to the float's exact binary value. Going through the float's shortest
         /// round-trip text gives the number the user actually typed.
@@ -540,6 +277,226 @@ namespace AtMycelia.Hyphlow.EditorExt
 
             string valueStr = value.ToString("R", CultureInfo.InvariantCulture);
             return double.Parse(valueStr, CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// How many variables <see cref="MigrateFlowchart"/> would convert.
+        /// </summary>
+        public static int CountMigratable(Flowchart flowchart, Kinds kinds = Kinds.All)
+        {
+            if (flowchart == null)
+            {
+                return 0;
+            }
+
+            int migratableCount = kinds.HasFlag(Kinds.LegacyComponents) ?
+                CollectMigratable(flowchart).Count :
+                0;
+            var supersededVars = CollectSuperseded(flowchart.Variables, kinds);
+            supersededVars = WithoutInherited(flowchart, supersededVars, warn: false);
+            int supersededCount = supersededVars.Count;
+            return migratableCount + supersededCount;
+        }
+
+        private static List<LegacyVar> CollectMigratable(Flowchart flowchart,
+            List<Migration> migrations = null)
+        {
+            var results = new List<LegacyVar>();
+			LegacyVar[] found = InListOrder(flowchart);
+            for (int i = 0; i < found.Length; i++)
+            {
+				LegacyVar candidate = found[i];
+                if (candidate == null)
+                {
+                    continue;
+                }
+
+                if (PrefabUtility.IsPartOfPrefabInstance(candidate))
+                {
+                    string logMessage = $"Skipped legacy variable '{candidate.Key}' on " +
+                        $"'{flowchart.name}': it belongs to a prefab instance, so it has to be " +
+                        "migrated in the prefab itself.";
+                    Debug.LogWarning(logMessage, candidate);
+                    var newMigration = new Migration
+                    {
+                        Key = candidate.Key,
+                        FromType = candidate.GetType().Name,
+                        Source = flowchart.name,
+                        SkipReason = "It belongs to a prefab instance, so it has to be " +
+                            "migrated in the prefab itself"
+                    };
+                    migrations?.Add(newMigration);
+                    continue;
+                }
+
+                results.Add(candidate);
+            }
+
+            return results;
+        }
+
+        // Each conversion gets appended, so going by the list (rather than by the order the
+        // components were added in) keeps the variables where the user had them. Components
+        // the list doesn't have go last.
+        private static LegacyVar[] InListOrder(Flowchart flowchart)
+        {
+            IReadOnlyList<IVariable> listed = flowchart.Variables;
+            return flowchart.GetComponents<LegacyVar>()
+                .OrderBy(component =>
+                {
+                    int index = IndexOfReference(listed, component);
+                    return index < 0 ? int.MaxValue : index;
+                })
+                .ToArray();
+        }
+
+        /// <summary>
+        /// Converts the flowchart's out-of-date variables and destroys the legacy components
+        /// they came from. Legacy variables that are part of a prefab instance are left alone,
+        /// since a scene can't remove components that belong to the prefab; the prefab itself
+        /// is where those get migrated. The converted variables take their originals' places
+        /// in the list, though legacy ones end up ahead of any that were left alone.
+        /// Returns how many were converted, and describes each one in
+        /// <paramref name="migrations"/> if it's given.
+        /// </summary>
+        public static int MigrateFlowchart(Flowchart flowchart, bool recordUndo,
+            List<Migration> migrations = null, Kinds kinds = Kinds.All)
+        {
+            if (flowchart == null)
+            {
+                return 0;
+            }
+
+            List<LegacyVar> legacyVars = kinds.HasFlag(Kinds.LegacyComponents) ?
+                CollectMigratable(flowchart, migrations) :
+                new List<LegacyVar>();
+            List<Muscariable> supersededMuscaris = CollectSuperseded(flowchart.Variables, kinds);
+            List<Muscariable> numerics = WithoutInherited(flowchart, supersededMuscaris,
+            warn: true, migrations);
+            bool noVarsToMigrate = legacyVars.Count == 0 && numerics.Count == 0;
+            if (noVarsToMigrate)
+            {
+                return 0;
+            }
+
+            if (recordUndo)
+            {
+                Undo.RecordObject(flowchart, "Migrate variables");
+            }
+
+            for (int i = 0; i < legacyVars.Count; i++)
+            {
+				LegacyVar legacy = legacyVars[i];
+                // If this legacy var is still registered, remove it first so its ID/key can be reused.
+                flowchart.RemoveVariable(legacy);
+                Muscariable converted = ConvertKeepingIdentity(legacy, legacy.Scope);
+
+                // An earlier automatic migration may have already made a Muscariable out of
+                // this component and left the component behind. Adding another would only
+                // duplicate it under a new key.
+                Muscariable existing = FindEquivalent(flowchart.Variables, converted);
+                if (existing != null)
+                {
+                    if (legacy.ItemId != LegacyVar.InvalidID && legacy.ItemId != existing.ItemId)
+                    {
+                        RedirectReferences(flowchart, legacy.ItemId, existing.ItemId, recordUndo);
+                    }
+
+                    migrations?.Add(new Migration
+                    {
+                        Key = legacy.Key,
+                        Kind = DuplicateKind,
+                        FromType = legacy.GetType().Name,
+                        ToType = existing.GetType().Name,
+                        Source = flowchart.name
+                    });
+                }
+                else
+                {
+                    flowchart.AddVariable(converted);
+                    migrations?.Add(Describe(legacy.Key, legacy, converted, flowchart.name));
+                }
+
+                if (recordUndo)
+                {
+                    Undo.DestroyObjectImmediate(legacy);
+                }
+                else
+                {
+                    UnityObj.DestroyImmediate(legacy);
+                }
+            }
+
+            for (int i = 0; i < numerics.Count; i++)
+            {
+                Muscariable old = numerics[i];
+                int index = IndexOfReference(flowchart.Variables, old);
+                flowchart.RemoveVariable(old);
+                Muscariable replacement = Supersede(old, old.Scope);
+                flowchart.Insert(index, replacement);
+                Migration desc = Describe(old.Key, old, replacement, flowchart.name);
+                migrations?.Add(desc);
+            }
+
+            EditorUtility.SetDirty(flowchart);
+            flowchart.TryGetComponent<VariableManagerComponent>(out var manager);
+            if (manager != null)
+            {
+                EditorUtility.SetDirty(manager);
+            }
+
+            return legacyVars.Count + numerics.Count;
+        }
+
+        /// <summary>
+        /// How many variables <see cref="MigrateSet"/> would convert.
+        /// </summary>
+        public static int CountMigratable(VariableSet set, Kinds kinds = Kinds.All)
+        {
+            if (set == null)
+            {
+                return 0;
+            }
+
+            return CollectSuperseded(set.Variables, kinds).Count;
+        }
+
+        /// <summary>
+        /// Whether the variable is of one of the types that NumberMuscariable replaces.
+        /// </summary>
+        public static bool IsSupersededNumber(IVariable variable)
+        {
+            return variable is IntMuscariable ||
+                variable is FloatMuscariable ||
+                variable is DoubleMuscariable;
+        }
+
+        private static Migration Describe(string key, IVariable from, IVariable to, string source)
+        {
+            return new Migration
+            {
+                Key = key,
+                FromType = from.GetType().Name,
+                ToType = to.GetType().Name,
+                Source = source
+            };
+        }
+    
+        private static Muscariable ConvertKeepingIdentity(LegacyVar legacy, AccessScope scope)
+        {
+            Muscariable migrated = legacy.ToMuscariable();
+            migrated.Key = legacy.Key;
+            migrated.ItemId = legacy.ItemId;
+            migrated.Scope = scope;
+            migrated.BoxedValue = legacy.BoxedValue;
+            if (migrated is QuaternionMuscariable rotation)
+            {
+                rotation.Init(rotation.Value);
+            }
+
+            return IsSuperseded(migrated, Kinds.All) ? 
+            Supersede(migrated, scope) : 
+            migrated;
         }
 
         // An instance or variant can't replace the variables it inherits without turning
@@ -709,20 +666,7 @@ namespace AtMycelia.Hyphlow.EditorExt
             }
         }
 
-        private static List<Muscariable> CollectSuperseded(IReadOnlyList<IVariable> variables,
-            Kinds kinds)
-        {
-            var results = new List<Muscariable>();
-            for (int i = 0; i < variables.Count; i++)
-            {
-                var current = variables[i];
-                if (IsSuperseded(current, kinds))
-                {
-                    results.Add((Muscariable)current);
-                }
-            }
-            return results;
-        }
+        
 
     }
 }

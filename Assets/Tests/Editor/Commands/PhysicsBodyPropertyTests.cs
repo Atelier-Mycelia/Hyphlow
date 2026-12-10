@@ -132,7 +132,7 @@ namespace VScriptingTests.Commands
             LegacyVariableConverter.MigrateFlowchart(_flowchart, recordUndo: false);
             _command.OnEnter();
 
-            Assert.IsInstanceOf<VectorMuscariable>(GetField<VariableReference>("_inOutVar").Variable);
+            Assert.IsInstanceOf<QuaternionMuscariable>(GetField<VariableReference>("_inOutVar").Variable);
             Assert.Less(Quaternion.Angle(Quaternion.Euler(0f, 90f, 0f), _body.rotation), 0.1f);
         }
 

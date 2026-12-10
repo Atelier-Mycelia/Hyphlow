@@ -215,6 +215,16 @@ namespace AtMycelia.Hyphlow
             return result;
         }
 
+        /// <summary>
+        /// Like <see cref="AddVariable(IVariable)"/>, but puts the variable at the given
+        /// position. See <see cref="VariableManager.Insert"/>.
+        /// </summary>
+        public virtual IVariable Insert(int index, IVariable toAdd)
+        {
+            var result = _varManager.Insert(index, toAdd);
+            return result;
+        }
+
         public event Action VariablesReordered
         {
             add

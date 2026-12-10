@@ -218,6 +218,30 @@ namespace AtMycelia.Hyphlow
         public Muscariable AddAsMuscari(IVariable toAdd)
         {
             EnsureInitialized();
+            return InsertAsMuscari(_muscariables.Count, toAdd);
+        }
+
+        /// <summary>
+        /// Like <see cref="AddVariable(IVariable)"/>, but puts the variable at the given
+        /// position among the Muscariables (which come first in <see cref="Variables"/>)
+        /// rather than at the end of them. Returns the Muscariable that was added, or null
+        /// if the variable was already registered and thus not added.
+        /// </summary>
+        public Muscariable Insert(int index, IVariable toAdd)
+        {
+            EnsureInitialized();
+            if (index < 0 || index > _muscariables.Count)
+            {
+                string errorMessage = $"Index {index} is out of range for inserting. Valid range is " +
+                    $"0 to {_muscariables.Count}. No variable added.";
+                throw new ArgumentOutOfRangeException(nameof(index), errorMessage);
+            }
+
+            return InsertAsMuscari(index, toAdd);
+        }
+
+        private Muscariable InsertAsMuscari(int index, IVariable toAdd)
+        {
             if (IsRegistered(toAdd))
             {
                 return null;
@@ -244,26 +268,26 @@ namespace AtMycelia.Hyphlow
                     return null;
                 }
             }
-            Integrate(muscari);
+            Integrate(muscari, index);
             return muscari;
         }
-
 
         /// <summary>
         /// Adds the given Muscariable to the caches, ensuring it has a valid ID and key, 
         /// and setting its owner and parent flowchart references. Also sends the signal
         /// for var-adding.
         /// </summary>
-        private void Integrate(Muscariable toAdd)
+        private void Integrate(Muscariable toAdd, int? index = null)
         {
             toAdd.Key = UniqueKeyGenerator.GetUniqueKeyFor(toAdd.Key, Variables, null);
             toAdd.ParentFlowchart = VarOwner as Flowchart;
             toAdd.Owner = _varOwner;
 
-            AddToCaches(toAdd);
+            AddToCaches(toAdd, index: index);
         }
 
-        private void AddToCaches(IVariable toAdd, bool triggerSignals = true)
+        // The index is only for Muscariables, with null meaning the end
+        private void AddToCaches(IVariable toAdd, bool triggerSignals = true, int? index = null)
         {
             if (triggerSignals)
             {
@@ -272,7 +296,7 @@ namespace AtMycelia.Hyphlow
 
             if (toAdd is Muscariable)
             {
-                _muscariables.Add(toAdd as Muscariable);
+                _muscariables.Insert(index ?? _muscariables.Count, toAdd as Muscariable);
             }
             else if (toAdd is Variable)
             {

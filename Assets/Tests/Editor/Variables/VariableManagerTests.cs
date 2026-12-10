@@ -56,6 +56,44 @@ namespace VScriptingTests.Variables
         }
 
         [Test]
+        public void Insert_PutsTheVariableAtTheGivenPosition()
+        {
+            _manager.AddNewMuscari<string, StringMuscariable>("first", "a");
+            _manager.AddNewMuscari<string, StringMuscariable>("last", "c");
+
+            var middle = new StringMuscariable { Key = "middle" };
+            Muscariable added = _manager.Insert(1, middle);
+
+            CollectionAssert.AreEqual(new[] { "first", "middle", "last" },
+                _manager.Variables.Select(variable => variable.Key).ToArray());
+            Assert.AreSame(added, _manager.GetVariable(added.ItemId));
+            Assert.AreEqual(3, _manager.Variables.Select(variable => variable.ItemId).Distinct().Count());
+        }
+
+        [Test]
+        public void Insert_OutOfRange_ThrowsAndAddsNothing()
+        {
+            var variable = new StringMuscariable { Key = "stray" };
+
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => _manager.Insert(1, variable));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => _manager.Insert(-1, variable));
+            Assert.AreEqual(0, _manager.VariableCount);
+        }
+
+        [Test]
+        public void VariableSetInsert_PassesTheJobToItsManager()
+        {
+            var set = ScriptableObject.CreateInstance<VariableSet>();
+            _toDestroy.Add(set);
+            set.AddVariable(new StringMuscariable { Key = "last" });
+
+            set.Insert(0, new StringMuscariable { Key = "first" });
+
+            CollectionAssert.AreEqual(new[] { "first", "last" },
+                set.Variables.Select(variable => variable.Key).ToArray());
+        }
+
+        [Test]
         public void Clear_EmptiesInternalLegacyAndMuscariableLists()
         {
             GameObject host = CreateHostWithFlowchart("VariableManagerTests_LegacyVarHost");

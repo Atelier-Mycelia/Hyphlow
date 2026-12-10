@@ -1064,6 +1064,16 @@ namespace AtMycelia.Hyphlow
             return VariableManager.AddVariable(toAdd);
         }
 
+        /// <summary>
+        /// Like <see cref="AddVariable(IVariable)"/>, but puts the variable at the given
+        /// position. See <see cref="Hyphlow.VariableManager.Insert"/>.
+        /// </summary>
+        public virtual IVariable Insert(int index, IVariable toAdd)
+        {
+            EnsureSubmanagerComponents();
+            return _varManager.Insert(index, toAdd);
+        }
+
         public virtual void RemoveVariable(IVariable toRemove)
         {
             VariableManager.RemoveVariable(toRemove);

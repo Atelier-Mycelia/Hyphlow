@@ -151,6 +151,14 @@ namespace AtMycelia.Hyphlow
             return _variableManager.AddVariable(toAdd);
         }
 
+        /// <summary>
+        /// See <see cref="VariableManager.Insert"/>.
+        /// </summary>
+        public Muscariable Insert(int index, IVariable toAdd)
+        {
+            return _variableManager.Insert(index, toAdd);
+        }
+
         public void RemoveVariable(IVariable toRemove)
         {
             _variableManager.RemoveVariable(toRemove);

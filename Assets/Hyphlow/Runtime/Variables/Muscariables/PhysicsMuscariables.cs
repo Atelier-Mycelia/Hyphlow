@@ -6,6 +6,94 @@ using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
+    /// <summary>
+    /// Holds a rotation. Vector3s and Vector4s are accepted wherever a Quaternion is,
+    /// and read as Euler angles in degrees.
+    /// </summary>
+    [Serializable]
+    [VariableInfo("Physics", "Quaternion", typeof(Quaternion))]
+    public class QuaternionMuscariable : Muscariable<Quaternion>
+    {
+        // The default Quaternion is all zeros, which isn't a rotation
+        public QuaternionMuscariable() : base(Quaternion.identity) { }
+
+        public static bool CanBecomeRotation(Type type)
+        {
+            return type == typeof(Quaternion) || HoldsEulerAngles(type);
+        }
+
+        public static bool HoldsEulerAngles(Type type)
+        {
+            return type == typeof(Vector3) || type == typeof(Vector4);
+        }
+
+        public static Quaternion ToRotation(object value)
+        {
+            switch (value)
+            {
+                case Vector3 euler: return Quaternion.Euler(euler);
+                case Vector4 euler: return Quaternion.Euler(euler.x, euler.y, euler.z);
+                case Quaternion rotation:
+                    bool allZeros = rotation.x == 0f && rotation.y == 0f &&
+                        rotation.z == 0f && rotation.w == 0f;
+                    return allZeros ?
+                        Quaternion.identity :
+                        rotation;
+                default: return Quaternion.identity;
+            }
+        }
+
+        public override bool IsArithmeticSupported(SetOperator setOperator)
+        {
+            return setOperator == SetOperator.Multiply || base.IsArithmeticSupported(setOperator);
+        }
+
+        public override void Apply(SetOperator setOperator, object toApply)
+        {
+            base.Apply(setOperator, FilterForValueSet(toApply));
+        }
+
+        public override void Apply(SetOperator setOperator, Quaternion toApply)
+        {
+            if (setOperator == SetOperator.Multiply)
+            {
+                Value = Value * toApply;
+                return;
+            }
+
+            base.Apply(setOperator, toApply);
+        }
+
+        public override bool Evaluate(CompareOperator op, object value)
+        {
+            return base.Evaluate(op, FilterForValueSet(value));
+        }
+
+        // Different components can describe the same rotation, so we compare the angle between
+        public override bool Evaluate(CompareOperator op, Quaternion toCompareTo)
+        {
+            bool sameRotation = Quaternion.Angle(Value, toCompareTo) == 0f;
+            switch (op)
+            {
+                case CompareOperator.Equals: return sameRotation;
+                case CompareOperator.NotEquals: return !sameRotation;
+                default: return base.Evaluate(op, toCompareTo);
+            }
+        }
+
+        protected override bool CanHoldAsValue(object obj)
+        {
+            return obj != null && CanBecomeRotation(obj.GetType());
+        }
+
+        protected override object FilterForValueSet(object valueToConvert)
+        {
+            return CanHoldAsValue(valueToConvert) ?
+                ToRotation(valueToConvert) :
+                valueToConvert;
+        }
+    }
+
     [Serializable]
     [VariableInfo("Physics/ThreeD", "ColliderThreeD", typeof(Collider))]
     [MovedFrom(true, "AtMycelia.Hyphlow", 
