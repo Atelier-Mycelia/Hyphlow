@@ -56,5 +56,25 @@ namespace AtMycelia.Hyphlow
         {
         }
 
+        // Where Fungus kept the variable and the constant
+        [SerializeField]
+        [HideInInspector]
+        public Matrix4x4Variable matrix4x4Ref;
+
+        [SerializeField]
+        [HideInInspector]
+        public Matrix4x4 matrix4x4Val;
+
+        protected override Variable LegacyVarRef
+        {
+            get => matrix4x4Ref;
+            set => matrix4x4Ref = value as Matrix4x4Variable;
+        }
+
+        protected override Matrix4x4 LegacyLiteralVal
+        {
+            get => matrix4x4Val;
+            set => matrix4x4Val = value;
+        }
     }
 }

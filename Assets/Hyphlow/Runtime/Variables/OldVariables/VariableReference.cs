@@ -207,18 +207,32 @@ namespace AtMycelia.Hyphlow
                     Debug.LogError($"VariableReference: Variable content type {contentType} is not " +
                         $"assignable to target type {targetType}.");
                 }
-                else if (VectorConversion.TryConvert(varToFetchFrom.BoxedValue, targetType,
-                    out object vector))
-                {
-                    result = (T)vector;
-                }
                 else
                 {
-                    result = (T)varToFetchFrom.BoxedValue;
+                    result = ConvertedTo<T>(varToFetchFrom.BoxedValue);
                 }
             }
 
             return result;
+        }
+
+        // A cast only unboxes to the exact type, so a compatible number (such as the double
+        // in a Number variable read as a float) has to be converted
+        private static T ConvertedTo<T>(object value)
+        {
+            var targetType = typeof(T);
+            if (VectorConversion.TryConvert(value, targetType, out object vector))
+            {
+                return (T)vector;
+            }
+
+            if (value is System.IConvertible && !targetType.IsInstanceOfType(value))
+            {
+                return (T)System.Convert.ChangeType(value, targetType,
+                    System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            return (T)value;
         }
 
         public void SetValue<T>(T val)

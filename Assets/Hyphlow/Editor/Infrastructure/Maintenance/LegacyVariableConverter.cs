@@ -18,6 +18,9 @@ namespace AtMycelia.Hyphlow.EditorExt
     ///   integers, floats and doubles skip the middle step and go straight to that.)
     /// - VectorTwo, VectorThree and VectorFour Muscariables, which become VectorMuscariables.
     ///   (Legacy Vector2s, Vector3s and Vector4s skip the middle step here too.)
+    ///
+    /// Legacy Quaternions have no Muscariable of their own: they become VectorMuscariables
+    /// holding their Euler angles.
     /// </summary>
     public static class LegacyVariableConverter
     {
@@ -359,6 +362,11 @@ namespace AtMycelia.Hyphlow.EditorExt
 
         private static Muscariable ConvertKeepingIdentity(Variable legacy, AccessScope scope)
         {
+            if (legacy is QuaternionVariable rotation)
+            {
+                return ToEulerVector(rotation, scope);
+            }
+
             Muscariable migrated = legacy.ToMuscariable();
             migrated.Key = legacy.Key;
             migrated.ItemId = legacy.ItemId;
@@ -368,6 +376,20 @@ namespace AtMycelia.Hyphlow.EditorExt
             return IsSuperseded(migrated, Kinds.All) ? 
             Supersede(migrated, scope) : 
             migrated;
+        }
+
+        // The raw x, y, z and w of a quaternion mean nothing to someone editing it
+        private static VectorMuscariable ToEulerVector(QuaternionVariable legacy, AccessScope scope)
+        {
+            var vector = new VectorMuscariable
+            {
+                Key = legacy.Key,
+                ItemId = legacy.ItemId,
+                Scope = scope,
+                Dimension = VectorDimension.ThreeD
+            };
+            vector.Init((Vector4)legacy.Value.eulerAngles);
+            return vector;
         }
 
         /// <summary>
