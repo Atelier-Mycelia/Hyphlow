@@ -239,9 +239,9 @@ protected Vector3Data vector3Data;
 #endif
         }
 
-        public override void ApplyBackwardsCompatibility()
+        public override void UpgradeLegacyData()
         {
-            base.ApplyBackwardsCompatibility();
+            base.UpgradeLegacyData();
             if (Application.isPlaying)
             {
                 return;

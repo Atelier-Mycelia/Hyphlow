@@ -510,7 +510,7 @@ MonoBehaviour:
   _scope: 0
   _key: spawnForce
   _itemId: 4
-  oldItemID: 0
+  _oldItemID: 0
   _owner: {fileID: 114526636883379746}
   _value: {x: 0, y: 10}
 --- !u!114 &114751314740007556
@@ -561,7 +561,7 @@ MonoBehaviour:
   _scope: 0
   _key: destroyDelay
   _itemId: 5
-  oldItemID: 0
+  _oldItemID: 0
   _owner: {fileID: 114526636883379746}
   _value: 3
 --- !u!114 &114182131449558960

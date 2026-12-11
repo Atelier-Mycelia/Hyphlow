@@ -119,9 +119,9 @@ namespace AtMycelia.Hyphlow
                 base.HasReference(variable);
         }
 
-        public override void ApplyBackwardsCompatibility()
+        public override void UpgradeLegacyData()
         {
-            base.ApplyBackwardsCompatibility();
+            base.UpgradeLegacyData();
             if (_oldModifySourceLooping)
             {
                 _modifySourceLooping.Value = _oldModifySourceLooping;

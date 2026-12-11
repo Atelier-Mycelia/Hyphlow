@@ -95,9 +95,9 @@ protected VariableReference stringVariable = new VariableReference();
             }
         }
 
-        public override void ApplyBackwardsCompatibility()
+        public override void UpgradeLegacyData()
         {
-            base.ApplyBackwardsCompatibility();
+            base.UpgradeLegacyData();
             EnsureLegacyVarIdsAreValid();
 
             if (_oldTargetText != null)

@@ -69,9 +69,9 @@ namespace AtMycelia.Hyphlow
             return new Color32(253, 253, 150, 255);
         }
 
-        public override void ApplyBackwardsCompatibility()
+        public override void UpgradeLegacyData()
         {
-            base.ApplyBackwardsCompatibility();
+            base.UpgradeLegacyData();
             if (Variable.CanBeLinkedTo(_oldVariable))
             {
                 _variable.Variable = _oldVariable;

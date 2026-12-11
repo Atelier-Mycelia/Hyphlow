@@ -22,9 +22,9 @@ namespace AtMycelia.Hyphlow.Legacy
         [HideInInspector]
         [SerializeField] protected string _oldMessage = "";
 
-        public override void ApplyBackwardsCompatibility()
+        public override void UpgradeLegacyData()
         {
-            base.ApplyBackwardsCompatibility();
+            base.UpgradeLegacyData();
             if (!string.IsNullOrEmpty(_oldMessage))
             {
                 _message.Value = _oldMessage;

@@ -46,9 +46,9 @@ namespace AtMycelia.Hyphlow
             return CommandColors.Label;
         }
 
-        public override void ApplyBackwardsCompatibility()
+        public override void UpgradeLegacyData()
         {
-            base.ApplyBackwardsCompatibility();
+            base.UpgradeLegacyData();
             if (!string.IsNullOrEmpty(key))
             {
                 _key.Value = key;

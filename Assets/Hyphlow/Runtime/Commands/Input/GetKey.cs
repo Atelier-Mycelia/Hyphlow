@@ -180,9 +180,9 @@ namespace AtMycelia.Hyphlow
             return result;
         }
 
-        public override void ApplyBackwardsCompatibility()
+        public override void UpgradeLegacyData()
         {
-            base.ApplyBackwardsCompatibility();
+            base.UpgradeLegacyData();
             if (Variable.CanBeLinkedTo(_oldOutValue))
             {
                 _outValue.Variable = _oldOutValue;

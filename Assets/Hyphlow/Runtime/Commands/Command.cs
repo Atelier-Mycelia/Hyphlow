@@ -17,7 +17,7 @@ namespace AtMycelia.Hyphlow
     [ExecuteInEditMode]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public abstract class Command : MonoBehaviour, IVariableReference, IRefreshable, IOnPreCutHandler,
-        ISerializationCallbackReceiver, IBackwardsCompatibilityApplier, ICommand
+        ISerializationCallbackReceiver, ICommand
     {
         [FormerlySerializedAs("commandId")]
         [FormerlySerializedAs("itemId")]
@@ -80,7 +80,7 @@ namespace AtMycelia.Hyphlow
         protected virtual void OnEnable()
         {
             RefreshForVarDataStability();
-            ApplyBackwardsCompatibility();
+            UpgradeLegacyData();
         }
 
         /// <summary>
@@ -537,7 +537,12 @@ namespace AtMycelia.Hyphlow
 
         }
 
-        public virtual void ApplyBackwardsCompatibility()
+        /// <summary>
+        /// Moves data saved by older versions (or Fungus) into the fields that replaced it.
+        /// Runs as the Command is enabled, and when Hyphration migrates it. Overrides call
+        /// the base first, and leave an old field alone if it can't be moved yet.
+        /// </summary>
+        public virtual void UpgradeLegacyData()
         {
             EnsureLegacyVarIdsAreValid();
         }

@@ -23,8 +23,7 @@ namespace AtMycelia.Hyphlow
 	[RequireComponent(typeof(Flowchart))]
 	[AddComponentMenu("")]
 	[ExecuteInEditMode]
-	public class EventHandler : MonoBehaviour, IEventHandler, ISerializationCallbackReceiver,
-		IBackwardsCompatibilityApplier
+	public class EventHandler : MonoBehaviour, IEventHandler, ISerializationCallbackReceiver
 	{
 		[SerializeField, HideInInspector]
 		[FormerlySerializedAs("parentSequence")]
@@ -230,7 +229,12 @@ namespace AtMycelia.Hyphlow
 			}
 		}
 
-		public virtual void ApplyBackwardsCompatibility()
+		/// <summary>
+		/// Moves data saved by older versions (or Fungus) into the fields that replaced it.
+		/// Nothing calls this for Hyphlow's own handlers anymore, since Hyphration turns
+		/// them into Hyphandlers and reads their old fields itself.
+		/// </summary>
+		public virtual void UpgradeLegacyData()
 		{
 
 		}

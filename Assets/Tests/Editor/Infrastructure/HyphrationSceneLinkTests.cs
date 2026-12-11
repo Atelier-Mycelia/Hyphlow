@@ -428,6 +428,67 @@ namespace VScriptingTests.Infrastructure
 			CollectionAssert.IsEmpty(failures);
 		}
 
+		[Test]
+		public void OpeningASceneWithFungusVariables_GivesTheNoticeOnce()
+		{
+			Flowchart flowchart = NewFlowchart("Owner");
+			AddWaitUsing(flowchart, AddFungusFloat(flowchart));
+
+			Scene scene = default;
+			int onFirstOpening = CountNotices(() => scene = SaveAndReopen());
+			int onSecondOpening = CountNotices(() => Reload(scene));
+
+			Assert.AreEqual(1, onFirstOpening);
+			Assert.AreEqual(0, onSecondOpening, "Once per session is enough.");
+		}
+
+		// Data saved by Hyphlow or Amanita works as it is, so there's nothing to point out
+		[Test]
+		public void OpeningASceneWhoseLegacyVariablesHaveIds_GivesNoNotice()
+		{
+			Flowchart flowchart = NewFlowchart("Owner");
+			AddWaitUsing(flowchart, AddLegacyFloat(flowchart));
+
+			Assert.AreEqual(0, CountNotices(() => SaveAndReopen()));
+		}
+
+		[Test]
+		public void MigratedScene_HasNothingLeftToPointOut()
+		{
+			Flowchart flowchart = NewFlowchart("Owner");
+			AddWaitUsing(flowchart, AddFungusFloat(flowchart));
+			Scene scene = default;
+			CountNotices(() => scene = SaveAndReopen());
+
+			Migrate(FlowchartIn(scene, "Owner"));
+
+			CollectionAssert.IsEmpty(HyphrationNotice.FungusVariablesIn(scene));
+		}
+
+		private static int CountNotices(Action whileListening)
+		{
+			int count = 0;
+			void Count(string message, string stackTrace, LogType type)
+			{
+				if (type == LogType.Warning && message.Contains("Fungus-era variable"))
+				{
+					count++;
+				}
+			}
+
+			Application.logMessageReceived += Count;
+			try
+			{
+				whileListening();
+			}
+			finally
+			{
+				Application.logMessageReceived -= Count;
+			}
+
+			return count;
+		}
+
 		private static FloatVariable AddFungusFloat(Flowchart flowchart)
 		{
 			FloatVariable legacy = AddLegacyFloat(flowchart);

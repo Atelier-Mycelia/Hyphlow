@@ -405,9 +405,9 @@ protected CallMode callMode;
 
         #endregion
 
-        public override void ApplyBackwardsCompatibility()
+        public override void UpgradeLegacyData()
         {
-            base.ApplyBackwardsCompatibility();
+            base.UpgradeLegacyData();
 
             if (!string.IsNullOrEmpty(description))
             {

@@ -23,7 +23,7 @@ namespace AtMycelia.Hyphlow
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Flowchart : MonoBehaviour, IReorderableMuscariableSource,
         IForceResetUidHandler, IHasResettableUniqueID, ISerializationCallbackReceiver, ITearDownResponder, IRefreshable,
-        IBackwardsCompatibilityApplier, IBlockSource, ICommandRemovable
+        IBlockSource, ICommandRemovable
     {
         [SerializeField, HideInInspector] private VariableManagerComponent _varManager;
         [SerializeField, HideInInspector] private BlockExecutionManagerComponent _execManager;
@@ -1047,10 +1047,6 @@ namespace AtMycelia.Hyphlow
                 success = success | Remove(toUnregister[i]);
             }
             return success;
-        }
-
-        public virtual void ApplyBackwardsCompatibility()
-        {
         }
 
         public virtual void OnAfterDeserialize()

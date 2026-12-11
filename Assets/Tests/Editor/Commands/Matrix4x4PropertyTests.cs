@@ -50,7 +50,7 @@ namespace VScriptingTests.Commands
             legacy.Key = "Out";
             legacy.ItemId = 7;
             SetField("_oldInOutVar", legacy);
-            _command.ApplyBackwardsCompatibility();
+            _command.UpgradeLegacyData();
             Configure(BaseVariableProperty.GetSet.Get, Matrix4x4Property.Property.M00);
             Data.Value = Matrix4x4.Scale(new Vector3(3f, 1f, 1f));
 

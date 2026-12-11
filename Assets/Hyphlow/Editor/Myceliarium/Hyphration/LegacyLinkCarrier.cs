@@ -94,7 +94,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 			{
 				try
 				{
-					command.ApplyBackwardsCompatibility();
+					command.UpgradeLegacyData();
 					EditorUtility.SetDirty(command);
 				}
 				catch (Exception e)

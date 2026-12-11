@@ -108,9 +108,9 @@ namespace AtMycelia.Hyphlow
 
         #region backwards compat
 
-        public override void ApplyBackwardsCompatibility()
+        public override void UpgradeLegacyData()
         {
-            base.ApplyBackwardsCompatibility();
+            base.UpgradeLegacyData();
             if (Variable.CanBeLinkedTo(_oldVariable))
             {
                 _anyVar.LhsVariable = _oldVariable;
@@ -147,7 +147,7 @@ namespace AtMycelia.Hyphlow
             }
             else
             {
-                ApplyBackwardsCompatibility();
+                UpgradeLegacyData();
             }
         }
         #endregion

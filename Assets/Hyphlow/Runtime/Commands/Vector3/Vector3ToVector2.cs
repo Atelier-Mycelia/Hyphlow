@@ -58,9 +58,9 @@ namespace AtMycelia.Hyphlow
             return false;
         }
 
-        public override void ApplyBackwardsCompatibility()
+        public override void UpgradeLegacyData()
         {
-            base.ApplyBackwardsCompatibility();
+            base.UpgradeLegacyData();
             _oldVecThree?.CarryLegacyData();
             _oldVecTwo?.CarryLegacyData();
 

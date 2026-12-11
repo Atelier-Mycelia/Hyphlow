@@ -127,7 +127,7 @@ namespace VScriptingTests.Commands
             legacy.ItemId = 7;
             legacy.Value = Quaternion.Euler(0f, 90f, 0f);
             SetField("_oldInOutVar", legacy);
-            _command.ApplyBackwardsCompatibility();
+            _command.UpgradeLegacyData();
             Configure(BaseVariableProperty.GetSet.Set, RigidbodyProperty.Property.Rotation);
 
             HyphrationMigrators.Migrate(_flowchart, new HyphrationLogEntry());
