@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using AtMycelia.Hyphlow;
+using AtMycelia.Hyphlow.EditorExt;
 using AtMycelia.Hyphlow.MyceliariumInt;
 using NUnit.Framework;
 using UnityEditor;
@@ -75,6 +76,48 @@ namespace VScriptingTests.Infrastructure
 
 				CollectionAssert.AreEqual(new[] { "second", "first" },
 					flowchart.Variables.Select(variable => variable.Key).ToArray());
+			}
+			finally
+			{
+				Object.DestroyImmediate(holder);
+			}
+		}
+
+		[Test]
+		public void RemovingADuplicate_RedirectsReferencesOnInactiveChildObjectsToo()
+		{
+			var holder = new GameObject("HyphrationMigratorTests_Parent");
+			try
+			{
+				// What an earlier automatic migration leaves: a Muscariable, and the legacy
+				// component it was made from, under another id
+				var flowchart = holder.AddComponent<Flowchart>();
+				Muscariable existing = flowchart.AddNewVariableOfContentType<string>("name", "Ann",
+					AccessScope.Public);
+				var legacy = holder.AddComponent<StringVariable>();
+				legacy.Key = "name";
+				legacy.Value = "Ann";
+				legacy.Scope = AccessScope.Public;
+				legacy.ItemId = (byte)(existing.ItemId + 8);
+
+				var child = new GameObject("Child");
+				child.transform.SetParent(holder.transform);
+				child.AddComponent<Flowchart>();
+				var command = child.AddComponent<SetVariable>();
+				var serialized = new SerializedObject(command);
+				serialized.FindProperty("_anyVar._varRef._owningSource").objectReferenceValue = flowchart;
+				serialized.FindProperty("_anyVar._varRef._itemId").intValue = legacy.ItemId;
+				serialized.ApplyModifiedPropertiesWithoutUndo();
+				child.SetActive(false);
+
+				var entry = new HyphrationLogEntry();
+				new LegacyVariableMigrator().Migrate(flowchart, entry);
+
+				Assert.AreEqual(HyphrationMigration.DuplicateKind, entry.Migrations[0].Kind,
+					"The component should have been seen as a duplicate");
+				serialized.Update();
+				Assert.AreEqual(existing.ItemId,
+					serialized.FindProperty("_anyVar._varRef._itemId").intValue);
 			}
 			finally
 			{

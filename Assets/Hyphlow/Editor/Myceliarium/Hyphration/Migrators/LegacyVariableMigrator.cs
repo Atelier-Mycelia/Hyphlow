@@ -146,10 +146,8 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 		private static Muscariable ToCurrentMuscariable(LegacyVar legacy)
 		{
 			Muscariable converted = legacy.ToMuscariable();
-			if (converted is QuaternionMuscariable rotation)
-			{
-				rotation.Init(rotation.Value);
-			}
+			// The saved value is what it would've started with, had it never been migrated
+			converted.Init(converted.BoxedValue);
 
 			return SupersededVariableMigrator.UpToDate(converted);
 		}

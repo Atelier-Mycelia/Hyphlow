@@ -283,6 +283,12 @@ namespace AtMycelia.Hyphlow
             toAdd.ParentFlowchart = VarOwner as Flowchart;
             toAdd.Owner = _varOwner;
 
+            // One that joins mid-game starts with what it has now
+            if (VarOwner is UnityObj ownerUnityObj && Application.IsPlaying(ownerUnityObj))
+            {
+                RecordStartValue(toAdd, playing: true);
+            }
+
             AddToCaches(toAdd, index: index);
         }
 
@@ -337,10 +343,27 @@ namespace AtMycelia.Hyphlow
                 EnsureValidAndUniqueIdsForAllOurVars();
                 foreach (var elem in _lookup.Values)
                 {
-                    elem.Init(elem.BoxedValue);
+                    RecordStartValue(elem, Application.IsPlaying(ownerUnityObj));
                 }
             }
             Refresh();
+        }
+
+        // Only once per variable while playing, or disabling and re-enabling a Flowchart
+        // would make whatever its variables had changed to the new start values
+        private static void RecordStartValue(IVariable variable, bool playing)
+        {
+            if (variable is not Muscariable muscari)
+            {
+                variable.Init(variable.BoxedValue); // Legacy ones guard themselves
+                return;
+            }
+
+            if (!muscari.StartValueRecordedInPlay)
+            {
+                muscari.Init(muscari.BoxedValue);
+                muscari.StartValueRecordedInPlay = playing;
+            }
         }
 
         /// <summary>
@@ -588,7 +611,9 @@ namespace AtMycelia.Hyphlow
         {
             EnsureInitialized();
             Muscariable muscaVar = VariableFactory.CreateByContentType(contentType, null);
+            muscaVar.Key = key;
             muscaVar.BoxedValue = defaultValue;
+            muscaVar.Init(muscaVar.BoxedValue);
             muscaVar.Scope = scope;
             Integrate(muscaVar);
             return muscaVar;

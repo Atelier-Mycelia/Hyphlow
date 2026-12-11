@@ -159,14 +159,22 @@ protected bool cachedIsTrigger;
                 colliderRef = hostGO.GetComponent<Collider>();
         }
 
+        // Our reference lives outside _value, which the base class writes straight to, so
+        // these two pass the result on to Value
+        public override object BoxedValue
+        {
+            get => Value;
+            set
+            {
+                base.BoxedValue = value;
+                Value = _value;
+            }
+        }
+
         public override void OnReset()
         {
             base.OnReset();
-            colliderRef = null;
-            hostGO = null;
-            cachedCenter = Vector3.zero;
-            cachedSize = Vector3.zero;
-            cachedIsTrigger = false;
+            Value = _value;
         }
 
         public override void Apply(SetOperator setOperator, Collider toApply)
@@ -258,14 +266,22 @@ protected bool cachedIsTrigger;
                 colliderRef = hostGO.GetComponent<Collider2D>();
         }
 
+        // Our reference lives outside _value, which the base class writes straight to, so
+        // these two pass the result on to Value
+        public override object BoxedValue
+        {
+            get => Value;
+            set
+            {
+                base.BoxedValue = value;
+                Value = _value;
+            }
+        }
+
         public override void OnReset()
         {
             base.OnReset();
-            colliderRef = null;
-            hostGO = null;
-            cachedOffset = Vector2.zero;
-            cachedSize = Vector2.zero;
-            cachedIsTrigger = false;
+            Value = _value;
         }
 
         public override void Apply(SetOperator setOperator, Collider2D toApply)
@@ -327,11 +343,22 @@ protected GameObject hostGO;
             if (rigidbodyRef == null && hostGO != null)
                 rigidbodyRef = hostGO.GetComponent<Rigidbody>();
         }
+        // Our reference lives outside _value, which the base class writes straight to, so
+        // these two pass the result on to Value
+        public override object BoxedValue
+        {
+            get => Value;
+            set
+            {
+                base.BoxedValue = value;
+                Value = _value;
+            }
+        }
+
         public override void OnReset()
         {
             base.OnReset();
-            rigidbodyRef = null;
-            hostGO = null;
+            Value = _value;
         }
         public override void Apply(SetOperator setOperator, Rigidbody toApply)
         {
@@ -390,11 +417,22 @@ protected GameObject hostGO;
             if (rigidbodyRef == null && hostGO != null)
                 rigidbodyRef = hostGO.GetComponent<Rigidbody2D>();
         }
+        // Our reference lives outside _value, which the base class writes straight to, so
+        // these two pass the result on to Value
+        public override object BoxedValue
+        {
+            get => Value;
+            set
+            {
+                base.BoxedValue = value;
+                Value = _value;
+            }
+        }
+
         public override void OnReset()
         {
             base.OnReset();
-            rigidbodyRef = null;
-            hostGO = null;
+            Value = _value;
         }
         public override void Apply(SetOperator setOperator, Rigidbody2D toApply)
         {
