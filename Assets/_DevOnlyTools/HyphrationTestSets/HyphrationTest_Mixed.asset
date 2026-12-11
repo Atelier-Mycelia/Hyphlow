@@ -1,0 +1,112 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c1983cb934fee6c4bae9941b65c8c798, type: 3}
+  m_Name: HyphrationTest_Mixed
+  m_EditorClassIdentifier: 
+  _includeInSaves: 0
+  _includeInRegistry: 0
+  _uniqueId: 9323dbeb-3a5d-414d-a151-c6c0bf5e4de2
+  _uniqueIdOwnerGuid: 953383074ecd40d4db91902cdabe8eaa
+  _varManager:
+    _muscariables:
+    - rid: 1000
+    - rid: 1001
+    - rid: 1002
+    - rid: 1003
+    - rid: 1004
+    - rid: 1005
+    _legacyVariables: []
+    _nextValidVarID: 7
+    _isInitted: 1
+  _isDetached: 0
+  _nextVarID: 1
+  references:
+    version: 2
+    RefIds:
+    - rid: 1000
+      type: {class: VectorThreeMuscariable, ns: AtMycelia.Hyphlow, asm: AtMycelia.Hyphlow.Core}
+      data:
+        _scope: 2
+        _key: first
+        _itemId: 1
+        scope: 0
+        key: 
+        itemID: 0
+        value: {x: 0, y: 0, z: 0}
+        _startValue: {x: 0, y: 0, z: 0}
+        _value: {x: 0, y: 90, z: 0}
+        startValue: {x: 0, y: 0, z: 0}
+    - rid: 1001
+      type: {class: StringMuscariable, ns: AtMycelia.Hyphlow, asm: AtMycelia.Hyphlow.Core}
+      data:
+        _scope: 2
+        _key: second
+        _itemId: 2
+        scope: 0
+        key: 
+        itemID: 0
+        value: 
+        _startValue: hello
+        _value: hello
+        startValue: 
+    - rid: 1002
+      type: {class: IntMuscariable, ns: AtMycelia.Hyphlow, asm: AtMycelia.Hyphlow.Core}
+      data:
+        _scope: 2
+        _key: third
+        _itemId: 3
+        scope: 0
+        key: 
+        itemID: 0
+        value: 0
+        _startValue: 10
+        _value: 10
+        startValue: 0
+    - rid: 1003
+      type: {class: VectorTwoMuscariable, ns: AtMycelia.Hyphlow, asm: AtMycelia.Hyphlow.Core}
+      data:
+        _scope: 2
+        _key: fourth
+        _itemId: 4
+        scope: 0
+        key: 
+        itemID: 0
+        value: {x: 0, y: 0}
+        _startValue: {x: 0, y: 0}
+        _value: {x: -1.5, y: 2.5}
+        startValue: {x: 0, y: 0}
+    - rid: 1004
+      type: {class: FloatMuscariable, ns: AtMycelia.Hyphlow, asm: AtMycelia.Hyphlow.Core}
+      data:
+        _scope: 2
+        _key: fifth
+        _itemId: 5
+        scope: 0
+        key: 
+        itemID: 0
+        value: 0
+        _startValue: 100
+        _value: -0.25
+        startValue: 0
+    - rid: 1005
+      type: {class: StringMuscariable, ns: AtMycelia.Hyphlow, asm: AtMycelia.Hyphlow.Core}
+      data:
+        _scope: 2
+        _key: sixth
+        _itemId: 6
+        scope: 0
+        key: 
+        itemID: 0
+        value: 
+        _startValue: last
+        _value: last
+        startValue: 
