@@ -111,7 +111,8 @@ namespace AtMycelia.Hyphlow
         public override void ApplyBackwardsCompatibility()
         {
             base.ApplyBackwardsCompatibility();
-            if (output != null)
+            output?.CarryLegacyData();
+            if (output != null && !output.HasWaitingLegacyLink)
             {
                 if (output.RepresentingVar)
                 {

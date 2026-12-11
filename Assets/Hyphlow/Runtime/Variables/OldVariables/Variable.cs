@@ -33,7 +33,7 @@ namespace AtMycelia.Hyphlow
         [HideInInspector]
         [FormerlySerializedAs("itemID")]
         [SerializeField] [FormerlySerializedAs("oldItemID")]
-private int oldItemID = 0;
+        private int _oldItemID = 0;
 
         public static readonly byte InvalidID = 0;
 
@@ -156,7 +156,18 @@ private int oldItemID = 0;
         {
             get
             {
-                return _owner;
+                if (_owner != null)
+                {
+                    return _owner;
+                }
+
+                // Always the Flowchart it's on, even before Awake records it (which never
+                // happens on inactive objects). Compared first, since a missing component
+                // comes back as a fake null that isn't null to an interface.
+                Flowchart onSameObject = GetComponent<Flowchart>();
+                return onSameObject != null ?
+                    onSameObject :
+                    null;
             }
             set
             {
@@ -172,14 +183,15 @@ private int oldItemID = 0;
             get => ItemId;
             set
             {
-                if (value is byte b)
+                if (value is byte byteVal)
                 {
-                    ItemId = b;
+                    ItemId = byteVal;
                 }
                 else
                 {
-                    throw new InvalidCastException($"Cannot assign value of type " +
-                        $"{value?.GetType().Name ?? "null"} to ItemId of type byte.");
+                    string logMessage = $"Cannot assign value of type " +
+                        $"{value?.GetType().Name ?? "null"} to ItemId of type byte.";
+                    throw new InvalidCastException(logMessage);
                 }
             }
         }
@@ -196,13 +208,36 @@ private int oldItemID = 0;
 
         protected virtual void OnEnable()
         {
-            // Backwards compatibility: migrate old int ItemID to uint
-            if (oldItemID != InvalidID)
+            CarryOldItemId();
+        }
+
+        /// <summary>
+        /// Whether links to the variable can be made yet. They're made out of its ID, which
+        /// Fungus never saved, so those variables wait for Hyphration to give them one.
+        /// Until then, whatever points at them should keep doing so the old way.
+        /// </summary>
+        internal static bool CanBeLinkedTo(Variable legacy)
+        {
+            if (legacy == null)
             {
-                _itemId = (byte)oldItemID;
-                oldItemID = 0;
+                return false;
             }
 
+            legacy.CarryOldItemId();
+            return legacy.ItemId != InvalidID;
+        }
+
+        /// <summary>
+        /// Backwards compatibility: moves the old int ItemID into the byte one. Internal so
+        /// it can be done for variables whose OnEnable hasn't run, such as inactive ones.
+        /// </summary>
+        internal void CarryOldItemId()
+        {
+            if (_oldItemID != InvalidID)
+            {
+                _itemId = (byte)_oldItemID;
+                _oldItemID = 0;
+            }
         }
 
         protected virtual void Awake()

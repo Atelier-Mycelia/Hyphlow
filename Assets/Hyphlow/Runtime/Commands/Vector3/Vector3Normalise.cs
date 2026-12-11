@@ -61,7 +61,8 @@ namespace AtMycelia.Hyphlow
         public override void ApplyBackwardsCompatibility()
         {
             base.ApplyBackwardsCompatibility();
-            if (_oldVecThreeOut != null)
+            _oldVecThreeOut?.CarryLegacyData();
+            if (_oldVecThreeOut != null && !_oldVecThreeOut.HasWaitingLegacyLink)
             {
                 if (_oldVecThreeOut.VarRef != null)
                 {

@@ -111,12 +111,14 @@ namespace AtMycelia.Hyphlow
         public override void ApplyBackwardsCompatibility()
         {
             base.ApplyBackwardsCompatibility();
-            if (_oldVariable != null)
+            if (Variable.CanBeLinkedTo(_oldVariable))
             {
                 _anyVar.LhsVariable = _oldVariable;
                 _oldVariable = null;
             }
 
+            // This can run before the pair's own queued move, which it depends on
+            _oldAnyVar?.Refresh();
             if (_oldAnyVar != null && _oldAnyVar.LhsVariable != null)
             {
                 _anyVar.LhsVariable = _oldAnyVar.LhsVariable;
@@ -147,8 +149,6 @@ namespace AtMycelia.Hyphlow
             {
                 ApplyBackwardsCompatibility();
             }
-
-            _oldVariable = null;
         }
         #endregion
     

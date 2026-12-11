@@ -32,10 +32,10 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 		{
 			var found = new List<IHyphrationMigrator>();
 			IList<Type> types = TypeCache.GetTypesDerivedFrom<IHyphrationMigrator>();
-			foreach (Type type in types)
+			foreach (Type typeEl in types)
 			{
-				bool canInstantiate = !type.IsAbstract && !type.ContainsGenericParameters &&
-					type.GetConstructor(Type.EmptyTypes) != null;
+				bool canInstantiate = !typeEl.IsAbstract && !typeEl.ContainsGenericParameters &&
+					typeEl.GetConstructor(Type.EmptyTypes) != null;
 				if (!canInstantiate)
 				{
 					continue;
@@ -43,12 +43,12 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
 				try
 				{
-					var instance = (IHyphrationMigrator)Activator.CreateInstance(type);
+					var instance = (IHyphrationMigrator)Activator.CreateInstance(typeEl);
 					found.Add(instance);
 				}
 				catch (Exception e)
 				{
-					string logMessage = $"[Hyphration] Couldn't create {type.FullName}: {e}";
+					string logMessage = $"[Hyphration] Couldn't create {typeEl.FullName}: {e}";
 					Debug.LogError(logMessage);
 				}
 			}
@@ -76,10 +76,24 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 		/// </summary>
 		public static void Migrate(Flowchart flowchart, HyphrationLogEntry entry)
 		{
+			Migrate(new[] { flowchart }, entry);
+		}
+
+		/// <summary>
+		/// For all the Flowcharts of a scene or prefab, which can link to each other. Each
+		/// migrator is done with every one of them before the next starts.
+		/// </summary>
+		public static void Migrate(IReadOnlyList<Flowchart> fcsToMigrate, HyphrationLogEntry entry)
+		{
+			LegacyLinkCarrier.Carry(fcsToMigrate);
+
 			var fcMigrators = Of<IFlowchartMigrator>();
 			foreach (IFlowchartMigrator migrator in fcMigrators)
 			{
-				migrator.Migrate(flowchart, entry);
+				foreach (Flowchart flowchart in fcsToMigrate)
+				{
+					migrator.Migrate(flowchart, entry);
+				}
 			}
 		}
 

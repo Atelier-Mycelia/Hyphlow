@@ -154,6 +154,17 @@ namespace AtMycelia.Hyphlow
         /// <summary>
         /// See <see cref="VariableManager.Insert"/>.
         /// </summary>
+        /// <inheritdoc cref="VariableManager.ReserveId"/>
+        internal byte ReserveId(ICollection<byte> alsoTaken)
+        {
+            byte result = _variableManager.ReserveId(alsoTaken);
+#if UNITY_EDITOR
+            // The counter that moved is saved here
+            UnityEditor.EditorUtility.SetDirty(this);
+#endif
+            return result;
+        }
+
         public Muscariable Insert(int index, IVariable toAdd)
         {
             return _variableManager.Insert(index, toAdd);

@@ -4,6 +4,7 @@ using System.Linq;
 using AtMycelia.Hyphlow.EditorExt;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityObj = UnityEngine.Object;
 using LegacyVar = AtMycelia.Hyphlow.Variable;
 
@@ -71,12 +72,21 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
 			bool changedAnything = false;
 			IList<LegacyVar> orderedLegacies = InListOrder(flowchart);
+			Dictionary<LegacyVar, Component> directUsers = orderedLegacies.Count > 0 ?
+				FindDirectUsers(flowchart) :
+				null;
 			foreach (LegacyVar legacy in orderedLegacies)
 			{
 				// A scene can't remove components that belong to a prefab
 				if (PrefabUtility.IsPartOfPrefabInstance(legacy))
 				{
 					ReportPrefabOwned(flowchart, legacy, entry);
+					continue;
+				}
+
+				if (directUsers.TryGetValue(legacy, out Component user))
+				{
+					ReportStillUsed(flowchart, legacy, user, entry);
 					continue;
 				}
 
@@ -88,6 +98,64 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 			{
 				MigratorUtils.MarkVariablesDirty(flowchart);
 			}
+		}
+
+		// Some commands (and maybe the user's own scripts) hold the component itself rather
+		// than a VariableReference, so destroying it would leave them with nothing. Returns
+		// one user for each variable that has any.
+		private static Dictionary<LegacyVar, Component> FindDirectUsers(Flowchart flowchart)
+		{
+			var users = new Dictionary<LegacyVar, Component>();
+			foreach (Component component in ComponentsAlongside(flowchart))
+			{
+				// These only list the variables, which migrating takes care of
+				bool onlyLists = component is Flowchart || component is VariableManagerComponent;
+				if (component == null || onlyLists)
+				{
+					continue;
+				}
+
+				SerializedProperty property = new SerializedObject(component).GetIterator();
+				while (property.Next(true))
+				{
+					bool isObjectRef = property.propertyType == SerializedPropertyType.ObjectReference;
+					if (isObjectRef && property.objectReferenceValue is LegacyVar used &&
+						used != component)
+					{
+						users[used] = component;
+					}
+				}
+			}
+
+			return users;
+		}
+
+		// Everything in the same scene or prefab, since any of it could be a user
+		private static IEnumerable<Component> ComponentsAlongside(Flowchart flowchart)
+		{
+			Scene scene = flowchart.gameObject.scene;
+			IEnumerable<GameObject> roots = scene.IsValid() ?
+				scene.GetRootGameObjects() :
+				new[] { flowchart.transform.root.gameObject };
+
+			return roots.SelectMany(root => root.GetComponentsInChildren<Component>(true));
+		}
+
+		private static void ReportStillUsed(Flowchart flowchart, LegacyVar legacy,
+			Component user, HyphrationLogEntry entry)
+		{
+			string reason = $"{user.GetType().Name} on '{user.name}' still uses it directly";
+			string logMessage = $"Skipped legacy variable '{legacy.Key}' on " +
+				$"'{flowchart.name}': {reason}.";
+			Debug.LogWarning(logMessage, user);
+			var skippedMigration = new HyphrationMigration
+			{
+				Key = legacy.Key,
+				FromType = legacy.GetType().Name,
+				Source = flowchart.name,
+				SkipReason = reason
+			};
+			entry.Migrations.Add(skippedMigration);
 		}
 
 		private static void ReportPrefabOwned(Flowchart flowchart, LegacyVar legacy,

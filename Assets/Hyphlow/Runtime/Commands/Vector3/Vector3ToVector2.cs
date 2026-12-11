@@ -61,8 +61,10 @@ namespace AtMycelia.Hyphlow
         public override void ApplyBackwardsCompatibility()
         {
             base.ApplyBackwardsCompatibility();
+            _oldVecThree?.CarryLegacyData();
+            _oldVecTwo?.CarryLegacyData();
 
-            if (_oldVecThree != null)
+            if (_oldVecThree != null && !_oldVecThree.HasWaitingLegacyLink)
             {
                 if (_vecThree.Variable == null && _oldVecThree.VarRef != null)
                 {
@@ -72,7 +74,7 @@ namespace AtMycelia.Hyphlow
                 _oldVecThree = null;
             }
 
-            if (_oldVecTwo != null)
+            if (_oldVecTwo != null && !_oldVecTwo.HasWaitingLegacyLink)
             {
                 if (_vecTwo.Variable == null && _oldVecTwo.VarRef != null)
                 {

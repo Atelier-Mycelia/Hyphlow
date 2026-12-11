@@ -73,7 +73,7 @@ namespace AtMycelia.Hyphlow
         {
             base.ApplyBackwardsCompatibility();
 
-            if (cursorTexture == null && _cursorTexture != null)
+            if (cursorTexture != null && _cursorTexture != null)
             {
                 _cursorTexture.Value = cursorTexture;
                 cursorTexture = null;

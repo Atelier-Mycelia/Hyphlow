@@ -465,6 +465,32 @@ namespace AtMycelia.Hyphlow
         }
 
         /// <summary>
+        /// An ID that none of this manager's variables has, nor any in
+        /// <paramref name="alsoTaken"/>: for variables the manager doesn't hold, such as
+        /// legacy components that haven't been migrated yet.
+        /// </summary>
+        internal byte ReserveId(ICollection<byte> alsoTaken)
+        {
+            EnsureInitialized();
+
+            // NextValidVarID only gives out 1 to 254, so that many tries cover them all
+            const int idCount = byte.MaxValue - 1;
+            for (int i = 0; i < idCount; i++)
+            {
+                byte candidate = NextValidVarID();
+                bool isFree = !_lookup.ContainsKey(candidate) && !alsoTaken.Contains(candidate);
+                if (isFree)
+                {
+                    MarkOwnerAsDirty();
+                    return candidate;
+                }
+            }
+
+            string errorMessage = $"No variable IDs are left in {VarOwner}.";
+            throw new InvalidOperationException(errorMessage);
+        }
+
+        /// <summary>
         /// Returns the next valid variable ID for a new variable,
         /// incrementing the internal counter for the next valid ID in the process.
         /// </summary>

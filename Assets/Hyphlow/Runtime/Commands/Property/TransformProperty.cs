@@ -212,7 +212,7 @@ namespace AtMycelia.Hyphlow
 		{
 			base.ApplyBackwardsCompatibility();
 
-			if (_inOutVarOld != null)
+			if (Variable.CanBeLinkedTo(_inOutVarOld))
 			{
 				_inOutVar.Variable = _inOutVarOld;
 				_inOutVarOld = null;

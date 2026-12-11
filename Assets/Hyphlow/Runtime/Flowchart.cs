@@ -1081,7 +1081,28 @@ namespace AtMycelia.Hyphlow
 
         public IVariable GetVariable(byte itemID)
         {
-            return VariableManager.GetVariable(itemID);
+            IVariable result = VariableManager.GetVariable(itemID);
+            return result ?? GetLegacyComponentVariable(itemID);
+        }
+
+        // Fungus-era variables are components that the manager doesn't know about, yet
+        // references to them by ID still have to work until they're migrated
+        private IVariable GetLegacyComponentVariable(byte itemID)
+        {
+            if (itemID == Variable.InvalidID)
+            {
+                return null;
+            }
+
+            foreach (Variable legacy in GetComponents<Variable>())
+            {
+                if (legacy.ItemId == itemID)
+                {
+                    return legacy;
+                }
+            }
+
+            return null;
         }
 
         public virtual void ClearVariables()

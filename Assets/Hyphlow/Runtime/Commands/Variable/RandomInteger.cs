@@ -72,7 +72,7 @@ namespace AtMycelia.Hyphlow
         public override void ApplyBackwardsCompatibility()
         {
             base.ApplyBackwardsCompatibility();
-            if (_oldVariable != null)
+            if (Variable.CanBeLinkedTo(_oldVariable))
             {
                 _variable.Variable = _oldVariable;
                 _oldVariable = null;

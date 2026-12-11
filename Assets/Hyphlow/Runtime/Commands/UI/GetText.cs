@@ -106,7 +106,7 @@ protected VariableReference stringVariable = new VariableReference();
                 _oldTargetText = null;
             }
 
-            if (_oldStringVariable != null)
+            if (Variable.CanBeLinkedTo(_oldStringVariable))
             {
                 stringVariable.Variable = _oldStringVariable;
                 _oldStringVariable = null;

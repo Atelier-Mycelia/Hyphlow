@@ -80,13 +80,14 @@ namespace AtMycelia.Hyphlow
         public override void ApplyBackwardsCompatibility()
         {
             base.ApplyBackwardsCompatibility();
+            _outValue?.CarryLegacyData();
             if (_oldAxisRaw)
             {
                 _useRaw.Value = true;
                 _oldAxisRaw = false;
             }
 
-            if (_outValue != null)
+            if (_outValue != null && !_outValue.HasWaitingLegacyLink)
             {
                 if (_outValue.RepresentingVar)
                 {

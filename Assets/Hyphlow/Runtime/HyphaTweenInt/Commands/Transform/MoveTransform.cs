@@ -244,7 +244,9 @@ namespace AtMycelia.HyphaTween.VScripting
         public override void ApplyBackwardsCompatibility()
         {
             base.ApplyBackwardsCompatibility();
-            if (_toMoveOld != null && _toMoveOld.Value != null)
+            _toMoveOld?.CarryLegacyData();
+            if (_toMoveOld != null && _toMoveOld.Value != null &&
+                !_toMoveOld.HasWaitingLegacyLink)
             {
                 if (_toMoveOld.RepresentingVar)
                 {

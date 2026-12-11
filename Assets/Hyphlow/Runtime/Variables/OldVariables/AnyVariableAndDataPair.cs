@@ -146,7 +146,7 @@ namespace AtMycelia.Hyphlow
 
         public void Refresh()
         {
-            if (variable != null)
+            if (Variable.CanBeLinkedTo(variable))
             {
                 // Migrate legacy variable reference to the new VariableReference system
                 Debug.Log($"Migrating legacy variable reference {variable} to new VariableReference system.");
@@ -157,7 +157,18 @@ namespace AtMycelia.Hyphlow
 
         public void OnAfterDeserialize()
         {
+#if UNITY_EDITOR
+            // The variable may not be loaded yet, and moving the link then would lose it
+            LegacyLinkQueue.Enqueue(TryMoveLegacyLink);
+#else
             Refresh();
+#endif
+        }
+
+        private bool TryMoveLegacyLink()
+        {
+            Refresh();
+            return variable == null;
         }
 
         [SerializeField] [FormerlySerializedAs("variable")] [HideInInspector] public Variable variable;

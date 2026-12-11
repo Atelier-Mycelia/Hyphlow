@@ -110,17 +110,16 @@ namespace AtMycelia.Hyphlow
         public override void ApplyBackwardsCompatibility()
         {
             base.ApplyBackwardsCompatibility();
-            if (_oldVariable != null)
+            if (Variable.CanBeLinkedTo(_oldVariable))
             {
                 _targetVariable.Variable = _oldVariable;
+                _oldVariable = null;
             }
-            if (_oldOutValue != null)
+            if (Variable.CanBeLinkedTo(_oldOutValue))
             {
                 _outValue.Variable = _oldOutValue;
+                _oldOutValue = null;
             }
-
-            _oldVariable = null;
-            _oldOutValue = null;
         }
 
         [SerializeField]
