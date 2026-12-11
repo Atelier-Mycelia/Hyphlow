@@ -110,7 +110,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 				.Distinct()
 				.ToArray();
 			string formattedFcNames = string.Join(", ", flowchartNames);
-			string logMessage = $"[Hyphration] Scene '{scene.name}' has {fungusVariables.Count}" +
+			string logMessage = $"[Hyphration] Scene '{scene.name}' has {fungusVariables.Count} " +
 				$"Fungus-era variable(s), on {formattedFcNames}. Commands using them may act " +
 				$"as if no variable were set until the scene is migrated with Hyphration " + 
 				$"(Control Panel > Hyphlow > Hyphration). <a {LinkAttribute}=\"\">Open the " + 
