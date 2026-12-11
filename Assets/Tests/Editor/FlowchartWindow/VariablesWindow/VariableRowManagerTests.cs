@@ -124,6 +124,20 @@ namespace VScriptingTests.VariableOperations
         }
 
         [Test]
+        public void InsertedVariable_ShowsAtItsPlaceInTheSource()
+        {
+            var toInsert = VariableFactory.CreateByContentType(typeof(string), null);
+            toInsert.Key = "insertedVar";
+
+            _firstFc.Insert(1, toInsert);
+
+            IReadOnlyList<IVariable> shown = _firstListView.VarsToDisplay;
+            CollectionAssert.AreEqual(_firstFc.Variables.Select(elem => elem.Key),
+                shown.Select(elem => elem.Key));
+            Assert.AreEqual("insertedVar", shown[1].Key);
+        }
+
+        [Test]
         public void MaterializedRows_UseTheHandlerRegisteredForTheirContentType()
         {
             _firstListView.ForceMaterializeAllRowsForTests();

@@ -1,4 +1,6 @@
 using AtMycelia.Hyphlow;
+using UnityEngine.UIElements;
+using AtMycelia.Hyphlow.EditorExt;
 using NUnit.Framework;
 using System;
 using System.Collections.Generic;
@@ -160,6 +162,22 @@ namespace VScriptingTests.VariableOperations
         #endregion
 
         #region ApplyStateFrom
+        [Test]
+        public void ApplyStateFrom_ReorderedSource_IsReflectedByAnOpenVariableList()
+        {
+            var uxml = Resources.Load<VisualTreeAsset>(HyphlowConstants.PathToVariableDisplayEditorUxml);
+            VisualElement root = uxml.CloneTree();
+            VariableSet copy = MakeCopy();
+            copy.ReorderVariables(copy.Variables.Reverse().ToList());
+
+            using VariableRowManager rowManager = VariableRowManager.CreateFor(root, _original);
+            _original.ApplyStateFrom(copy);
+
+            var list = root.Q<ListView>("rowList");
+            CollectionAssert.AreEqual(new[] { CountKey, GreetingKey },
+                list.itemsSource.Cast<IVariable>().Select(elem => elem.Key));
+        }
+
         [Test]
         public void ApplyStateFrom_ChangedValue_IsOverwrittenIntoTheSameInstance()
         {
