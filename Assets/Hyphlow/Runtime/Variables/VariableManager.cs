@@ -248,10 +248,24 @@ namespace AtMycelia.Hyphlow
             }
 
             Muscariable muscari = toAdd.ToMuscariable();
-            // It's possible that we've already added this. Thus, we need to check
-            // our current muscaris, comparing certain fields see if we can find a
-            // match. If we do, we'll just return the existing one instead of
-            // adding a new one.
+            // A conversion is a new object every time, so the check above can't tell
+            // whether we've added its original before. Anything else with a taken key is a
+            // variable of its own, which Integrate renames.
+            bool wasConverted = !ReferenceEquals(muscari, toAdd);
+            if (wasConverted && HasMatchFor(muscari))
+            {
+                return null;
+            }
+
+            Integrate(muscari, index);
+            return muscari;
+        }
+
+        // Why not compare ids? To avoid a false negative. If we added that var already, we
+        // might've changed the muscari ver's id so it doesn't share one with any other
+        // muscaris we might've already had at the time.
+        private bool HasMatchFor(Muscariable muscari)
+        {
             for (int i = 0; i < _muscariables.Count; i++)
             {
                 var existing = _muscariables[i];
@@ -261,15 +275,15 @@ namespace AtMycelia.Hyphlow
                 bool sameScope = existing.Scope == muscari.Scope;
                 bool alreadyAddedIt = sameKey && sameContentType && sameValue && sameScope;
                 // Why not check for the same id? To avoid a false positive. If we added
-                // that var already, we might've changed the muscari ver's id so it doesn't
-                // share one with any other muscaris we might've already had at the time.
-                if (alreadyAddedIt)
+                // that var already, we might've changed the muscari var's id so it doesn't
+                // share one with any others we might've already had at the time.
+                if (sameKey && sameContentType && sameValue && sameScope)
                 {
-                    return null;
+                    return true;
                 }
             }
-            Integrate(muscari, index);
-            return muscari;
+
+            return false;
         }
 
         /// <summary>

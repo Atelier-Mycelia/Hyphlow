@@ -328,14 +328,22 @@ namespace AtMycelia.Hyphlow.EditorExt
 
         public virtual void KeyEdited(IVariable variable, string newKey)
         {
-            if (!ReadyToEdit(variable))
+            if (!ReadyToEdit(variable) || variable.Key == newKey)
             {
                 return;
             }
 
-            if (variable.Key != newKey)
+            string uniqueKey = UniqueKeyGenerator.GetUniqueKeyFor(newKey,
+                _variableSource.Variables, variable);
+            if (variable.Key != uniqueKey)
             {
-                RecordAndApplyChange(variable, "Key", (varToChange) => varToChange.Key = newKey);
+                RecordAndApplyChange(variable, "Key", (varToChange) => varToChange.Key = uniqueKey);
+            }
+
+            if (uniqueKey != newKey)
+            {
+                // The row still shows what was typed
+                _listView?.Refresh();
             }
         }
 

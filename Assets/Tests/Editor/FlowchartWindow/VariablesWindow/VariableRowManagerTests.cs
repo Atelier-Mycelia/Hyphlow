@@ -138,6 +138,16 @@ namespace VScriptingTests.VariableOperations
         }
 
         [Test]
+        public void RenamingToATakenKey_GivesAUniqueOne()
+        {
+            IVariable toRename = _firstFc.Variables[1];
+
+            _rowManager.KeyEdited(toRename, "floatVar");
+
+            Assert.AreEqual("floatVar1", toRename.Key);
+        }
+
+        [Test]
         public void MaterializedRows_UseTheHandlerRegisteredForTheirContentType()
         {
             _firstListView.ForceMaterializeAllRowsForTests();

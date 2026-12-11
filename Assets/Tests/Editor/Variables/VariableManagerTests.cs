@@ -256,6 +256,18 @@ namespace VScriptingTests.Variables
         }
 
         [Test]
+        public void AddVariable_MatchingAnotherInEveryWay_IsStillAdded_UnderAUniqueKey()
+        {
+            _manager.AddVariable(new StringMuscariable { Key = "dup", Value = "v" });
+
+            Muscariable second = _manager.AddVariable(new StringMuscariable { Key = "dup", Value = "v" });
+
+            Assert.NotNull(second, "Expected a separate instance to be added.");
+            Assert.AreEqual("dup1", second.Key);
+            Assert.AreEqual(2, _manager.VariableCount);
+        }
+
+        [Test]
         public void AddVariable_LegacyDuplicateInputInstance_IsIgnored()
         {
             GameObject host = CreateHostWithFlowchart("VariableManagerTests_LegacyDuplicateHost");
