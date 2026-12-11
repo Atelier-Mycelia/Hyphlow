@@ -26,9 +26,9 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 		// Assembly reloads clear this, so new implementors get picked up
 		private static IReadOnlyList<IHyphrationMigrator> _all;
 
-		public static IReadOnlyList<IHyphrationMigrator> All => _all ??= Discover();
+		public static IReadOnlyList<IHyphrationMigrator> All => _all ??= DiscoverMigrators();
 
-		private static IReadOnlyList<IHyphrationMigrator> Discover()
+		private static IReadOnlyList<IHyphrationMigrator> DiscoverMigrators()
 		{
 			var found = new List<IHyphrationMigrator>();
 			IList<Type> types = TypeCache.GetTypesDerivedFrom<IHyphrationMigrator>();
@@ -59,6 +59,42 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 				.ToList();
 		}
 	
+		/// <summary>
+		/// Runs every migrator that applies to Variable Sets, in order.
+		/// </summary>
+		public static void Migrate(VariableSet set, HyphrationLogEntry entry)
+		{	
+			var setMigrators = Of<IVariableSetMigrator>();
+			foreach (IVariableSetMigrator migrator in setMigrators)
+			{
+				migrator.Migrate(set, entry);
+			}
+		}
+
+		/// <summary>
+		/// Runs every migrator that applies to Flowcharts, in order.
+		/// </summary>
+		public static void Migrate(Flowchart flowchart, HyphrationLogEntry entry)
+		{
+			var fcMigrators = Of<IFlowchartMigrator>();
+			foreach (IFlowchartMigrator migrator in fcMigrators)
+			{
+				migrator.Migrate(flowchart, entry);
+			}
+		}
+
+		public static int CountMigratable(VariableSet set)
+		{
+			return Of<IVariableSetMigrator>()
+			.Sum(migrator => migrator.CountMigratable(set));
+		}
+
+		public static int CountMigratable(Flowchart flowchart)
+		{
+			return Of<IFlowchartMigrator>()
+			.Sum(migrator => migrator.CountMigratable(flowchart));
+		}
+
 		/// <summary>
 		/// Those of the given kind, still in the order they run.
 		/// </summary>

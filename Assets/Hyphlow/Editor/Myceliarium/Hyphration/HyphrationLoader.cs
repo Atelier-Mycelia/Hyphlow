@@ -39,8 +39,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                     Kind = HyphrationTargetKind.VariableSet,
                     Path = path,
                     DisplayName = set.name,
-                    MigratableCount = HyphrationMigrators.Of<IVariableSetMigrator>()
-                        .Sum(migrator => migrator.CountMigratable(set))
+                    MigratableCount = HyphrationMigrators.CountMigratable(set)
                 });
             }
         }

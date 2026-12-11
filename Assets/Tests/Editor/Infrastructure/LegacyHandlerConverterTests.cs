@@ -51,7 +51,7 @@ namespace VScriptingTests.Infrastructure
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private int Migrate(bool recordUndo = false, List<LegacyVariableConverter.Migration> log = null)
+        private int Migrate(bool recordUndo = false, List<HyphrationMigration> log = null)
         {
             return LegacyHandlerConverter.MigrateFlowchart(_flowchart, recordUndo, log);
         }
@@ -262,7 +262,7 @@ namespace VScriptingTests.Infrastructure
         public void DescribesEachConversion()
         {
             GiveLegacy<AtMycelia.Hyphlow.Legacy.UpdateTick>();
-            var log = new List<LegacyVariableConverter.Migration>();
+            var log = new List<HyphrationMigration>();
 
             Migrate(log: log);
 
@@ -360,8 +360,7 @@ namespace VScriptingTests.Infrastructure
         // What Hyphration does: handlers first, so they can still see the legacy components
         private void MigrateEverything()
         {
-            HyphrationSteps.MigrateFlowchart(_flowchart, recordUndo: false,
-                new List<LegacyVariableConverter.Migration>());
+            HyphrationMigrators.Migrate(_flowchart, new HyphrationLogEntry());
         }
 
         [Test]
@@ -373,9 +372,10 @@ namespace VScriptingTests.Infrastructure
             var legacy = GiveLegacyVariable<FloatVariable>("Speed", 9);
             legacy.Value = 1.5f;
             legacy.Scope = existing.Scope;
-            var log = new List<LegacyVariableConverter.Migration>();
+            var entry = new HyphrationLogEntry();
 
-            HyphrationSteps.MigrateFlowchart(_flowchart, recordUndo: false, log);
+            HyphrationMigrators.Migrate(_flowchart, entry);
+            List<HyphrationMigration> log = entry.Migrations;
 
             Assert.IsTrue(legacy == null, "The legacy component should be gone");
             Assert.AreEqual(1, _flowchart.Variables.Count);
@@ -383,7 +383,7 @@ namespace VScriptingTests.Infrastructure
             Assert.AreEqual("speed", number.Key);
             Assert.AreEqual(existing.ItemId, number.ItemId);
             Assert.AreEqual(1.5d, number.Value);
-            Assert.IsTrue(log.Exists(entry => entry.Kind == LegacyVariableConverter.DuplicateKind));
+            Assert.IsTrue(log.Exists(entry => entry.Kind == HyphrationMigration.DuplicateKind));
         }
 
         [Test]

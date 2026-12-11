@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using AtMycelia.Hyphlow;
 using AtMycelia.Hyphlow.EditorExt;
+using AtMycelia.Hyphlow.MyceliariumInt;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -129,7 +130,7 @@ namespace VScriptingTests.Commands
             _command.ApplyBackwardsCompatibility();
             Configure(BaseVariableProperty.GetSet.Set, RigidbodyProperty.Property.Rotation);
 
-            LegacyVariableConverter.MigrateFlowchart(_flowchart, recordUndo: false);
+            HyphrationMigrators.Migrate(_flowchart, new HyphrationLogEntry());
             _command.OnEnter();
 
             Assert.IsInstanceOf<QuaternionMuscariable>(GetField<VariableReference>("_inOutVar").Variable);

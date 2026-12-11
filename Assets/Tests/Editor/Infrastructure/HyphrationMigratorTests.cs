@@ -114,7 +114,6 @@ namespace VScriptingTests.Infrastructure
 
 			CollectionAssert.AreEqual(new[]
 			{
-				typeof(LegacyVariableMigrator),
 				typeof(NumberMigrator),
 				typeof(VectorMigrator)
 			}, types);

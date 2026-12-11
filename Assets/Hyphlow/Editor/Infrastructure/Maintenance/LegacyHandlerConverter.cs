@@ -21,7 +21,7 @@ namespace AtMycelia.Hyphlow.EditorExt
         private const string HyphandlerField = "_hyphandler";
         private const string LegacyHandlerField = "_legacyEventHandler";
         /// <summary>
-        /// What <see cref="LegacyVariableConverter.Migration.Kind"/> says for these conversions.
+        /// What <see cref="HyphrationMigration.Kind"/> says for these conversions.
         /// </summary>
         public const string MigrationKind = "Event handler on Block";
 
@@ -186,7 +186,7 @@ namespace AtMycelia.Hyphlow.EditorExt
 
         // A legacy Variable component can't be referenced from a Hyphandler's VariableReference
         // as an object. The reference holds the variable's id and its Flowchart instead, and
-        // the id survives the variable's own migration (see LegacyVariableConverter), which
+        // the id survives the variable's own migration (see LegacyVariableMigrator), which
         // is why handlers have to be converted first.
         private static Action<SerializedObject, SerializedProperty, Action> VariableComponent(
             string legacyField, string newField)
@@ -530,7 +530,7 @@ namespace AtMycelia.Hyphlow.EditorExt
         /// components, which that destroys.
         /// </summary>
         public static int MigrateFlowchart(Flowchart flowchart, bool recordUndo,
-            List<LegacyVariableConverter.Migration> migrations = null)
+            List<HyphrationMigration> migrations = null)
         {
             if (flowchart == null)
             {
@@ -546,7 +546,7 @@ namespace AtMycelia.Hyphlow.EditorExt
                 string fromType = legacy.GetType().Name;
 
                 Convert(block, legacy, conversion, recordUndo);
-                var newMigration = new LegacyVariableConverter.Migration
+                var newMigration = new HyphrationMigration
                 {
                     Key = block.BlockName,
                     Kind = MigrationKind,
@@ -651,7 +651,7 @@ namespace AtMycelia.Hyphlow.EditorExt
         }
 
         private static List<Block> CollectMigratable(Flowchart flowchart, bool warn,
-            List<LegacyVariableConverter.Migration> migrations = null)
+            List<HyphrationMigration> migrations = null)
         {
             var results = new List<Block>();
             Block[] found = flowchart.GetComponentsInChildren<Block>(true);
@@ -681,7 +681,7 @@ namespace AtMycelia.Hyphlow.EditorExt
                             $"'{candidate.BlockName}' on '{flowchart.name}': it's inherited, " +
                             $"so it has to be migrated in {where}.";
                         Debug.LogWarning(logMessage, candidate);
-                        migrations?.Add(new LegacyVariableConverter.Migration
+                        migrations?.Add(new HyphrationMigration
                         {
                             Key = candidate.BlockName,
                             Kind = MigrationKind,

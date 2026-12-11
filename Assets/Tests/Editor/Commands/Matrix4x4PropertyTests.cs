@@ -1,6 +1,7 @@
 using System.Reflection;
 using AtMycelia.Hyphlow;
 using AtMycelia.Hyphlow.EditorExt;
+using AtMycelia.Hyphlow.MyceliariumInt;
 using NUnit.Framework;
 using UnityEngine;
 using UnityObj = UnityEngine.Object;
@@ -53,7 +54,7 @@ namespace VScriptingTests.Commands
             Configure(BaseVariableProperty.GetSet.Get, Matrix4x4Property.Property.M00);
             Data.Value = Matrix4x4.Scale(new Vector3(3f, 1f, 1f));
 
-            LegacyVariableConverter.MigrateFlowchart(_flowchart, recordUndo: false);
+            HyphrationMigrators.Migrate(_flowchart, new HyphrationLogEntry());
             _command.OnEnter();
 
             IVariable migrated = Reference.Variable;

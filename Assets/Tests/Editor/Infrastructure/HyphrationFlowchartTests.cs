@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using AtMycelia.Hyphlow;
 using AtMycelia.Hyphlow.EditorExt;
 using AtMycelia.Hyphlow.MyceliariumInt;
@@ -14,9 +15,9 @@ using UnityObj = UnityEngine.Object;
 namespace VScriptingTests.Infrastructure
 {
     /// <summary>
-    /// Covers Hyphration's priority-ordered steps and its prefab asset targets.
+    /// Covers Hyphration's Flowchart migrators and its prefab asset targets.
     /// </summary>
-    public class HyphrationStepTests
+    public class HyphrationFlowchartTests
     {
         private const string NotPortedYet =
             "Scene and prefab migration isn't ported to the new runner yet";
@@ -27,7 +28,7 @@ namespace VScriptingTests.Infrastructure
         [SetUp]
         public void SetUp()
         {
-            _fcHolder = new GameObject("HyphrationStepTests_Flowchart");
+            _fcHolder = new GameObject("HyphrationFlowchartTests_Flowchart");
         }
 
         [TearDown]
@@ -51,72 +52,52 @@ namespace VScriptingTests.Infrastructure
         }
 
         [Test]
-        public void StepsRunInAscendingPriority_HandlersBeforeVariables()
+        public void FlowchartMigrators_RunHandlersBeforeVariables()
         {
-            IReadOnlyList<HyphrationStep> steps = HyphrationSteps.All;
+            var types = HyphrationMigrators.Of<IFlowchartMigrator>()
+                .Select(migrator => migrator.GetType())
+                .ToList();
 
-            for (int i = 1; i < steps.Count; i++)
+            CollectionAssert.AreEqual(new[]
             {
-                Assert.LessOrEqual(steps[i - 1].Priority, steps[i].Priority);
-            }
-
-            int handlers = IndexOf<HandlerHyphrationStep>(steps);
-            int legacyVars = IndexOf<LegacyVariableHyphrationStep>(steps);
-            int numbers = IndexOf<NumberHyphrationStep>(steps);
-            int vectors = IndexOf<VectorHyphrationStep>(steps);
-            Assert.Less(handlers, legacyVars);
-            Assert.Less(legacyVars, numbers);
-            Assert.Less(numbers, vectors);
-        }
-
-        private static int IndexOf<T>(IReadOnlyList<HyphrationStep> steps)
-        {
-            for (int i = 0; i < steps.Count; i++)
-            {
-                if (steps[i] is T)
-                {
-                    return i;
-                }
-            }
-
-            Assert.Fail($"No {typeof(T).Name} was discovered");
-            return -1;
+                typeof(HandlerMigrator),
+                typeof(LegacyVariableMigrator),
+                typeof(NumberMigrator),
+                typeof(VectorMigrator)
+            }, types);
         }
 
         [Test]
-        public void AllStepsTogether_ConvertHandlersAndVariables()
+        public void AllMigratorsTogether_ConvertHandlersAndVariables()
         {
             Block block = BuildBlockWithLegacyHandler(_fcHolder, out Flowchart flowchart);
             var legacyInt = _fcHolder.AddComponent<IntegerVariable>();
             legacyInt.Key = "Lives";
             legacyInt.Value = 3;
 
-            var log = new List<LegacyVariableConverter.Migration>();
-            int converted = HyphrationSteps.MigrateFlowchart(flowchart, recordUndo: false, log);
+            var entry = new HyphrationLogEntry();
+            HyphrationMigrators.Migrate(flowchart, entry);
 
-            Assert.AreEqual(2, converted, "Each item is reported once");
+            Assert.AreEqual(2, entry.MigratedCount, "Each item is reported once");
             Assert.IsInstanceOf<GameStarted>(block.EventHandler);
             Assert.IsInstanceOf<NumberMuscariable>(flowchart.GetVariable("Lives"));
-            Assert.AreEqual(2, log.Count);
+            Assert.AreEqual(2, entry.Migrations.Count);
         }
 
         [Test]
-        public void LegacyVariableStep_GoesStraightToTheFinalType_SoTheNumberStepHasNothingLeft()
+        public void LegacyVariableMigrator_GoesStraightToTheFinalType_SoTheNumberMigratorHasNothingLeft()
         {
             BuildBlockWithLegacyHandler(_fcHolder, out Flowchart flowchart);
             var legacyInt = _fcHolder.AddComponent<IntegerVariable>();
             legacyInt.Key = "Lives";
             legacyInt.Value = 3;
 
-            new LegacyVariableHyphrationStep().Migrate(flowchart, false,
-                new List<LegacyVariableConverter.Migration>());
+            new LegacyVariableMigrator().Migrate(flowchart, new HyphrationLogEntry());
             var number = flowchart.GetVariable("Lives") as NumberMuscariable;
             Assert.IsNotNull(number);
             Assert.AreEqual(3d, number.Value);
 
-            int leftForNumberStep = new NumberHyphrationStep().Migrate(flowchart, false,
-                new List<LegacyVariableConverter.Migration>());
-            Assert.AreEqual(0, leftForNumberStep);
+            Assert.AreEqual(0, new NumberMigrator().CountMigratable(flowchart));
         }
 
         [Test]
@@ -130,18 +111,18 @@ namespace VScriptingTests.Infrastructure
             legacyInt.Key = "Lives";
             legacyInt.Value = 3;
 
-            Assert.AreEqual(0, HyphrationSteps.CountMigratable(parent));
-            int fromParent = HyphrationSteps.MigrateFlowchart(parent, recordUndo: false,
-                new List<LegacyVariableConverter.Migration>());
+            Assert.AreEqual(0, HyphrationMigrators.CountMigratable(parent));
+            var fromParent = new HyphrationLogEntry();
+            HyphrationMigrators.Migrate(parent, fromParent);
 
-            Assert.AreEqual(0, fromParent);
+            Assert.AreEqual(0, fromParent.MigratedCount);
             Assert.IsNull(parent.GetVariable("Lives"));
             Assert.IsTrue(legacyInt != null, "The child's component is still there");
 
-            int fromChild = HyphrationSteps.MigrateFlowchart(child, recordUndo: false,
-                new List<LegacyVariableConverter.Migration>());
+            var fromChild = new HyphrationLogEntry();
+            HyphrationMigrators.Migrate(child, fromChild);
 
-            Assert.AreEqual(1, fromChild);
+            Assert.AreEqual(1, fromChild.MigratedCount);
             Assert.IsInstanceOf<NumberMuscariable>(child.GetVariable("Lives"));
         }
 
@@ -149,7 +130,7 @@ namespace VScriptingTests.Infrastructure
         public void PrefabTarget_IsMigratedAndSaved()
         {
             string guid = AssetDatabase.CreateFolder("Assets",
-                "_HyphrationStepTemp_" + System.Guid.NewGuid().ToString("N").Substring(0, 8));
+                "_HyphrationFlowchartTemp_" + System.Guid.NewGuid().ToString("N").Substring(0, 8));
             _tempFolder = AssetDatabase.GUIDToAssetPath(guid);
 
             var holder = new GameObject("PrefabWithFlowchart");
@@ -611,14 +592,15 @@ namespace VScriptingTests.Infrastructure
 
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(
                 AssetDatabase.LoadAssetAtPath<GameObject>(basePath));
-            var log = new List<LegacyVariableConverter.Migration>();
+            var log = new List<HyphrationMigration>();
             LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex(
                 "Skipped the event handler"));
-            int converted = new HandlerHyphrationStep().Migrate(
-                instance.GetComponent<Flowchart>(), false, log);
+            var fromInstance = new HyphrationLogEntry();
+            new HandlerMigrator().Migrate(instance.GetComponent<Flowchart>(), fromInstance);
+            log.AddRange(fromInstance.Migrations);
             UnityObj.DestroyImmediate(instance);
 
-            Assert.AreEqual(0, converted);
+            Assert.AreEqual(0, fromInstance.MigratedCount);
             Assert.AreEqual(1, log.Count);
             Assert.IsTrue(log[0].WasSkipped);
             StringAssert.Contains("Base.prefab", log[0].SkipReason);
@@ -647,13 +629,16 @@ namespace VScriptingTests.Infrastructure
             PrefabUtility.SaveAsPrefabAsset(instance, variantPath);
 
             var ownFlowchart = instance.GetComponent<Flowchart>();
-            var log = new List<LegacyVariableConverter.Migration>();
+            var entry = new HyphrationLogEntry();
             LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex(
                 "Skipped 1 inherited variable"));
-            int converted = HyphrationSteps.MigrateFlowchart(ownFlowchart, recordUndo: false, log);
+            Assert.AreEqual(0, HyphrationMigrators.CountMigratable(ownFlowchart),
+                "Inherited variables aren't counted");
+            HyphrationMigrators.Migrate(ownFlowchart, entry);
+            List<HyphrationMigration> log = entry.Migrations;
             UnityObj.DestroyImmediate(instance);
 
-            Assert.AreEqual(0, converted);
+            Assert.AreEqual(0, entry.MigratedCount);
             Assert.AreEqual(1, log.Count, "The skipped variable is reported once");
             Assert.IsTrue(log[0].WasSkipped);
             Assert.AreEqual("speed", log[0].Key);
@@ -719,7 +704,7 @@ namespace VScriptingTests.Infrastructure
         private void CreateTempFolder()
         {
             string guid = AssetDatabase.CreateFolder("Assets",
-                "_HyphrationStepTemp_" + System.Guid.NewGuid().ToString("N").Substring(0, 8));
+                "_HyphrationFlowchartTemp_" + System.Guid.NewGuid().ToString("N").Substring(0, 8));
             _tempFolder = AssetDatabase.GUIDToAssetPath(guid);
         }
 
@@ -727,7 +712,7 @@ namespace VScriptingTests.Infrastructure
         public void Loader_ListsOnlyPrefabsThatHoldAFlowchart()
         {
             string guid = AssetDatabase.CreateFolder("Assets",
-                "_HyphrationStepTemp_" + System.Guid.NewGuid().ToString("N").Substring(0, 8));
+                "_HyphrationFlowchartTemp_" + System.Guid.NewGuid().ToString("N").Substring(0, 8));
             _tempFolder = AssetDatabase.GUIDToAssetPath(guid);
 
             var withFlowchart = new GameObject("WithFlowchart");

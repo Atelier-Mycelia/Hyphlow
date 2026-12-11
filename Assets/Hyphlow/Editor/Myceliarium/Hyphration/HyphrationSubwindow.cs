@@ -100,8 +100,8 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         private ListView _detailsList;
         private HyphrationLogEntry _selectedLogEntry;
         private VisualTreeAsset _migrationItemTemplate;
-        private static readonly List<LegacyVariableConverter.Migration> _noMigrations =
-            new List<LegacyVariableConverter.Migration>();
+        private static readonly List<HyphrationMigration> _noMigrations =
+            new List<HyphrationMigration>();
 
         private ListView _scenesList;
         private ListView _prefabsList;
@@ -269,7 +269,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
         private void BindMigrationItem(VisualElement element, int index)
         {
-            var shown = _detailsList.itemsSource as List<LegacyVariableConverter.Migration>;
+            var shown = _detailsList.itemsSource as List<HyphrationMigration>;
             if (element.userData is not MigrationRow row || shown == null ||
                 index < 0 || index >= shown.Count)
             {
@@ -290,7 +290,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             private readonly UitkLabel _keyLabel;
             private readonly UitkLabel _typesLabel;
 
-            public void Bind(LegacyVariableConverter.Migration migration)
+            public void Bind(HyphrationMigration migration)
             {
                 string key = string.IsNullOrEmpty(migration.Kind) ?
                     migration.Key :

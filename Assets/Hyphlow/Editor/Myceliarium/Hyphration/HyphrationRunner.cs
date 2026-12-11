@@ -78,11 +78,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 				throw new InvalidOperationException(logMessage);
 			}
 
-            var setMigrators = HyphrationMigrators.Of<IVariableSetMigrator>();
-			foreach (IVariableSetMigrator migrator in setMigrators)
-			{
-				migrator.Migrate(set, entry);
-			}
+			HyphrationMigrators.Migrate(set, entry);
 
 			if (entry.MigratedCount > 0)
 			{
@@ -121,7 +117,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
 			for (int i = 0; i < entry.Migrations.Count; i++)
 			{
-				LegacyVariableConverter.Migration migration = entry.Migrations[i];
+				HyphrationMigration migration = entry.Migrations[i];
 				string source = string.IsNullOrEmpty(migration.Source) ?
 					string.Empty :
 					$" on Flowchart '{migration.Source}'";

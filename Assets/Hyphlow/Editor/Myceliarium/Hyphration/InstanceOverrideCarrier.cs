@@ -25,7 +25,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
     internal sealed class InstanceOverrideCarrier
     {
         /// <summary>
-        /// What <see cref="LegacyVariableConverter.Migration.Kind"/> says for carried values.
+        /// What <see cref="HyphrationMigration.Kind"/> says for carried values.
         /// </summary>
         public const string MigrationKind = "Instance override of";
 
@@ -463,8 +463,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             copy.transform.SetParent(null, false);
             SceneManager.MoveGameObjectToScene(copy, preview);
             Flowchart flowchart = copy.GetComponent<Flowchart>();
-            HyphrationSteps.MigrateFlowchart(flowchart, recordUndo: false,
-                new List<LegacyVariableConverter.Migration>());
+            HyphrationMigrators.Migrate(flowchart, new HyphrationLogEntry());
             return flowchart;
         }
 
@@ -876,7 +875,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         }
 
         private static bool ApplyTo(GameObject[] roots, AssetPlan plan,
-            List<LegacyVariableConverter.Migration> kept, List<string> failures)
+            List<HyphrationMigration> kept, List<string> failures)
         {
             bool changed = false;
             foreach (FlowchartPlan flowchartPlan in plan.Flowcharts)
@@ -899,7 +898,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                     }
                     else
                     {
-                        kept.Add(new LegacyVariableConverter.Migration
+                        kept.Add(new HyphrationMigration
                         {
                             Key = "variable list",
                             Kind = MigrationKind,
@@ -922,7 +921,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                     }
 
                     changed = true;
-                    kept.Add(new LegacyVariableConverter.Migration
+                    kept.Add(new HyphrationMigration
                     {
                         Key = item.Label,
                         Kind = MigrationKind,

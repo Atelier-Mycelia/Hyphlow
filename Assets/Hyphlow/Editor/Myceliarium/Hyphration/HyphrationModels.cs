@@ -47,8 +47,8 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         /// Each item that was converted, with its original and new type, and each one that
         /// was left alone, with the reason.
         /// </summary>
-        public List<LegacyVariableConverter.Migration> Migrations { get; } =
-            new List<LegacyVariableConverter.Migration>();
+        public List<HyphrationMigration> Migrations { get; } =
+            new List<HyphrationMigration>();
 
         public int MigratedCount => Migrations.Count(migration => !migration.WasSkipped);
         public int SkippedCount => Migrations.Count(migration => migration.WasSkipped);
