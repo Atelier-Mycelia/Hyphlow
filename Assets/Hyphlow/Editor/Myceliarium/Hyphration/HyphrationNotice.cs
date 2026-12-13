@@ -37,12 +37,18 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 		}
 
 		/// <summary>
+		/// Set while Hyphration opens scenes to migrate them, since telling the user to
+		/// migrate those would only be noise.
+		/// </summary>
+		internal static bool IsPaused { get; set; }
+
+		/// <summary>
 		/// Logs the notice if the scene needs one and hasn't had it this session. Returns
 		/// whether it did.
 		/// </summary>
 		internal static bool CheckScene(Scene scene)
 		{
-			bool checkable = scene.IsValid() && scene.isLoaded &&
+			bool checkable = !IsPaused && scene.IsValid() && scene.isLoaded &&
 				!string.IsNullOrEmpty(scene.path) &&
 				!EditorApplication.isPlayingOrWillChangePlaymode;
 			if (!checkable || WasNoticed(scene.path))

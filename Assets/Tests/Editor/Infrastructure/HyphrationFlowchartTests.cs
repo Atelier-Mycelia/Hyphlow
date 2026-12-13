@@ -20,7 +20,7 @@ namespace VScriptingTests.Infrastructure
     public class HyphrationFlowchartTests
     {
         private const string NotPortedYet =
-            "Scene and prefab migration isn't ported to the new runner yet";
+            "Prefab migration isn't ported to the new runner yet";
 
         private GameObject _fcHolder;
         private string _tempFolder;
@@ -648,7 +648,7 @@ namespace VScriptingTests.Infrastructure
             Assert.IsInstanceOf<FloatMuscariable>(base0, "The prefab itself is untouched too");
         }
 
-        [Test, Ignore(NotPortedYet)]
+        [Test]
         public void SceneOpenWithUnsavedChanges_IsNotSaved()
         {
             CreateTempFolder();
@@ -685,15 +685,15 @@ namespace VScriptingTests.Infrastructure
             }
         }
 
-        // The prompts are for the scene and prefab tests, which are ignored until the
-        // runner asks them again
+        // The override prompt is for the prefab tests, which are ignored until the runner
+        // asks it again. The save prompt says yes unless told otherwise, so none pops up.
         private static IReadOnlyList<HyphrationLogEntry> RunToEnd(
             IReadOnlyList<HyphrationTarget> targets,
             System.Func<string, bool> confirmOverrides = null,
             System.Func<bool> saveOpenScenes = null)
         {
             var log = new List<HyphrationLogEntry>();
-            var run = HyphrationRunner.Run(targets, log);
+            var run = HyphrationRunner.Run(targets, log, saveOpenScenes ?? (() => true));
             while (run.MoveNext())
             {
             }

@@ -2,29 +2,43 @@ using AtMycelia.Hyphlow.EditorExt;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace AtMycelia.Hyphlow.MyceliariumInt
 {
 	/// <summary>
 	/// Does the migrating for Hyphration. Each target gets its own log entry, and one
-	/// failing doesn't stop the rest. For now, only Variable Sets can be migrated.
+	/// failing doesn't stop the rest. For now, Variable Sets and scenes can be migrated.
 	/// </summary>
 	internal static class HyphrationRunner
 	{
 		/// <summary>
 		/// Migrates one target per step, adding its entry to <paramref name="log"/>.
-		/// Nothing happens until this is enumerated. Adds nothing in Play Mode.
+		/// Nothing happens until this is enumerated. Adds nothing in Play Mode, or if the
+		/// user cancels <paramref name="saveOpenScenes"/>: asked before any scene is
+		/// migrated (Unity's own prompt to save modified scenes, by default).
 		/// </summary>
 		public static IEnumerator Run(IReadOnlyList<HyphrationTarget> targets,
-			List<HyphrationLogEntry> log)
+			List<HyphrationLogEntry> log, Func<bool> saveOpenScenes = null)
 		{
 			if (EditorApplication.isPlayingOrWillChangePlaymode)
 			{
 				string logMessage = "[Hyphration] Can't migrate during Play Mode.";
 				Debug.LogWarning(logMessage);
+				yield break;
+			}
+
+			// A migrated scene gets saved, which would also save any edits the user had yet
+			// to. Scenes left with unsaved changes are refused (see MigrateScene).
+			bool anyScenes = targets.Any(target => target.Kind == HyphrationTargetKind.Scene);
+			saveOpenScenes ??= EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo;
+			if (anyScenes && !saveOpenScenes())
+			{
 				yield break;
 			}
 
@@ -51,13 +65,20 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
 			try
 			{
-				if (target.Kind != HyphrationTargetKind.VariableSet)
+				switch (target.Kind)
 				{
-					string logMessage = "Scenes and prefabs can't be migrated yet.";
-					throw new NotSupportedException(logMessage);
-				}
+					case HyphrationTargetKind.VariableSet:
+						MigrateSet(target.Path, entry);
+						break;
 
-				MigrateSet(target.Path, entry);
+					case HyphrationTargetKind.Scene:
+						MigrateScene(target.Path, entry);
+						break;
+
+					default:
+						string logMessage = "Prefabs can't be migrated yet.";
+						throw new NotSupportedException(logMessage);
+				}
 			}
 			catch (Exception e)
 			{
@@ -83,6 +104,55 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 			if (entry.MigratedCount > 0)
 			{
 				AssetDatabase.SaveAssetIfDirty(set);
+			}
+		}
+
+		// All of a scene's Flowcharts go together, since any of them can link to another's
+		// variables. The scene is saved only if something in it changed.
+		private static void MigrateScene(string path, HyphrationLogEntry entry)
+		{
+			Scene scene = SceneManager.GetSceneByPath(path);
+			bool wasInHierarchy = scene.IsValid();
+			bool wasLoaded = wasInHierarchy && scene.isLoaded;
+			if (wasLoaded && scene.isDirty)
+			{
+				string logMessage = "The scene is open with unsaved changes. Save or close " +
+					"it first.";
+				throw new InvalidOperationException(logMessage);
+			}
+
+			HyphrationNotice.IsPaused = true;
+			try
+			{
+				if (!wasLoaded)
+				{
+					scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+				}
+
+				List<Flowchart> flowcharts = scene.GetRootGameObjects()
+					.SelectMany(root => root.GetComponentsInChildren<Flowchart>(true))
+					.ToList();
+				HyphrationMigrators.Migrate(flowcharts, entry);
+
+				if (entry.MigratedCount > 0)
+				{
+					EditorSceneManager.MarkSceneDirty(scene);
+					if (!EditorSceneManager.SaveScene(scene))
+					{
+						string logMessage = $"Couldn't save the scene at '{path}'.";
+						throw new InvalidOperationException(logMessage);
+					}
+				}
+			}
+			finally
+			{
+				HyphrationNotice.IsPaused = false;
+				// Left as the user had it. If migrating failed partway, closing without
+				// saving also throws away what was done.
+				if (!wasLoaded && scene.IsValid())
+				{
+					EditorSceneManager.CloseScene(scene, removeScene: !wasInHierarchy);
+				}
 			}
 		}
 

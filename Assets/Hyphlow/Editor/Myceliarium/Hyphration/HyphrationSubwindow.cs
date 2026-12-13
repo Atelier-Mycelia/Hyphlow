@@ -26,6 +26,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
         internal event Action RescanRequested = delegate { };
         internal event Action MigrateRequested = delegate { };
+        internal event Action CancelRequested = delegate { };
 
         /// <summary>
         /// The logic keeps the same list instances for as long as it lives, so this is
@@ -56,6 +57,31 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         {
             _overviewView.style.display = DisplayStyle.Flex;
             _selectionView.style.display = DisplayStyle.None;
+        }
+
+        /// <summary>
+        /// Shows how far a running migration has got, in place of the card that starts one.
+        /// </summary>
+        internal void ShowProgress(int doneCount, int targetCount, string nextName)
+        {
+            _isMigrating = true;
+            _actionCard.style.display = DisplayStyle.None;
+            _progressCard.style.display = DisplayStyle.Flex;
+
+            int shownNumber = Math.Min(doneCount + 1, targetCount);
+            _progressLabel.text = $"Migrating {shownNumber} of {targetCount}: {nextName}";
+            _progressBar.highValue = Math.Max(targetCount, 1);
+            _progressBar.value = doneCount;
+            _progressBar.title = $"{doneCount} / {targetCount}";
+            Refresh();
+        }
+
+        internal void HideProgress()
+        {
+            _isMigrating = false;
+            _progressCard.style.display = DisplayStyle.None;
+            _actionCard.style.display = DisplayStyle.Flex;
+            Refresh();
         }
 
         private void ShowSelection()
@@ -90,6 +116,13 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         private UitkLabel _needingMigrationLabel;
         private Button _rescanButton;
         private Button _openPickerButton;
+
+        private VisualElement _actionCard;
+        private VisualElement _progressCard;
+        private UitkLabel _progressLabel;
+        private ProgressBar _progressBar;
+        private Button _cancelMigrationButton;
+        private bool _isMigrating;
 
         private UitkLabel _logSummaryLabel;
         private UitkLabel _logEmptyLabel;
@@ -130,6 +163,12 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             _needingMigrationLabel = Root.Q<UitkLabel>("NeedingMigrationLabel");
             _rescanButton = Root.Q<Button>("RescanButton");
             _openPickerButton = Root.Q<Button>("MigrateButton");
+
+            _actionCard = Root.Q("ActionCard");
+            _progressCard = Root.Q("ProgressCard");
+            _progressLabel = Root.Q<UitkLabel>("ProgressLabel");
+            _progressBar = Root.Q<ProgressBar>("ProgressBar");
+            _cancelMigrationButton = Root.Q<Button>("CancelMigrationButton");
 
             _logSummaryLabel = Root.Q<UitkLabel>("LogSummaryLabel");
             _logEmptyLabel = Root.Q<UitkLabel>("LogEmptyLabel");
@@ -435,14 +474,16 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 $"{_logic.SelectedSceneCount} scene(s), {_logic.SelectedPrefabCount} " +
                 $"prefab(s) and {_logic.SelectedSetCount} Variable Set(s) selected";
             _runButton.text = selected == 0 ? "Migrate" : $"Migrate ({selected})";
-            _runButton.SetEnabled(selected > 0 && !playing);
-            _openPickerButton.SetEnabled(!playing);
+            bool canStart = !playing && !_isMigrating;
+            _runButton.SetEnabled(selected > 0 && canStart);
+            _openPickerButton.SetEnabled(canStart);
+            _rescanButton.SetEnabled(!_isMigrating);
 
             SetShown(_scenesEmptyLabel, _logic.Scenes.Count == 0);
             SetShown(_prefabsEmptyLabel, _logic.Prefabs.Count == 0);
             SetShown(_setsEmptyLabel, _logic.VariableSets.Count == 0);
             SetShown(_logEmptyLabel, _logic.Log.Count == 0);
-            _clearLogButton.SetEnabled(_logic.Log.Count > 0);
+            _clearLogButton.SetEnabled(_logic.Log.Count > 0 && !_isMigrating);
             _logSummaryLabel.text = LogSummary();
 
             _scenesList.RefreshItems();
@@ -555,6 +596,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 _backButton.clicked += ShowOverview;
                 _runButton.clicked += RaiseMigrateRequested;
                 _clearLogButton.clicked += ClearLog;
+                _cancelMigrationButton.clicked += RaiseCancelRequested;
                 _scenesAllButton.clicked += SelectAllScenes;
                 _scenesNoneButton.clicked += SelectNoScenes;
                 _prefabsAllButton.clicked += SelectAllPrefabs;
@@ -571,6 +613,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 _backButton.clicked -= ShowOverview;
                 _runButton.clicked -= RaiseMigrateRequested;
                 _clearLogButton.clicked -= ClearLog;
+                _cancelMigrationButton.clicked -= RaiseCancelRequested;
                 _scenesAllButton.clicked -= SelectAllScenes;
                 _scenesNoneButton.clicked -= SelectNoScenes;
                 _prefabsAllButton.clicked -= SelectAllPrefabs;
@@ -590,6 +633,11 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         private void RaiseMigrateRequested()
         {
             MigrateRequested();
+        }
+
+        private void RaiseCancelRequested()
+        {
+            CancelRequested();
         }
 
         private void ClearLog()

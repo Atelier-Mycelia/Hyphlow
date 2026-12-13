@@ -8,7 +8,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 {
     /// <summary>
     /// Control Panel entry for bringing projects made with earlier Hyphlow versions (or
-    /// Fungus) up to date. For now that means the out-of-date variables in Variable Sets.
+    /// Fungus) up to date: for now, scenes and Variable Sets.
     ///
     /// Unlike the other entries, there's no saver: migrating isn't an edit that waits for
     /// Save. It rewrites the chosen assets right away, once the user confirms.
@@ -48,11 +48,13 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             {
                 subwindow.RescanRequested += Rescan;
                 subwindow.MigrateRequested += OnMigrateRequested;
+                subwindow.CancelRequested += CancelJob;
             }
             else
             {
                 subwindow.RescanRequested -= Rescan;
                 subwindow.MigrateRequested -= OnMigrateRequested;
+                subwindow.CancelRequested -= CancelJob;
             }
         }
 
@@ -62,11 +64,14 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             HandleLoading();
         }
 
+        private HyphrationJob _job;
+
         private void OnMigrateRequested()
         {
             HyphrationLogic logic = HyphrationState;
             var selected = logic.GetSelected();
-            if (selected.Count == 0)
+            bool alreadyRunning = _job != null && _job.IsRunning;
+            if (selected.Count == 0 || alreadyRunning)
             {
                 return;
             }
@@ -76,30 +81,66 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 return;
             }
 
-            var results = new List<HyphrationLogEntry>();
-            // All in one go until there's a job to spread it over frames
-            IEnumerator run = HyphrationRunner.Run(selected, results);
-            while (run.MoveNext())
-            {
-            }
+            _job = new HyphrationJob(selected);
+            _job.Progressed += ShowJobProgress;
+            _job.Finished += OnJobFinished;
+            HyphrationWindow.ShowOverview();
+            ShowJobProgress();
+            _job.Start();
+        }
 
-            if (results.Count == 0)
+        private void ShowJobProgress()
+        {
+            HyphrationTarget next = _job.NextTarget;
+            string nextName = next != null ?
+                next.DisplayName :
+                string.Empty;
+            HyphrationWindow?.ShowProgress(_job.DoneCount, _job.TargetCount, nextName);
+        }
+
+        private void OnJobFinished()
+        {
+            HyphrationJob finished = _job;
+            _job = null;
+            HyphrationWindow.HideProgress();
+            if (finished.Log.Count == 0)
             {
                 return; // Didn't start, so there's nothing to log or show
             }
 
-            logic.AddToLog(results);
+            HyphrationState.AddToLog(finished.Log);
             Rescan(); // Counts changed, and the sets that are done are now unselectable
             HyphrationWindow.ShowOverview();
             HyphrationWindow.ShowLatestLogEntry();
         }
 
+        private void CancelJob()
+        {
+            _job?.Cancel();
+        }
+
+        // The job reports to this entry's page, so it doesn't outlive it. What it migrated
+        // by then is still in the console.
+        public override void Dispose()
+        {
+            if (_job != null)
+            {
+                _job.Progressed -= ShowJobProgress;
+                _job.Finished -= OnJobFinished;
+                _job.Cancel();
+                _job = null;
+            }
+
+            base.Dispose();
+        }
+
         private static bool UserConfirms(HyphrationLogic logic)
         {
-            string message = $"Hyphration is about to migrate {logic.SelectedSetCount} " +
-                "Variable Set(s), saving each one it " +
-                "changes. This can't be undone from Unity, so make sure your work is " +
-                "committed or backed up first.";
+            string message = $"Hyphration is about to migrate {logic.SelectedSceneCount} " +
+                $"scene(s) and {logic.SelectedSetCount} Variable Set(s), saving each one it " +
+                "changes. Scenes that are open with unsaved changes are left alone. This " +
+                "can't be undone from Unity, so make sure your work is committed or backed " +
+                "up first.";
             return EditorUtility.DisplayDialog("Migrate with Hyphration?", message, "Migrate",
                 "Cancel");
         }

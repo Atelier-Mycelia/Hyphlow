@@ -34,6 +34,14 @@
                 <ui:Button name="MigrateButton" text="Migrate..." class="hy-button hy-button--primary" />
             </ui:VisualElement>
 
+            <ui:VisualElement name="ProgressCard" class="hy-card hy-progress">
+                <ui:VisualElement class="hy-progress__text">
+                    <ui:Label name="ProgressLabel" text="Migrating..." class="hy-progress__label" />
+                    <ui:ProgressBar name="ProgressBar" low-value="0" high-value="1" class="hy-progress__bar" />
+                </ui:VisualElement>
+                <ui:Button name="CancelMigrationButton" text="Cancel" tooltip="Stops before the next one. What's been migrated by then stays migrated." class="hy-button" />
+            </ui:VisualElement>
+
             <ui:VisualElement name="LogCard" class="hy-card hy-log-card">
                 <ui:VisualElement class="hy-card__header">
                     <ui:Label text="Migration Log" class="hy-card__title" />
@@ -81,7 +89,7 @@
                     </ui:VisualElement>
                     <ui:VisualElement class="hy-list-holder hy-list-holder--picker">
                         <ui:ListView name="PrefabsListView" class="hy-list" />
-                        <ui:Label name="PrefabsEmptyLabel" text="No prefabs with Flowcharts in the project." class="hy-empty" />
+                        <ui:Label name="PrefabsEmptyLabel" text="Prefabs can't be migrated yet." class="hy-empty" />
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:VisualElement class="hy-card hy-column hy-column--last">
