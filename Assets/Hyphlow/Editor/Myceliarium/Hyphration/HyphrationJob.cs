@@ -23,29 +23,6 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 		private readonly List<HyphrationLogEntry> _log = new List<HyphrationLogEntry>();
 		private IEnumerator _run;
 
-		public IReadOnlyList<HyphrationLogEntry> Log => _log;
-		public int TargetCount => _targets.Count;
-		public int DoneCount => _log.Count;
-		public bool IsRunning { get; private set; }
-		public bool WasCancelled { get; private set; }
-
-		/// <summary>
-		/// The one the next step migrates, or null once there are none left.
-		/// </summary>
-		public HyphrationTarget NextTarget => DoneCount < _targets.Count ?
-			_targets[DoneCount] :
-			null;
-
-		/// <summary>
-		/// After each step that leaves more to do.
-		/// </summary>
-		public event Action Progressed = delegate { };
-
-		/// <summary>
-		/// Once, when the job is done, cancelled or failed.
-		/// </summary>
-		public event Action Finished = delegate { };
-
 		/// <summary>
 		/// Starts stepping on each editor tick. Tests leave <paramref name="onEditorTicks"/>
 		/// off and call <see cref="Step"/> themselves, since test runs don't tick the editor.
@@ -61,12 +38,65 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 			// A reload partway through would drop the job, leaving the rest unmigrated and
 			// the scene it was on open
 			EditorApplication.LockReloadAssemblies();
+			EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
 			EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
 			if (onEditorTicks)
 			{
 				EditorApplication.update += OnEditorTick;
 			}
 		}
+
+		public bool IsRunning { get; private set; }
+
+		private void OnPlayModeStateChanged(PlayModeStateChange change)
+		{
+			if (change == PlayModeStateChange.ExitingEditMode)
+			{
+				Cancel();
+			}
+		}
+
+		/// <summary>
+		/// Stops before the next target.
+		/// </summary>
+		public void Cancel()
+		{
+			if (!IsRunning)
+			{
+				return;
+			}
+
+			WasCancelled = true;
+			string logMessage = $"[Hyphration] Cancelled after {DoneCount} of " +
+				$"{TargetCount} target(s). Those already migrated stay that way.";
+			Debug.Log(logMessage);
+			Finish();
+		}
+
+		public bool WasCancelled { get; private set; }
+		public int DoneCount => _log.Count;
+		public int TargetCount => _targets.Count;
+
+		private void Finish()
+		{
+			if (!IsRunning)
+			{
+				return;
+			}
+
+			IsRunning = false;
+			EditorApplication.update -= OnEditorTick;
+			EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
+			EditorApplication.UnlockReloadAssemblies();
+			(_run as IDisposable)?.Dispose();
+			_run = null;
+			Finished();
+		}
+
+		/// <summary>
+		/// Once, when the job is done, cancelled or failed.
+		/// </summary>
+		public event Action Finished = delegate { };
 
 		private void OnEditorTick()
 		{
@@ -108,44 +138,17 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 		}
 
 		/// <summary>
-		/// Stops before the next target.
+		/// After each step that leaves more to do.
 		/// </summary>
-		public void Cancel()
-		{
-			if (!IsRunning)
-			{
-				return;
-			}
+		public event Action Progressed = delegate { };
 
-			WasCancelled = true;
-			string logMessage = $"[Hyphration] Cancelled after {DoneCount} of " +
-				$"{TargetCount} target(s). Those already migrated stay that way.";
-			Debug.Log(logMessage);
-			Finish();
-		}
+		public IReadOnlyList<HyphrationLogEntry> Log => _log;
 
-		private void OnPlayModeStateChanged(PlayModeStateChange change)
-		{
-			if (change == PlayModeStateChange.ExitingEditMode)
-			{
-				Cancel();
-			}
-		}
-
-		private void Finish()
-		{
-			if (!IsRunning)
-			{
-				return;
-			}
-
-			IsRunning = false;
-			EditorApplication.update -= OnEditorTick;
-			EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
-			EditorApplication.UnlockReloadAssemblies();
-			(_run as IDisposable)?.Dispose();
-			_run = null;
-			Finished();
-		}
+		/// <summary>
+		/// The one the next step migrates, or null once there are none left.
+		/// </summary>
+		public HyphrationTarget NextTarget => DoneCount < _targets.Count ?
+			_targets[DoneCount] :
+			null;
 	}
 }

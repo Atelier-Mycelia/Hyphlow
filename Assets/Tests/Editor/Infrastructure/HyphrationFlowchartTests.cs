@@ -708,7 +708,7 @@ namespace VScriptingTests.Infrastructure
             _tempFolder = AssetDatabase.GUIDToAssetPath(guid);
         }
 
-        [Test, Ignore(NotPortedYet)]
+        [Test]
         public void Loader_ListsOnlyPrefabsThatHoldAFlowchart()
         {
             string guid = AssetDatabase.CreateFolder("Assets",
