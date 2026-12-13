@@ -35,6 +35,46 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         /// </summary>
         public bool IsSelectable => MigratableCount != 0;
         public bool CountIsKnown => MigratableCount != UnknownCount;
+
+        public static int CountSelected(IReadOnlyList<HyphrationTarget> targets)
+        {
+            int count = 0;
+            for (int i = 0; i < targets.Count; i++)
+            {
+                count += targets[i].IsSelected ? 1 : 0;
+            }
+            return count;
+        }
+
+        public static int CountSelectable(IReadOnlyList<HyphrationTarget> targets)
+        {
+            int count = 0;
+            for (int i = 0; i < targets.Count; i++)
+            {
+                count += targets[i].IsSelectable ? 1 : 0;
+            }
+            return count;
+        }
+    }
+
+    /// <summary>
+    /// Everything the Hyphration subwindow shows. It reads this on each refresh, so the
+    /// lists can be refilled in place without handing it a new context.
+    /// </summary>
+    internal sealed class HyphrationSubwindowContext
+    {
+        public IReadOnlyList<HyphrationTarget> Scenes { get; set; } =
+            Array.Empty<HyphrationTarget>();
+        public IReadOnlyList<HyphrationTarget> Prefabs { get; set; } =
+            Array.Empty<HyphrationTarget>();
+        public IReadOnlyList<HyphrationTarget> VariableSets { get; set; } =
+            Array.Empty<HyphrationTarget>();
+
+        /// <summary>
+        /// Newest first.
+        /// </summary>
+        public IReadOnlyList<HyphrationLogEntry> Log { get; set; } =
+            Array.Empty<HyphrationLogEntry>();
     }
 
     internal sealed class HyphrationLogEntry
