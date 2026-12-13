@@ -278,12 +278,12 @@ namespace AtMycelia.Hyphlow
 
             if (!ReferenceEquals(_legacyEventHandler.ParentBlock, this))
             {
-                // ParentBlock can't find this Block in a prefab asset, whose Flowchart never
-                // registers its Blocks. Dirtying it anyway would make Unity rewrite the asset.
+                // ParentBlock can fail to find this Block before its Flowchart has registered
+                // it, in which case the saved link may well be fine already
                 bool linkWasSaved = _legacyEventHandler.IsSavedAsChildOf(this);
                 _legacyEventHandler.ParentBlock = this;
 #if UNITY_EDITOR
-                if (!Application.isPlaying && !linkWasSaved)
+                if (ShouldSaveRepairs && !linkWasSaved)
                 {
                     EditorUtility.SetDirty(this);
                     EditorUtility.SetDirty(_legacyEventHandler);
@@ -291,6 +291,15 @@ namespace AtMycelia.Hyphlow
 #endif
             }
         }
+
+#if UNITY_EDITOR
+        /// <summary>
+        /// Repairs still happen in a prefab asset nobody has opened, but only in memory.
+        /// Saving them is left to Hyphration, so that loading a project doesn't rewrite its
+        /// prefabs the next time a scene gets saved.
+        /// </summary>
+        private bool ShouldSaveRepairs => !Application.isPlaying && !EditorUtility.IsPersistent(this);
+#endif
 
         private void RecoverLegacyEventHandlerFromComponents()
         {
@@ -307,7 +316,7 @@ namespace AtMycelia.Hyphlow
                 {
                     _legacyEventHandler = candidate;
 #if UNITY_EDITOR
-                    if (!Application.isPlaying)
+                    if (ShouldSaveRepairs)
                     {
                         EditorUtility.SetDirty(this);
                         EditorUtility.SetDirty(candidate);

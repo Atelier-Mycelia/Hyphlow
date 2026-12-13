@@ -182,6 +182,26 @@ namespace VScriptingTests.Infrastructure
             Assert.IsInstanceOf<GameStarted>(block.EventHandler);
         }
 
+        // Loading such a prefab repairs the link only in memory, leaving the saving to us
+        [Test]
+        public void PrefabTarget_WhoseBlockLostItsHandlerLink_StillGetsTheHandlerMigrated()
+        {
+            CreateTempFolder();
+            var holder = new GameObject("LostLink");
+            Block block = BuildBlockWithLegacyHandler(holder, out _);
+            // As in some old prefabs: the handler still names its Block, but not the other way round
+            Override(block, "_legacyEventHandler", property => property.objectReferenceValue = null);
+            string path = $"{_tempFolder}/LostLink.prefab";
+            PrefabUtility.SaveAsPrefabAsset(holder, path);
+            UnityObj.DestroyImmediate(holder);
+
+            RunOnPrefab(path);
+
+            var saved = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            Assert.IsNull(saved.GetComponent<AtMycelia.Hyphlow.Legacy.GameStarted>());
+            Assert.IsInstanceOf<GameStarted>(saved.GetComponent<Block>().EventHandler);
+        }
+
         [Test]
         public void PrefabTarget_KeepsWhatInstancesElsewhereOverride()
         {
