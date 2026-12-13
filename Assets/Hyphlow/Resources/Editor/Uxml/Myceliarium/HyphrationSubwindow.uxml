@@ -89,7 +89,7 @@
                     </ui:VisualElement>
                     <ui:VisualElement class="hy-list-holder hy-list-holder--picker">
                         <ui:ListView name="PrefabsListView" class="hy-list" />
-                        <ui:Label name="PrefabsEmptyLabel" text="Prefabs can't be migrated yet." class="hy-empty" />
+                        <ui:Label name="PrefabsEmptyLabel" text="No prefabs with a Flowchart in the project." class="hy-empty" />
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:VisualElement class="hy-card hy-column hy-column--last">
