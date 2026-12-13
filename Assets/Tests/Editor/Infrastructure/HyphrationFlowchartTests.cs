@@ -19,9 +19,6 @@ namespace VScriptingTests.Infrastructure
     /// </summary>
     public class HyphrationFlowchartTests
     {
-        private const string NotPortedYet =
-            "Prefab migration isn't ported to the new runner yet";
-
         private GameObject _fcHolder;
         private string _tempFolder;
 
@@ -152,7 +149,7 @@ namespace VScriptingTests.Infrastructure
                 "The one still in use stays listed");
         }
 
-        [Test, Ignore(NotPortedYet)]
+        [Test]
         public void PrefabTarget_IsMigratedAndSaved()
         {
             string guid = AssetDatabase.CreateFolder("Assets",
@@ -185,7 +182,7 @@ namespace VScriptingTests.Infrastructure
             Assert.IsInstanceOf<GameStarted>(block.EventHandler);
         }
 
-        [Test, Ignore(NotPortedYet)]
+        [Test]
         public void PrefabTarget_KeepsWhatInstancesElsewhereOverride()
         {
             CreateTempFolder();
@@ -273,7 +270,7 @@ namespace VScriptingTests.Infrastructure
             return (KeyCode)serialized.FindProperty("_hyphandler._keyCode").intValue;
         }
 
-        [Test, Ignore(NotPortedYet)]
+        [Test]
         public void CancellingTheOverridePrompt_ChangesNothing()
         {
             CreateTempFolder();
@@ -301,12 +298,12 @@ namespace VScriptingTests.Infrastructure
                 }
             }, summary => false);
 
-            Assert.IsNull(log);
+            CollectionAssert.IsEmpty(log);
             var saved = AssetDatabase.LoadAssetAtPath<GameObject>(basePath);
             Assert.IsNotNull(saved.GetComponent<AtMycelia.Hyphlow.Legacy.KeyPressed>());
         }
 
-        [Test, Ignore(NotPortedYet)]
+        [Test]
         public void PrefabTarget_KeepsWhatSceneInstancesOverride()
         {
             CreateTempFolder();
@@ -359,7 +356,7 @@ namespace VScriptingTests.Infrastructure
             }
         }
 
-        [Test, Ignore(NotPortedYet)]
+        [Test]
         public void PrefabTarget_LeavesReferencesOutsideTheFlowchartsObjectAlone()
         {
             CreateTempFolder();
@@ -409,7 +406,7 @@ namespace VScriptingTests.Infrastructure
             }
         }
 
-        [Test, Ignore(NotPortedYet)]
+        [Test]
         public void PrefabTarget_KeepsVariablesWhoseListSlotsAnInstanceOverrides()
         {
             CreateTempFolder();
@@ -458,7 +455,7 @@ namespace VScriptingTests.Infrastructure
         }
 
         // Slot overrides go by position, so a reordered list has to be handled as a whole
-        [Test, Ignore(NotPortedYet)]
+        [Test]
         public void PrefabTarget_KeepsAnInstancesReorderedVariableList()
         {
             CreateTempFolder();
@@ -568,7 +565,7 @@ namespace VScriptingTests.Infrastructure
                 .objectReferenceValue;
         }
 
-        [Test, Ignore(NotPortedYet)]
+        [Test]
         public void Variant_GetsItsOwnLegacyHandlerConverted_AndNoLegacyOneLeft()
         {
             CreateTempFolder();
@@ -711,15 +708,15 @@ namespace VScriptingTests.Infrastructure
             }
         }
 
-        // The override prompt is for the prefab tests, which are ignored until the runner
-        // asks it again. The save prompt says yes unless told otherwise, so none pops up.
+        // Both prompts say yes unless told otherwise, so no dialog pops up
         private static IReadOnlyList<HyphrationLogEntry> RunToEnd(
             IReadOnlyList<HyphrationTarget> targets,
             System.Func<string, bool> confirmOverrides = null,
             System.Func<bool> saveOpenScenes = null)
         {
             var log = new List<HyphrationLogEntry>();
-            var run = HyphrationRunner.Run(targets, log, saveOpenScenes ?? (() => true));
+            var run = HyphrationRunner.Run(targets, log, saveOpenScenes ?? (() => true),
+                confirmOverrides ?? (_ => true));
             while (run.MoveNext())
             {
             }

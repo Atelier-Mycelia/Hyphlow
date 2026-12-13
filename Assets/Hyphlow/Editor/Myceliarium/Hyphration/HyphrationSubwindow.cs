@@ -764,17 +764,16 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         /// <summary>
         /// Shows how far a running migration has got, in place of the card that starts one.
         /// </summary>
-        internal void ShowProgress(int doneCount, int targetCount, string nextName)
+        internal void ShowProgress(int stepsDone, int stepCount, string nextStep)
         {
             _isMigrating = true;
             _actionCard.style.display = DisplayStyle.None;
             _progressCard.style.display = DisplayStyle.Flex;
 
-            int shownNumber = Math.Min(doneCount + 1, targetCount);
-            _progressLabel.text = $"Migrating {shownNumber} of {targetCount}: {nextName}";
-            _progressBar.highValue = Math.Max(targetCount, 1);
-            _progressBar.value = doneCount;
-            _progressBar.title = $"{doneCount} / {targetCount}";
+            _progressLabel.text = nextStep;
+            _progressBar.highValue = Math.Max(stepCount, 1);
+            _progressBar.value = stepsDone;
+            _progressBar.title = $"{stepsDone} / {stepCount}";
             Refresh();
         }
 
