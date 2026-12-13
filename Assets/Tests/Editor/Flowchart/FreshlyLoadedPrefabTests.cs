@@ -31,7 +31,7 @@ namespace VScriptingTests.FlowchartStructure
         [Test]
         public void LegacyHandlerLink_IsLeftAlone_WhenThePrefabLoads()
         {
-            string path = SavePrefabWithLegacyHandler(withSavedBlockList: true);
+            string path = SaveFlowchartPrefab(withSavedBlockList: true);
 
             GameObject loaded = LoadFromDisk(path);
 
@@ -43,18 +43,32 @@ namespace VScriptingTests.FlowchartStructure
         public void LegacyHandlerLink_IsLeftAlone_EvenWhenTheBlockListWasSavedEmpty()
         {
             // Some sample prefabs were saved like this, and prefab assets never refill the list
-            string path = SavePrefabWithLegacyHandler(withSavedBlockList: false);
+            string path = SaveFlowchartPrefab(withSavedBlockList: false);
 
             GameObject loaded = LoadFromDisk(path);
 
             AssertNotDirty(loaded);
         }
 
-        private string SavePrefabWithLegacyHandler(bool withSavedBlockList)
+        [Test]
+        public void Variables_CanBeFoundByName_WhenThePrefabLoads()
+        {
+            string path = SaveFlowchartPrefab(withSavedBlockList: true);
+
+            GameObject loaded = LoadFromDisk(path);
+
+            Assert.IsNotNull(loaded.GetComponent<Flowchart>().GetVariable(VariableKey));
+        }
+
+        private const string VariableKey = "speed";
+
+        // A Flowchart with a variable, and a Block with a legacy handler
+        private string SaveFlowchartPrefab(bool withSavedBlockList)
         {
             string path = $"{_tempFolder}/WithHandler.prefab";
             var holder = new GameObject("WithHandler");
             var flowchart = holder.AddComponent<Flowchart>();
+            flowchart.AddNewVariable(VariableKey, 2f);
             var block = (Block)flowchart.CreateBlock(Vector2.zero);
             block.EventHandler = holder.AddComponent<AtMycelia.Hyphlow.Legacy.GameStarted>();
             if (!withSavedBlockList)
