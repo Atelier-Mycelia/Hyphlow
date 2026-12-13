@@ -7,20 +7,22 @@ using UnityEngine;
 namespace AtMycelia.Hyphlow.MyceliariumInt
 {
 	/// <summary>
-	/// Runs a migration over several editor frames, one target per frame, so the editor stays
-	/// responsive and the run can be cancelled between targets. What's been migrated by then
+	/// Runs a migration over several editor frames, one step per frame, so the editor stays
+	/// responsive and the run can be cancelled between steps. What's been migrated by then
 	/// stays migrated.
 	/// </summary>
 	internal sealed class HyphrationJob
 	{
-		public HyphrationJob(IReadOnlyList<HyphrationTarget> targets, Func<bool> saveOpenScenes = null)
+		public HyphrationJob(IReadOnlyList<HyphrationTarget> targets, Func<bool> saveOpenScenes = null,
+			Func<string, bool> confirmOverrides = null)
 		{
 			_targets = targets;
-			_run = HyphrationRunner.Run(targets, _log, saveOpenScenes);
+			_run = HyphrationRunner.Run(targets, _log, saveOpenScenes, confirmOverrides, _progress);
 		}
 
 		private readonly IReadOnlyList<HyphrationTarget> _targets;
 		private readonly List<HyphrationLogEntry> _log = new List<HyphrationLogEntry>();
+		private readonly HyphrationProgress _progress = new HyphrationProgress();
 		private IEnumerator _run;
 
 		/// <summary>
@@ -50,19 +52,38 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
 		private void OnPlayModeStateChanged(PlayModeStateChange change)
 		{
-			if (change == PlayModeStateChange.ExitingEditMode)
+			if (change != PlayModeStateChange.ExitingEditMode)
+			{
+				return;
+			}
+
+			if (_progress.CanStop)
 			{
 				Cancel();
+				return;
 			}
+
+			// Play Mode can't wait for the job, and stopping it now would lose overrides
+			EditorApplication.isPlaying = false;
+			string logMessage = "[Hyphration] Play Mode has to wait until the instance " +
+				"overrides being kept are written back. Try again once that's done.";
+			Debug.LogWarning(logMessage);
 		}
 
 		/// <summary>
-		/// Stops before the next target.
+		/// Stops before the next step. While stopping would lose what instances override
+		/// (see <see cref="HyphrationProgress.CanStop"/>), it stops once that's kept instead.
 		/// </summary>
 		public void Cancel()
 		{
 			if (!IsRunning)
 			{
+				return;
+			}
+
+			if (!_progress.CanStop)
+			{
+				_wantsToStop = true;
 				return;
 			}
 
@@ -73,8 +94,14 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 			Finish();
 		}
 
+		private bool _wantsToStop;
+
 		public bool WasCancelled { get; private set; }
-		public int DoneCount => _log.Count;
+
+		/// <summary>
+		/// How many targets have been migrated.
+		/// </summary>
+		public int DoneCount => _progress.TargetsDone;
 		public int TargetCount => _targets.Count;
 
 		private void Finish()
@@ -104,7 +131,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 		}
 
 		/// <summary>
-		/// Migrates the next target. Returns whether there's more to do.
+		/// Does the next step. Returns whether there's more to do.
 		/// </summary>
 		public bool Step()
 		{
@@ -123,6 +150,12 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 				// The runner catches what goes wrong with each target, so this is a bug
 				Debug.LogException(e);
 				hasMore = false;
+			}
+
+			if (hasMore && _wantsToStop && _progress.CanStop)
+			{
+				Cancel();
+				return false;
 			}
 
 			if (hasMore)
@@ -145,10 +178,20 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 		public IReadOnlyList<HyphrationLogEntry> Log => _log;
 
 		/// <summary>
-		/// The one the next step migrates, or null once there are none left.
+		/// The one the next step migrates, or null if that step does something else.
 		/// </summary>
-		public HyphrationTarget NextTarget => DoneCount < _targets.Count ?
-			_targets[DoneCount] :
-			null;
+		public HyphrationTarget NextTarget => _progress.NextTarget;
+
+		public int StepsDone => _progress.StepsDone;
+
+		/// <summary>
+		/// Can grow as the run goes, once it knows what uses the prefabs it migrates.
+		/// </summary>
+		public int StepCount => _progress.StepCount;
+
+		/// <summary>
+		/// What the next step does, for showing.
+		/// </summary>
+		public string NextStep => _progress.NextStep;
 	}
 }

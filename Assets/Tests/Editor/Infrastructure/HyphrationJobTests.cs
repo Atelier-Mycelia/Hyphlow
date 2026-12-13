@@ -101,6 +101,89 @@ namespace VScriptingTests.Infrastructure
 		}
 
 		[Test]
+		public void Cancelling_WhileOverridesAreCarried_StopsOnceTheyAreKept()
+		{
+			string basePath = SaveBaseWithKeyHandler();
+			string outerPath = SaveOuterOverridingKey(basePath, KeyCode.F);
+			string scene = SaveSceneWithOldFloat("After");
+			var targets = new[] { PrefabTarget(basePath), SceneTarget(scene) };
+			_job = new HyphrationJob(targets, () => true, summary => true);
+			_job.Start(onEditorTicks: false);
+
+			for (int i = 0; i < 10 && _job.NextTarget?.Kind != HyphrationTargetKind.Prefab; i++)
+			{
+				_job.Step();
+			}
+			Assert.AreEqual(HyphrationTargetKind.Prefab, _job.NextTarget?.Kind,
+				"Got to the prefab");
+
+			_job.Cancel();
+			Assert.IsTrue(_job.IsRunning, "Stopping before the override is kept would lose it");
+
+			for (int i = 0; i < 10 && _job.Step(); i++)
+			{
+			}
+
+			Assert.IsFalse(_job.IsRunning);
+			Assert.IsTrue(_job.WasCancelled);
+			Assert.AreEqual(1, _job.DoneCount, "Only the prefab was migrated");
+			Assert.AreEqual(KeyCode.F, KeyCodeOf(outerPath), "The instance's override was kept");
+			Assert.IsFalse(IsMigrated(scene), "Stopped before the scene");
+		}
+
+		private string SaveBaseWithKeyHandler()
+		{
+			var holder = new GameObject("Base");
+			var flowchart = holder.AddComponent<Flowchart>();
+			var block = (Block)flowchart.CreateBlock(Vector2.zero);
+			var handler = holder.AddComponent<AtMycelia.Hyphlow.Legacy.KeyPressed>();
+			block.EventHandler = handler;
+			SetKeyCode(handler, KeyCode.Space);
+
+			string path = $"{_tempFolder}/Base.prefab";
+			PrefabUtility.SaveAsPrefabAsset(holder, path);
+			UnityObj.DestroyImmediate(holder);
+			return path;
+		}
+
+		private string SaveOuterOverridingKey(string basePath, KeyCode key)
+		{
+			var outer = new GameObject("Outer");
+			var instance = (GameObject)PrefabUtility.InstantiatePrefab(
+				AssetDatabase.LoadAssetAtPath<GameObject>(basePath), outer.transform);
+			SetKeyCode(instance.GetComponent<AtMycelia.Hyphlow.Legacy.KeyPressed>(), key);
+
+			string path = $"{_tempFolder}/Outer.prefab";
+			PrefabUtility.SaveAsPrefabAsset(outer, path);
+			UnityObj.DestroyImmediate(outer);
+			return path;
+		}
+
+		private static void SetKeyCode(UnityObj handler, KeyCode key)
+		{
+			var serialized = new SerializedObject(handler);
+			serialized.FindProperty("keyCode").intValue = (int)key;
+			serialized.ApplyModifiedPropertiesWithoutUndo();
+		}
+
+		private static KeyCode KeyCodeOf(string outerPath)
+		{
+			Block block = AssetDatabase.LoadAssetAtPath<GameObject>(outerPath)
+				.GetComponentInChildren<Block>(true);
+			return (KeyCode)new SerializedObject(block).FindProperty("_hyphandler._keyCode").intValue;
+		}
+
+		private static HyphrationTarget PrefabTarget(string path)
+		{
+			return new HyphrationTarget
+			{
+				Kind = HyphrationTargetKind.Prefab,
+				Path = path,
+				DisplayName = Path.GetFileNameWithoutExtension(path)
+			};
+		}
+
+		[Test]
 		public void Page_HasTheProgressRow()
 		{
 			var layout = Resources.Load<VisualTreeAsset>(
