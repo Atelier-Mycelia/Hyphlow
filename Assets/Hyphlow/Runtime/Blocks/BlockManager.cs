@@ -47,13 +47,20 @@ namespace AtMycelia.Hyphlow
 		{
 			get
 			{
-				if (_legacyBlocks == null || _lookup == null || 
-					_lookup.Count != _legacyBlocks.Count)
-				{
-					Refresh();
-				}
-
+				RefreshIfLookupIsStale();
 				return _legacyBlocks;
+			}
+		}
+
+		/// <summary>
+		/// The lookup isn't saved, so it starts out empty whenever the blocks are loaded.
+		/// </summary>
+		private void RefreshIfLookupIsStale()
+		{
+			if (_legacyBlocks == null || _lookup == null ||
+				_lookup.Count != _legacyBlocks.Count)
+			{
+				Refresh();
 			}
 		}
 
@@ -343,6 +350,9 @@ namespace AtMycelia.Hyphlow
 
 		public IBlock GetBlock(byte id)
 		{
+			// Otherwise a freshly loaded Flowchart finds none of its blocks, and handlers
+			// "repair" their links to them, dirtying prefabs that didn't change
+			RefreshIfLookupIsStale();
 			_lookup.TryGetValue(id, out IBlock result);
 			return result;
 		}
