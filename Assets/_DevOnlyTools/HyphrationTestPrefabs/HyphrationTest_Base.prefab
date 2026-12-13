@@ -1,0 +1,299 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &8564154720384682327
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 820250899583781364}
+  - component: {fileID: 5902146440450003121}
+  - component: {fileID: 3516349095878837851}
+  - component: {fileID: 6554077213537292087}
+  - component: {fileID: 8926499977316556886}
+  - component: {fileID: 3990272263157156951}
+  - component: {fileID: 1432204459852073636}
+  - component: {fileID: 1060638576455709086}
+  - component: {fileID: 7095257456248077904}
+  m_Layer: 0
+  m_Name: HyphrationTest_Base
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &820250899583781364
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8564154720384682327}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5902146440450003121
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8564154720384682327}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a334fe2ffb574b3583ff3b18b4792d3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _varManager: {fileID: 3516349095878837851}
+  _execManager: {fileID: 8926499977316556886}
+  _blockManager: {fileID: 6554077213537292087}
+  _legacyVariableManager:
+    _muscariables: []
+    _legacyVariables: []
+    _nextValidVarID: 1
+    _isInitted: 0
+  _version: 1
+  _legacyVariables: []
+  _oldMuscariables: []
+  _otherSettings: []
+  _editorQol: {fileID: 0}
+  _description: 
+  _uiModel:
+    _selectedLegacyBlocks: []
+    _selectedLegacyCommands: []
+    _owner: {fileID: 8564154720384682327}
+    <ScrollPos>k__BackingField: {x: 0, y: 0}
+    <VariablesScrollPos>k__BackingField: {x: 0, y: 0}
+    <VariablesExpanded>k__BackingField: 0
+    <Zoom>k__BackingField: 1
+    <BlockViewHeight>k__BackingField: 400
+    <ScrollViewRect>k__BackingField:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    <SelectedCommandsStale>k__BackingField: 0
+  _includeInSaves: 1
+  _saveBlocks: 1
+  _saveVariables: 1
+  _loadPriority: 0
+  nextValidVarID: 1
+  _uniqueId: 42e4acbc-139d-4f09-a174-ae4a14a3a448
+  _uniqueIdOwnerGuid: 9459fe4e71e644f40a5cddad3dd2d246
+  references:
+    version: 2
+    RefIds: []
+--- !u!114 &3516349095878837851
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8564154720384682327}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3326e6921119d6f4fb53c4243fb91015, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _unityObjOwner: {fileID: 5902146440450003121}
+  _variableManager:
+    _muscariables:
+    - rid: 4482877440598999300
+    - rid: 4482877440598999301
+    _legacyVariables: []
+    _nextValidVarID: 3
+    _isInitted: 1
+  _cachedFlowchart: {fileID: 5902146440450003121}
+  references:
+    version: 2
+    RefIds:
+    - rid: 4482877440598999300
+      type: {class: FloatMuscariable, ns: AtMycelia.Hyphlow, asm: AtMycelia.Hyphlow.Core}
+      data:
+        _scope: 0
+        _key: fireRate
+        _itemId: 1
+        scope: 0
+        key: 
+        itemID: 0
+        value: 0
+        _startValue: 0.4
+        _value: 0.4
+        startValue: 0
+    - rid: 4482877440598999301
+      type: {class: VectorThreeMuscariable, ns: AtMycelia.Hyphlow, asm: AtMycelia.Hyphlow.Core}
+      data:
+        _scope: 0
+        _key: muzzleOffset
+        _itemId: 2
+        scope: 0
+        key: 
+        itemID: 0
+        value: {x: 0, y: 0, z: 0}
+        _startValue: {x: 0, y: 1, z: 0}
+        _value: {x: 0, y: 1, z: 0}
+        startValue: {x: 0, y: 0, z: 0}
+--- !u!114 &6554077213537292087
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8564154720384682327}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e16732bba93198b4888a347765e3a8cc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _blockManager:
+    _legacyBlocks:
+    - {fileID: 3990272263157156951}
+    - {fileID: 1060638576455709086}
+    _nextValidBlockId: 3
+    _blockOwner: {fileID: 5902146440450003121}
+  _cachedFlowchart: {fileID: 5902146440450003121}
+--- !u!114 &8926499977316556886
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8564154720384682327}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: efcfad39446ab494eaaa242a86e90bc7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _owner: {fileID: 5902146440450003121}
+  _manager:
+    _coroutineRunner: {fileID: 5902146440450003121}
+  _unityObjBlockManager: {fileID: 6554077213537292087}
+  _nonUnityObjBlockManager:
+    rid: -2
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+--- !u!114 &3990272263157156951
+MonoBehaviour:
+  m_ObjectHideFlags: 2
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8564154720384682327}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d3d73aef2cfc4f51abf34ac00241f60, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  nodeRect:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 300
+    height: 100
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  useCustomTint: 0
+  _scope: 0
+  _itemId: 1
+  _blockName: Fire
+  _description: 
+  _legacyEventHandler: {fileID: 1432204459852073636}
+  _hyphandler:
+    rid: -2
+  _legacyCommandList: []
+  _includeInSaves: 1
+  _loadPriority: 0
+  _owner: {fileID: 5902146440450003121}
+  _nextValidCommandId: 1
+  suppressAllAutoSelections: 1
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+--- !u!114 &1432204459852073636
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8564154720384682327}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 000864f8e9e1748a39807861d0e60e29, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _parentMbBlock: {fileID: 3990272263157156951}
+  _parentBlockReference:
+    _itemId: 1
+    _owningSource: {fileID: 5902146440450003121}
+  _suppressBlockAutoSelect: 0
+  keyPressType: 0
+  keyCode: 32
+--- !u!114 &1060638576455709086
+MonoBehaviour:
+  m_ObjectHideFlags: 2
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8564154720384682327}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d3d73aef2cfc4f51abf34ac00241f60, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  nodeRect:
+    serializedVersion: 2
+    x: 0
+    y: 120
+    width: 300
+    height: 100
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  useCustomTint: 0
+  _scope: 0
+  _itemId: 2
+  _blockName: Pause
+  _description: 
+  _legacyEventHandler: {fileID: 7095257456248077904}
+  _hyphandler:
+    rid: -2
+  _legacyCommandList: []
+  _includeInSaves: 1
+  _loadPriority: 0
+  _owner: {fileID: 5902146440450003121}
+  _nextValidCommandId: 1
+  suppressAllAutoSelections: 1
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+--- !u!114 &7095257456248077904
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8564154720384682327}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 000864f8e9e1748a39807861d0e60e29, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _parentMbBlock: {fileID: 1060638576455709086}
+  _parentBlockReference:
+    _itemId: 2
+    _owningSource: {fileID: 5902146440450003121}
+  _suppressBlockAutoSelect: 0
+  keyPressType: 0
+  keyCode: 27
