@@ -126,6 +126,32 @@ namespace VScriptingTests.Infrastructure
             Assert.IsInstanceOf<NumberMuscariable>(child.GetVariable("Lives"));
         }
 
+        [Test]
+        public void MigratedLegacyVariables_LeaveNoGapsInTheFlowchartsList()
+        {
+            var flowchart = _fcHolder.AddComponent<Flowchart>();
+            var migrated = _fcHolder.AddComponent<IntegerVariable>();
+            migrated.Key = "lives";
+            var kept = _fcHolder.AddComponent<FloatVariable>();
+            kept.Key = "rate";
+            var parse = _fcHolder.AddComponent<StringToFloat>();
+            Override(parse, "output", property => property.objectReferenceValue = kept);
+            Override(flowchart, "_legacyVariables", property =>
+            {
+                property.arraySize = 2;
+                property.GetArrayElementAtIndex(0).objectReferenceValue = migrated;
+                property.GetArrayElementAtIndex(1).objectReferenceValue = kept;
+            });
+
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("StringToFloat"));
+            HyphrationMigrators.Migrate(flowchart, new HyphrationLogEntry());
+
+            SerializedProperty list = new SerializedObject(flowchart).FindProperty("_legacyVariables");
+            Assert.AreEqual(1, list.arraySize, "The migrated one's entry should be gone");
+            Assert.AreSame(kept, list.GetArrayElementAtIndex(0).objectReferenceValue,
+                "The one still in use stays listed");
+        }
+
         [Test, Ignore(NotPortedYet)]
         public void PrefabTarget_IsMigratedAndSaved()
         {

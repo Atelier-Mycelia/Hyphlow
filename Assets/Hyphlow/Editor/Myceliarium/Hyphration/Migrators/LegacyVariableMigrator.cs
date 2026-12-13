@@ -96,6 +96,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
 			if (changedAnything)
 			{
+				DropDestroyedFromLegacyList(flowchart);
 				MigratorUtils.MarkVariablesDirty(flowchart);
 			}
 		}
@@ -298,6 +299,42 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 					serialized.ApplyModifiedPropertiesWithoutUndo();
 				}
 			}
+		}
+
+		// Removing a variable takes it out of the variable manager, but the Flowchart keeps
+		// a list of its own, which would otherwise be saved with a gap for each one destroyed.
+		// Rebuilt rather than deleted from, since deleting an element whose object is gone
+		// can just clear it instead.
+		private static void DropDestroyedFromLegacyList(Flowchart flowchart)
+		{
+			var serialized = new SerializedObject(flowchart);
+			SerializedProperty list = serialized.FindProperty("_legacyVariables");
+			if (list == null)
+			{
+				return;
+			}
+
+			var remaining = new List<UnityObj>();
+			for (int i = 0; i < list.arraySize; i++)
+			{
+				UnityObj listed = list.GetArrayElementAtIndex(i).objectReferenceValue;
+				if (listed != null)
+				{
+					remaining.Add(listed);
+				}
+			}
+
+			if (remaining.Count == list.arraySize)
+			{
+				return;
+			}
+
+			list.arraySize = remaining.Count;
+			for (int i = 0; i < remaining.Count; i++)
+			{
+				list.GetArrayElementAtIndex(i).objectReferenceValue = remaining[i];
+			}
+			serialized.ApplyModifiedPropertiesWithoutUndo();
 		}
 	}
 }
