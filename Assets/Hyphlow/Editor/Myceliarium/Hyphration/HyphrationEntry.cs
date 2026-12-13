@@ -109,21 +109,17 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         private static bool UserConfirms(HyphrationLogic logic)
         {
             string message = $"Hyphration is about to migrate {logic.SelectedSceneCount} " +
-                $"scene(s) and {logic.SelectedSetCount} Variable Set(s), saving each one it " +
-                "changes. Scenes that are open with unsaved changes are left alone. This " +
-                "can't be undone from Unity, so make sure your work is committed or backed " +
-                "up first.";
+                $"scene(s), {logic.SelectedPrefabCount} prefab(s) and " +
+                $"{logic.SelectedSetCount} Variable Set(s), saving each one it changes. " +
+                "Scenes that are open with unsaved changes are left alone. This can't be " +
+                "undone from Unity, so make sure your work is committed or backed up first.";
             return EditorUtility.DisplayDialog("Migrate with Hyphration?", message, "Migrate",
                 "Cancel");
         }
 
         private void ShowJobProgress()
         {
-            HyphrationTarget next = _job.NextTarget;
-            string nextName = next != null ?
-                next.DisplayName :
-                string.Empty;
-            HyphrationWindow?.ShowProgress(_job.DoneCount, _job.TargetCount, nextName);
+            HyphrationWindow?.ShowProgress(_job.StepsDone, _job.StepCount, _job.NextStep);
         }
 
         private void OnJobFinished()

@@ -77,6 +77,37 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             Array.Empty<HyphrationLogEntry>();
     }
 
+    /// <summary>
+    /// How far a run has got. The runner updates it as it goes.
+    /// </summary>
+    internal sealed class HyphrationProgress
+    {
+        public int StepsDone { get; set; }
+
+        /// <summary>
+        /// Can grow once the run knows what uses the prefabs it migrates.
+        /// </summary>
+        public int StepCount { get; set; }
+
+        /// <summary>
+        /// What the next step does, for showing.
+        /// </summary>
+        public string NextStep { get; set; } = string.Empty;
+
+        public int TargetsDone { get; set; }
+
+        /// <summary>
+        /// Null while the next step isn't migrating a target.
+        /// </summary>
+        public HyphrationTarget NextTarget { get; set; }
+
+        /// <summary>
+        /// False from when the first prefab or instance gets changed until the values
+        /// instances override are carried back, since stopping in between would lose them.
+        /// </summary>
+        public bool CanStop { get; set; } = true;
+    }
+
     internal sealed class HyphrationLogEntry
     {
         public HyphrationTargetKind Kind { get; set; }

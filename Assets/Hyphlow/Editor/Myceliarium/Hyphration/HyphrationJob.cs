@@ -7,44 +7,23 @@ using UnityEngine;
 namespace AtMycelia.Hyphlow.MyceliariumInt
 {
 	/// <summary>
-	/// Runs a migration over several editor frames, one target per frame, so the editor stays
-	/// responsive and the run can be cancelled between targets. What's been migrated by then
+	/// Runs a migration over several editor frames, one step per frame, so the editor stays
+	/// responsive and the run can be cancelled between steps. What's been migrated by then
 	/// stays migrated.
 	/// </summary>
 	internal sealed class HyphrationJob
 	{
-		public HyphrationJob(IReadOnlyList<HyphrationTarget> targets, Func<bool> saveOpenScenes = null)
+		public HyphrationJob(IReadOnlyList<HyphrationTarget> targets, Func<bool> saveOpenScenes = null,
+			Func<string, bool> confirmOverrides = null)
 		{
 			_targets = targets;
-			_run = HyphrationRunner.Run(targets, _log, saveOpenScenes);
+			_run = HyphrationRunner.Run(targets, _log, saveOpenScenes, confirmOverrides, _progress);
 		}
 
 		private readonly IReadOnlyList<HyphrationTarget> _targets;
 		private readonly List<HyphrationLogEntry> _log = new List<HyphrationLogEntry>();
+		private readonly HyphrationProgress _progress = new HyphrationProgress();
 		private IEnumerator _run;
-
-		public IReadOnlyList<HyphrationLogEntry> Log => _log;
-		public int TargetCount => _targets.Count;
-		public int DoneCount => _log.Count;
-		public bool IsRunning { get; private set; }
-		public bool WasCancelled { get; private set; }
-
-		/// <summary>
-		/// The one the next step migrates, or null once there are none left.
-		/// </summary>
-		public HyphrationTarget NextTarget => DoneCount < _targets.Count ?
-			_targets[DoneCount] :
-			null;
-
-		/// <summary>
-		/// After each step that leaves more to do.
-		/// </summary>
-		public event Action Progressed = delegate { };
-
-		/// <summary>
-		/// Once, when the job is done, cancelled or failed.
-		/// </summary>
-		public event Action Finished = delegate { };
 
 		/// <summary>
 		/// Starts stepping on each editor tick. Tests leave <paramref name="onEditorTicks"/>
@@ -61,6 +40,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 			// A reload partway through would drop the job, leaving the rest unmigrated and
 			// the scene it was on open
 			EditorApplication.LockReloadAssemblies();
+			EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
 			EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
 			if (onEditorTicks)
 			{
@@ -68,13 +48,90 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 			}
 		}
 
+		public bool IsRunning { get; private set; }
+
+		private void OnPlayModeStateChanged(PlayModeStateChange change)
+		{
+			if (change != PlayModeStateChange.ExitingEditMode)
+			{
+				return;
+			}
+
+			if (_progress.CanStop)
+			{
+				Cancel();
+				return;
+			}
+
+			// Play Mode can't wait for the job, and stopping it now would lose overrides
+			EditorApplication.isPlaying = false;
+			string logMessage = "[Hyphration] Play Mode has to wait until the instance " +
+				"overrides being kept are written back. Try again once that's done.";
+			Debug.LogWarning(logMessage);
+		}
+
+		/// <summary>
+		/// Stops before the next step. While stopping would lose what instances override
+		/// (see <see cref="HyphrationProgress.CanStop"/>), it stops once that's kept instead.
+		/// </summary>
+		public void Cancel()
+		{
+			if (!IsRunning)
+			{
+				return;
+			}
+
+			if (!_progress.CanStop)
+			{
+				_wantsToStop = true;
+				return;
+			}
+
+			WasCancelled = true;
+			string logMessage = $"[Hyphration] Cancelled after {DoneCount} of " +
+				$"{TargetCount} target(s). Those already migrated stay that way.";
+			Debug.Log(logMessage);
+			Finish();
+		}
+
+		private bool _wantsToStop;
+
+		public bool WasCancelled { get; private set; }
+
+		/// <summary>
+		/// How many targets have been migrated.
+		/// </summary>
+		public int DoneCount => _progress.TargetsDone;
+		public int TargetCount => _targets.Count;
+
+		private void Finish()
+		{
+			if (!IsRunning)
+			{
+				return;
+			}
+
+			IsRunning = false;
+			EditorApplication.update -= OnEditorTick;
+			EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
+			EditorApplication.UnlockReloadAssemblies();
+			(_run as IDisposable)?.Dispose();
+			_run = null;
+			Finished();
+		}
+
+		/// <summary>
+		/// Once, when the job is done, cancelled or failed.
+		/// </summary>
+		public event Action Finished = delegate { };
+
 		private void OnEditorTick()
 		{
 			Step();
 		}
 
 		/// <summary>
-		/// Migrates the next target. Returns whether there's more to do.
+		/// Does the next step. Returns whether there's more to do.
 		/// </summary>
 		public bool Step()
 		{
@@ -95,6 +152,12 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 				hasMore = false;
 			}
 
+			if (hasMore && _wantsToStop && _progress.CanStop)
+			{
+				Cancel();
+				return false;
+			}
+
 			if (hasMore)
 			{
 				Progressed();
@@ -108,44 +171,27 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 		}
 
 		/// <summary>
-		/// Stops before the next target.
+		/// After each step that leaves more to do.
 		/// </summary>
-		public void Cancel()
-		{
-			if (!IsRunning)
-			{
-				return;
-			}
+		public event Action Progressed = delegate { };
 
-			WasCancelled = true;
-			string logMessage = $"[Hyphration] Cancelled after {DoneCount} of " +
-				$"{TargetCount} target(s). Those already migrated stay that way.";
-			Debug.Log(logMessage);
-			Finish();
-		}
+		public IReadOnlyList<HyphrationLogEntry> Log => _log;
 
-		private void OnPlayModeStateChanged(PlayModeStateChange change)
-		{
-			if (change == PlayModeStateChange.ExitingEditMode)
-			{
-				Cancel();
-			}
-		}
+		/// <summary>
+		/// The one the next step migrates, or null if that step does something else.
+		/// </summary>
+		public HyphrationTarget NextTarget => _progress.NextTarget;
 
-		private void Finish()
-		{
-			if (!IsRunning)
-			{
-				return;
-			}
+		public int StepsDone => _progress.StepsDone;
 
-			IsRunning = false;
-			EditorApplication.update -= OnEditorTick;
-			EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
-			EditorApplication.UnlockReloadAssemblies();
-			(_run as IDisposable)?.Dispose();
-			_run = null;
-			Finished();
-		}
+		/// <summary>
+		/// Can grow as the run goes, once it knows what uses the prefabs it migrates.
+		/// </summary>
+		public int StepCount => _progress.StepCount;
+
+		/// <summary>
+		/// What the next step does, for showing.
+		/// </summary>
+		public string NextStep => _progress.NextStep;
 	}
 }

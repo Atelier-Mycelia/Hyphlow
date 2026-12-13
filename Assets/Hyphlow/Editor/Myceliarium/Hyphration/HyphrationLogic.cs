@@ -92,6 +92,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         }
 
         public int SelectedSceneCount => HyphrationTarget.CountSelected(Scenes);
+        public int SelectedPrefabCount => HyphrationTarget.CountSelected(Prefabs);
         public int SelectedSetCount => HyphrationTarget.CountSelected(VariableSets);
 
         /// <summary>

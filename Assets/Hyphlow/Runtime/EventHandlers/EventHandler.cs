@@ -71,6 +71,16 @@ namespace AtMycelia.Hyphlow
 			}
 		}
 
+		/// <summary>
+		/// Whether the saved link already points at the given Block. Unlike ParentBlock, this
+		/// doesn't need the Flowchart to have registered its Blocks, which a prefab asset's
+		/// Flowchart never does.
+		/// </summary>
+		public bool IsSavedAsChildOf(Block block)
+		{
+			return _parentMbBlock == block && _parentBlockReference.ItemId == block.ItemId;
+		}
+
 		protected Flowchart _fChart;
 
 		/// <summary>
