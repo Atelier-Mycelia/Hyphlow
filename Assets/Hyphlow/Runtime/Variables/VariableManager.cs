@@ -1273,14 +1273,23 @@ namespace AtMycelia.Hyphlow
             GetRidOfEvents();
         }
 
+        /// <summary>
+        /// Drops everything listening to this manager, leaving the variables alone. For when
+        /// whatever holds the manager is going away, rather than its variables being deleted.
+        /// </summary>
+        public void StopNotifying()
+        {
+            GetRidOfEvents();
+        }
+
         private void GetRidOfEvents()
         {
-            VariableAdded = null;
-            VariableRemoved = null;
-            PreVariableAdded = null;
-            PreVariableRemoved = null;
-            Refreshed = null;
-            Reordered = null;
+            VariableAdded = delegate { };
+            VariableRemoved = delegate { };
+            PreVariableAdded = delegate { };
+            PreVariableRemoved = delegate { };
+            Refreshed = delegate { };
+            Reordered = delegate { };
         }
 
         public void ResetAllVars()

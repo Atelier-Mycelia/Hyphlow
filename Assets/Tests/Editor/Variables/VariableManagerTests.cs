@@ -431,11 +431,18 @@ namespace VScriptingTests.Variables
         }
 
         [Test]
-        public void Dispose_ClearsVariables_AndNullsEvents()
+        public void Dispose_ClearsVariables_AndDropsListeners()
         {
             _manager.AddNewMuscari<string, StringMuscariable>("A", "a");
             _manager.AddNewMuscari<string, StringMuscariable>("B", "b");
             Assert.AreEqual(2, _manager.VariableCount, "Precondition failed: expected seeded variables.");
+            int heard = 0;
+            _manager.PreVariableAdded += _ => heard++;
+            _manager.VariableAdded += _ => heard++;
+            _manager.PreVariableRemoved += _ => heard++;
+            _manager.VariableRemoved += _ => heard++;
+            _manager.Refreshed += () => heard++;
+            _manager.Reordered += () => heard++;
 
             _manager.Dispose();
 
@@ -446,18 +453,13 @@ namespace VScriptingTests.Variables
             Assert.AreEqual(0, GetLegacyVariablesList(_manager).Count,
                 "Expected _legacyVariables to be empty after Dispose().");
 
-            Assert.IsNull(GetInstanceFieldValue(_manager, "VariableAdded"),
-                "Expected VariableAdded event backing field to be null after Dispose().");
-            Assert.IsNull(GetInstanceFieldValue(_manager, "VariableRemoved"),
-                "Expected VariableRemoved event backing field to be null after Dispose().");
-            Assert.IsNull(GetInstanceFieldValue(_manager, "PreVariableAdded"),
-                "Expected PreVariableAdded event backing field to be null after Dispose().");
-            Assert.IsNull(GetInstanceFieldValue(_manager, "PreVariableRemoved"),
-                "Expected PreVariableRemoved event backing field to be null after Dispose().");
-            Assert.IsNull(GetInstanceFieldValue(_manager, "Refreshed"),
-                "Expected Refreshed event backing field to be null after Dispose().");
-            Assert.IsNull(GetInstanceFieldValue(_manager, "Reordered"),
-                "Expected Reordered event backing field to be null after Dispose().");
+            // The events are left empty rather than null, so firing them mustn't throw either
+            heard = 0;
+            Muscariable added = _manager.AddNewMuscari<string, StringMuscariable>("C", "c");
+            _manager.Refresh();
+            _manager.ReorderVariables(new List<IVariable> { added });
+            _manager.RemoveVariable(added);
+            Assert.AreEqual(0, heard, "Nothing that listened before Dispose() should still hear the manager");
         }
 
         [Test]
@@ -571,15 +573,6 @@ namespace VScriptingTests.Variables
             Assert.AreEqual(1, second.ResetCalls, "Expected second variable OnReset to be called exactly once.");
             Assert.AreEqual(1, third.ResetCalls, "Expected third variable OnReset to be called exactly once.");
             Assert.AreEqual(3, _manager.VariableCount, "Expected variable count to remain unchanged after reset.");
-        }
-
-        private static object GetInstanceFieldValue(object instance, string fieldName)
-        {
-            FieldInfo field = instance.GetType().GetField(fieldName,
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-
-            Assert.NotNull(field, $"Field '{fieldName}' not found on {instance.GetType().Name}.");
-            return field.GetValue(instance);
         }
 
         [Test]
