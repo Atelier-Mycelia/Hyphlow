@@ -278,9 +278,12 @@ namespace AtMycelia.Hyphlow
 
             if (!ReferenceEquals(_legacyEventHandler.ParentBlock, this))
             {
+                // ParentBlock can't find this Block in a prefab asset, whose Flowchart never
+                // registers its Blocks. Dirtying it anyway would make Unity rewrite the asset.
+                bool linkWasSaved = _legacyEventHandler.IsSavedAsChildOf(this);
                 _legacyEventHandler.ParentBlock = this;
 #if UNITY_EDITOR
-                if (!Application.isPlaying)
+                if (!Application.isPlaying && !linkWasSaved)
                 {
                     EditorUtility.SetDirty(this);
                     EditorUtility.SetDirty(_legacyEventHandler);
