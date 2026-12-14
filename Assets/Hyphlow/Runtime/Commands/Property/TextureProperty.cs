@@ -1,8 +1,7 @@
 using UnityEngine.Serialization;
 using UnityEngine;
-
-
 using UnityEngine.Scripting.APIUpdating;
+using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
@@ -14,133 +13,94 @@ namespace AtMycelia.Hyphlow
 				 "Get or Set a property of a Texture component")]
 	[AddComponentMenu("")]
 	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-	public class TextureProperty : BaseVariableProperty
+	public class TextureProperty : BaseInOutProperty
 	{
-		//generated property
-		public enum Property 
-		{ 
-			Width, 
-			Height, 
-			IsReadable, 
-			AnisoLevel, 
-			MipMapBias, 
-			TexelSize, 
-			MipmapCount, 
+		// Serialized by value, in Fungus's order. Only append.
+		public enum Property
+		{
+			Width,
+			Height,
+			IsReadable,
+			AnisoLevel,
+			MipMapBias,
+			TexelSize,
+			MipmapCount,
 		}
 
-		
 		[SerializeField]
 		[FormerlySerializedAs("property")]
 		protected Property _property;
-		
+
 		[SerializeField]
-		[VariableProperty(typeof(TextureVariable))]
+		protected TextureData _textureData = new TextureData();
+
+		[Tooltip("Variable to read the new value from (Set), or to put the current value into (Get)")]
+		[SerializeField]
+		[ContentTypeConstraint(typeof(int), typeof(bool), typeof(float), typeof(Vector2))]
+		protected VariableReference _inOutRef = new VariableReference();
+
+		// Used to be the target, as a legacy Variable component
+		[SerializeField]
+		[HideInInspector]
 		[FormerlySerializedAs("textureVar")]
-		protected TextureVariable _textureVar;
+		[FormerlySerializedAs("_textureVar")]
+		protected TextureVariable _oldTextureVar;
 
-		[SerializeField]
-		[VariableProperty(typeof(IntegerVariable),
-						  typeof(BooleanVariable),
-						  typeof(FloatVariable),
-						  typeof(Vector2Variable))]
-		[FormerlySerializedAs("inOutVar")]
-		protected Variable _inOutVar;
+		protected override VariableReference InOutRef => _inOutRef;
+		protected override VariableData TargetData => _textureData;
+		protected override string TargetTypeName => nameof(Texture);
+		protected override string PropertyName => _property.ToString();
 
-		public override void OnEnter()
+		protected override Type PropertyType
 		{
-			var ioi = _inOutVar as IntegerVariable;
-			var iob = _inOutVar as BooleanVariable;
-			var iof = _inOutVar as FloatVariable;
-			var iov2 = _inOutVar as Vector2Variable;
-
-			var target = _textureVar.Value;
-
-			switch (getOrSet)
+			get
 			{
-				case GetSet.Get:
-					switch (_property)
+				switch (_property)
 				{
-						case Property.Width:
-							ioi.Value = target.width;
-							break;
-						case Property.Height:
-							ioi.Value = target.height;
-							break;
-						case Property.IsReadable:
-							iob.Value = target.isReadable;
-							break;
-						case Property.AnisoLevel:
-							ioi.Value = target.anisoLevel;
-							break;
-						case Property.MipMapBias:
-							iof.Value = target.mipMapBias;
-							break;
-						case Property.TexelSize:
-							iov2.Value = target.texelSize;
-							break;
-						case Property.MipmapCount:
-							ioi.Value = target.mipmapCount;
-							break;
-				default:
-							Debug.Log("Unsupported get or set attempted");
-							break;
-					}
-
-					break;
-				case GetSet.Set:
-					switch (_property)
-					{
-						case Property.Width:
-							target.width = ioi.Value;
-							break;
-						case Property.Height:
-							target.height = ioi.Value;
-							break;
-						case Property.AnisoLevel:
-							target.anisoLevel = ioi.Value;
-							break;
-						case Property.MipMapBias:
-							target.mipMapBias = iof.Value;
-							break;
-						default:
-							Debug.Log("Unsupported get or set attempted");
-							break;
-					}
-
-					break;
-				default:
-					break;
+					case Property.IsReadable: return typeof(bool);
+					case Property.MipMapBias: return typeof(float);
+					case Property.TexelSize: return typeof(Vector2);
+					default: return typeof(int);
+				}
 			}
-
-			Continue();
 		}
 
-		public override string GetSummary()
+		protected override bool IsReadOnly => _property == Property.IsReadable ||
+			_property == Property.TexelSize ||
+			_property == Property.MipmapCount;
+
+		protected override object ReadProperty()
 		{
-			if (_textureVar == null)
+			Texture target = _textureData.Value;
+			switch (_property)
 			{
-				return "Error: no textureVar set";
+				case Property.Width: return target.width;
+				case Property.Height: return target.height;
+				case Property.IsReadable: return target.isReadable;
+				case Property.AnisoLevel: return target.anisoLevel;
+				case Property.MipMapBias: return target.mipMapBias;
+				case Property.TexelSize: return target.texelSize;
+				case Property.MipmapCount: return target.mipmapCount;
+				default: throw new System.ArgumentOutOfRangeException(nameof(_property));
 			}
-			if (_inOutVar == null)
+		}
+
+		protected override void WriteProperty(object value)
+		{
+			Texture target = _textureData.Value;
+			switch (_property)
 			{
-				return "Error: no variable set to push or pull data to or from";
+				case Property.Width: target.width = (int)value; break;
+				case Property.Height: target.height = (int)value; break;
+				case Property.AnisoLevel: target.anisoLevel = (int)value; break;
+				case Property.MipMapBias: target.mipMapBias = (float)value; break;
 			}
-
-			return getOrSet.ToString() + " " + _property.ToString();
 		}
 
-		public override Color GetButtonColor()
+		public override void UpgradeLegacyData()
 		{
-			return CommandColors.Flow;
+			base.UpgradeLegacyData();
+			CarryOldTarget(ref _oldTextureVar);
 		}
-
-		public override bool HasReference(IVariable variable)
-		{
-         if (ReferenceEquals(_textureVar, variable) || ReferenceEquals(_inOutVar, variable))
-				return true;
-
-			return false;
-		}
-
 	}
 }

@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UIElements;
+using UiLabel = UnityEngine.UIElements.Label;
 
 namespace AtMycelia.Hyphlow.EditorExt
 {
@@ -78,5 +79,63 @@ namespace AtMycelia.Hyphlow.EditorExt
         pathToTemplate: "Editor/Uxml/VarRows/Physics/RigidbodyThreeDVariableRow")]
     public class RigidbodyThreeDRowVisualHandler : RowVisualHandler<Rigidbody>
     {
+    }
+
+    [RowVisualHandler(menuName: "Physics",
+        contentType: typeof(UnityEngine.Collision),
+        typeDisplayName: "CollisionThreeD",
+        pathToTemplate: "Editor/Uxml/VarRows/Physics/CollisionThreeDVariableRow")]
+    public class CollisionThreeDRowVisualHandler : RuntimeOnlyRowVisualHandler<UnityEngine.Collision>
+    {
+    }
+
+    [RowVisualHandler(menuName: "Physics",
+        contentType: typeof(Collision2D),
+        typeDisplayName: "CollisionTwoD",
+        pathToTemplate: "Editor/Uxml/VarRows/Physics/CollisionTwoDVariableRow")]
+    public class CollisionTwoDRowVisualHandler : RuntimeOnlyRowVisualHandler<Collision2D>
+    {
+    }
+
+    [RowVisualHandler(menuName: "Physics",
+        contentType: typeof(ControllerColliderHit),
+        typeDisplayName: "ControllerColliderHit",
+        pathToTemplate: "Editor/Uxml/VarRows/Physics/ControllerColliderHitVariableRow")]
+    public class ControllerColliderHitRowVisualHandler : RuntimeOnlyRowVisualHandler<ControllerColliderHit>
+    {
+    }
+
+    /// <summary>
+    /// For values only the physics engine makes, while the game runs. Their ValueField is a
+    /// Label saying whether the variable holds one yet.
+    /// </summary>
+    public abstract class RuntimeOnlyRowVisualHandler<TVarContentType> : RowVisualHandler<TVarContentType>
+    {
+        protected override void BuildValueEditor(VisualElement valueField)
+        {
+            _valueLabel = valueField as UiLabel;
+            if (_valueLabel == null)
+            {
+                Debug.LogError($"{GetType().Name} needs the ValueField in its UXML template to be a Label.");
+            }
+        }
+
+        protected override void BindValue(IVariable variable)
+        {
+            if (_valueLabel != null)
+            {
+                _valueLabel.text = variable.BoxedValue == null ?
+                    "Set at runtime" :
+                    $"Holds a {_varContentType.Name}";
+            }
+        }
+
+        public override void Dispose()
+        {
+            base.Dispose();
+            _valueLabel = null;
+        }
+
+        private UiLabel _valueLabel;
     }
 }

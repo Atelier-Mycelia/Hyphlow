@@ -461,5 +461,21 @@ protected GameObject hostGO;
         }
     }
 
+    // Collisions only exist at runtime (an event handler fills these in), and Unity can't
+    // save them, so these have nothing to show or keep in the editor.
 
+    [Serializable]
+    [VariableInfo("Physics/ThreeD", "CollisionThreeD", typeof(UnityEngine.Collision))]
+    public class CollisionThreeDMuscariable : Muscariable<UnityEngine.Collision>
+    { }
+
+    [Serializable]
+    [VariableInfo("Physics/TwoD", "CollisionTwoD", typeof(Collision2D))]
+    public class CollisionTwoDMuscariable : Muscariable<Collision2D>
+    { }
+
+    [Serializable]
+    [VariableInfo("Physics/ThreeD", "ControllerColliderHit", typeof(ControllerColliderHit))]
+    public class ControllerColliderHitMuscariable : Muscariable<ControllerColliderHit>
+    { }
 }

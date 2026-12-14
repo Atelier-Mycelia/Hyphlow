@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
@@ -8,6 +9,7 @@ namespace AtMycelia.Hyphlow
     [VariableInfo("Physics", "Quaternion", typeof(Quaternion))]
     [AddComponentMenu("")]
     [System.Serializable]
+    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class QuaternionVariable : VariableBase<Quaternion>
     {
         public override bool IsArithmeticSupported(SetOperator setOperator)
@@ -56,6 +58,27 @@ namespace AtMycelia.Hyphlow
 
         public QuaternionData(Quaternion startVal) : base(startVal)
         {
+        }
+
+        // Where Fungus kept the variable and the constant
+        [SerializeField]
+        [HideInInspector]
+        public QuaternionVariable quaternionRef;
+
+        [SerializeField]
+        [HideInInspector]
+        public Quaternion quaternionVal;
+
+        protected override Variable LegacyVarRef
+        {
+            get => quaternionRef;
+            set => quaternionRef = value as QuaternionVariable;
+        }
+
+        protected override Quaternion LegacyLiteralVal
+        {
+            get => quaternionVal;
+            set => quaternionVal = value;
         }
 
         public override Quaternion Value
