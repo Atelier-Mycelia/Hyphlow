@@ -1,8 +1,8 @@
 ﻿<Solution>
   <Project Path="Flexalon.Editor.csproj" />
   <Project Path="HyphlowEditorTests.csproj" />
-  <Project Path="AtMycelia.Hyphlow.Core.csproj" />
   <Project Path="AtMycelia.Hyphlow.Editor.csproj" />
+  <Project Path="AtMycelia.Hyphlow.Core.csproj" />
   <Project Path="Flexalon.csproj" />
   <Project Path="Flexalon.Samples.csproj" />
   <Project Path="HyphlowPlayModeTests.csproj" />

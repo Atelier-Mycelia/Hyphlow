@@ -77,16 +77,17 @@ namespace AtMycelia.Hyphlow
             return result;
         }
 
-        public override void ApplyBackwardsCompatibility()
+        public override void UpgradeLegacyData()
         {
-            base.ApplyBackwardsCompatibility();
+            base.UpgradeLegacyData();
+            _outValue?.CarryLegacyData();
             if (_oldAxisRaw)
             {
                 _useRaw.Value = true;
                 _oldAxisRaw = false;
             }
 
-            if (_outValue != null)
+            if (_outValue != null && !_outValue.HasWaitingLegacyLink)
             {
                 if (_outValue.RepresentingVar)
                 {

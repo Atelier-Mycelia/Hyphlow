@@ -140,9 +140,9 @@ namespace AtMycelia.Hyphlow
 
         #region Backwards compatibility
 
-        public override void ApplyBackwardsCompatibility()
+        public override void UpgradeLegacyData()
         {
-            base.ApplyBackwardsCompatibility();
+            base.UpgradeLegacyData();
 
             if (_oldTargetTextObject != null)
             {

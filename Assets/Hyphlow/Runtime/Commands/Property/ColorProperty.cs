@@ -1,8 +1,7 @@
 using UnityEngine.Serialization;
 using UnityEngine;
-
-
 using UnityEngine.Scripting.APIUpdating;
+using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
@@ -13,133 +12,86 @@ namespace AtMycelia.Hyphlow
                  "Color",
                  "Get or Set a property of a Color component")]
     [AddComponentMenu("")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class ColorProperty : BaseVariableProperty
+    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
+    public class ColorProperty : BaseInOutProperty
     {
-		//generated property
-        public enum Property 
-        { 
-            R, 
-            G, 
-            B, 
-            A, 
-            Grayscale, 
-            Linear, 
-            Gamma, 
-            MaxColorComponent, 
+        // Serialized by value, in Fungus's order. Only append.
+        public enum Property
+        {
+            R,
+            G,
+            B,
+            A,
+            Grayscale,
+            Linear,
+            Gamma,
+            MaxColorComponent,
         }
 
-		
         [SerializeField]
-[FormerlySerializedAs("property")]
-        protected Property property;
-		
-        [SerializeField]
-        [VariableProperty(typeof(ColorVariable))]
-[FormerlySerializedAs("colorVar")]
-        protected ColorVariable colorVar;
+        [FormerlySerializedAs("property")]
+        protected Property _property;
 
         [SerializeField]
-        [VariableProperty(typeof(FloatVariable),
-                          typeof(ColorVariable))]
-[FormerlySerializedAs("inOutVar")]
-        protected Variable inOutVar;
+        protected ColorData _colorData = new ColorData();
 
-        public override void OnEnter()
+        [Tooltip("Variable to read the new value from (Set), or to put the current value into (Get)")]
+        [SerializeField]
+        [ContentTypeConstraint(typeof(float), typeof(Color))]
+        protected VariableReference _inOutRef = new VariableReference();
+
+        // Used to be the target, as a legacy Variable component
+        [SerializeField]
+        [HideInInspector]
+        [FormerlySerializedAs("colorVar")]
+        protected ColorVariable _oldColorVar;
+
+        protected override VariableReference InOutRef => _inOutRef;
+        protected override VariableData TargetData => _colorData;
+        protected override string TargetTypeName => nameof(Color);
+        protected override string PropertyName => _property.ToString();
+
+        protected override Type PropertyType
         {
-            var iof = inOutVar as FloatVariable;
-            var iocol = inOutVar as ColorVariable;
-
-
-            var target = colorVar.Value;
-
-            switch (getOrSet)
+            get
             {
-                case GetSet.Get:
-                    switch (property)
-                    {
-                        case Property.R:
-                            iof.Value = target.r;
-                            break;
-                        case Property.G:
-                            iof.Value = target.g;
-                            break;
-                        case Property.B:
-                            iof.Value = target.b;
-                            break;
-                        case Property.A:
-                            iof.Value = target.a;
-                            break;
-                        case Property.Grayscale:
-                            iof.Value = target.grayscale;
-                            break;
-                        case Property.Linear:
-                            iocol.Value = target.linear;
-                            break;
-                        case Property.Gamma:
-                            iocol.Value = target.gamma;
-                            break;
-                        case Property.MaxColorComponent:
-                            iof.Value = target.maxColorComponent;
-                            break;
-                        default:
-                            Debug.Log("Unsupported get or set attempted");
-                            break;
-                    }
-
-                    break;
-                case GetSet.Set:
-                    switch (property)
-                    {
-                        case Property.R:
-                            target.r = iof.Value;
-                            break;
-                        case Property.G:
-                            target.g = iof.Value;
-                            break;
-                        case Property.B:
-                            target.b = iof.Value;
-                            break;
-                        case Property.A:
-                            target.a = iof.Value;
-                            break;
-                        default:
-                            Debug.Log("Unsupported get or set attempted");
-                            break;
-                    }
-
-                    break;
-                default:
-                    break;
+                bool isColor = _property == Property.Linear || _property == Property.Gamma;
+                return isColor ?
+                    typeof(Color) :
+                    typeof(float);
             }
-
-            colorVar.Value = target;
-
-            Continue();
         }
 
-        public override string GetSummary()
+        protected override bool IsReadOnly => _property > Property.A;
+
+        protected override object ReadProperty()
         {
-            if (inOutVar == null)
+            Color target = _colorData.Value;
+            switch (_property)
             {
-                return "Error: no variable set to push or pull data to or from";
+                case Property.R: return target.r;
+                case Property.G: return target.g;
+                case Property.B: return target.b;
+                case Property.A: return target.a;
+                case Property.Grayscale: return target.grayscale;
+                case Property.Linear: return target.linear;
+                case Property.Gamma: return target.gamma;
+                case Property.MaxColorComponent: return target.maxColorComponent;
+                default: throw new System.ArgumentOutOfRangeException(nameof(_property));
             }
-
-            return getOrSet.ToString() + " " + property.ToString();
         }
 
-        public override Color GetButtonColor()
+        protected override void WriteProperty(object value)
         {
-            return CommandColors.Flow;
+            Color target = _colorData.Value;
+            target[(int)_property] = (float)value;
+            _colorData.Value = target;
         }
 
-        public override bool HasReference(IVariable variable)
+        public override void UpgradeLegacyData()
         {
-            if (ReferenceEquals(colorVar, variable) || ReferenceEquals(inOutVar, variable))
-                return true;
-
-            return false;
+            base.UpgradeLegacyData();
+            CarryOldTarget(ref _oldColorVar);
         }
-
     }
 }

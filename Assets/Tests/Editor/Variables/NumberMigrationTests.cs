@@ -1,5 +1,5 @@
 using AtMycelia.Hyphlow;
-using AtMycelia.Hyphlow.EditorExt;
+using AtMycelia.Hyphlow.MyceliariumInt;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -17,7 +17,7 @@ namespace VScriptingTests.VariableOperations
                 old.Init(0.4f);
                 set.AddVariable(old);
 
-                LegacyVariableConverter.MigrateSet(set);
+                HyphrationMigrators.Migrate(set, new HyphrationLogEntry());
 
                 var result = set.Variables[set.Variables.Count - 1] as NumberMuscariable;
                 Assert.IsNotNull(result);

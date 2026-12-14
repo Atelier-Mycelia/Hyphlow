@@ -81,7 +81,9 @@ namespace AtMycelia.Hyphlow
                 {
                     if (!string.IsNullOrEmpty(varRef.Key) || varRef.Owner != null)
                     {
-                        Debug.LogWarning($"VariableData: Variable reference {varRef.Key} owned by {varRef.Owner} has invalid ID. Treating as literal value.");
+                        string logMessage = $"VariableData: Variable reference {varRef.Key} owned by " +
+                        $"{varRef.Owner} has invalid ID. Treating as literal value.";
+                        Debug.LogWarning(logMessage);
                     }
                     return false;
                 }
@@ -121,9 +123,9 @@ namespace AtMycelia.Hyphlow
             bool correctType = CanHoldAsVar(variable);
             if (!correctType)
             {
-                string errorMessage = $"VariableData: Cannot assign variable of ContentType {variable.ContentType.Name} " +
+                string logMessage = $"VariableData: Cannot assign variable of ContentType {variable.ContentType.Name} " +
                     $"to VariableData of ContentType {ContentType.Name}.";
-                throw new InvalidCastException(errorMessage);
+                throw new InvalidCastException(logMessage);
             }
             VarRef = variable;
         }
@@ -173,13 +175,35 @@ namespace AtMycelia.Hyphlow
         public virtual void OnAfterDeserialize()
         {
 #if UNITY_EDITOR
-            UnityEditor.EditorApplication.delayCall += DoBackwardsCompatibility;
+            LegacyLinkQueue.Enqueue(TryCarryLegacyData);
 #endif
         }
 
+        private bool TryCarryLegacyData()
+        {
+            DoBackwardsCompatibility();
+            return !HasWaitingLegacyLink;
+        }
+
+        /// <summary>
+        /// Brings this data up to date now, for whatever is about to read it and can't wait
+        /// for the next editor tick.
+        /// </summary>
+        internal void CarryLegacyData()
+        {
+            DoBackwardsCompatibility();
+        }
+
+        /// <summary>
+        /// Whether this still points at a legacy variable that it couldn't link to yet (see
+        /// <see cref="Variable.CanBeLinkedTo"/>). Whatever holds this should keep it until
+        /// then.
+        /// </summary>
+        internal bool HasWaitingLegacyLink => LegacyVarRef != null;
+
         protected virtual void DoBackwardsCompatibility()
         {
-            if (LegacyVarRef != null)
+            if (Variable.CanBeLinkedTo(LegacyVarRef))
             {
                 _backingVarRef.Variable = LegacyVarRef;
                 LegacyVarRef = null;

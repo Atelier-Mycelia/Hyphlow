@@ -239,29 +239,34 @@ protected Vector3Data vector3Data;
 #endif
         }
 
-        protected override void OnEnable()
+        public override void UpgradeLegacyData()
         {
-            base.OnEnable();
+            base.UpgradeLegacyData();
             if (Application.isPlaying)
             {
                 return;
             }
 
-            if (variable != null)
+            // This can run before the pair's own queued move, which it depends on
+            _anyVar?.Refresh();
+            if (Variable.CanBeLinkedTo(variable))
             {
+                _anyVar ??= new AnyVariableAndDataPair();
                 _anyVar.LhsVariable = variable;
                 // ^This should immediately update the var data
+                variable = null;
             }
 
             // just checking for anyVar != null fails here. Is any var being reintilaized somewhere?
 
-            if (_anyVar != null && _anyVar.LhsVariable != null)
+            // Until its variable can be linked to, the old condition has to stay as it is
+            bool variableWaiting = variable != null;
+            if (!variableWaiting && _anyVar != null && _anyVar.LhsVariable != null)
             {
-                ConditionExpression cond = new ConditionExpression(_compareOperator, _anyVar);
-                if (!_conditions.Contains(cond))
-                {
-                    _conditions.Add(cond);
-                }
+                // Validating while loading may have put an empty placeholder in the list,
+                // which would then be evaluated along with the real condition
+                _conditions.RemoveAll(existing => existing.AnyVar?.LhsVariable == null);
+                _conditions.Add(new ConditionExpression(_compareOperator, _anyVar));
 
                 _anyVar = null;
                 variable = null;

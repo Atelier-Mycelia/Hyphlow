@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Scripting.APIUpdating;
 using UnityEngine.Serialization;
 using Type = System.Type;
 
@@ -11,9 +12,11 @@ namespace AtMycelia.Hyphlow
                  "Matrix4x4",
                  "Get or Set a property of a Matrix4x4 component")]
     [AddComponentMenu("")]
-    public class Matrix4x4Property : BaseVariableProperty
+    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
+    public class Matrix4x4Property : BaseInOutProperty
     {
-        // Serialized by value. The elements are in the order of Matrix4x4's indexer.
+        // Serialized by value, in Fungus's order. The elements are in the order of
+        // Matrix4x4's indexer. Only append.
         public enum Property
         {
             M00,
@@ -54,22 +57,12 @@ namespace AtMycelia.Hyphlow
             typeof(Quaternion), typeof(Matrix4x4))]
         protected VariableReference _inOutRef = new VariableReference();
 
-        // Used to be the field itself, which pointed straight at a legacy Variable component
-        [SerializeField]
-        [HideInInspector]
-        [FormerlySerializedAs("inOutVar")]
-        [FormerlySerializedAs("_inOutVar")]
-        protected Variable _oldInOutVar;
+        protected override VariableReference InOutRef => _inOutRef;
+        protected override VariableData TargetData => _matrix4x4Data;
+        protected override string TargetTypeName => nameof(Matrix4x4);
+        protected override string PropertyName => _property.ToString();
 
-        protected override void RefreshVariableDataCache()
-        {
-            base.RefreshVariableDataCache();
-            _variableDataCache.Add(_matrix4x4Data);
-        }
-
-        private bool IsElement => _property <= Property.M33;
-
-        private Type PropertyType
+        protected override Type PropertyType
         {
             get
             {
@@ -90,55 +83,12 @@ namespace AtMycelia.Hyphlow
             }
         }
 
-        public override void OnEnter()
+        // Only the elements can be set
+        protected override bool IsReadOnly => _property > Property.M33;
+
+        protected override object ReadProperty()
         {
-            string error = GetConfigError();
-            if (error != null)
-            {
-                Debug.LogError($"{nameof(Matrix4x4Property)}: {error}", this);
-            }
-            else if (getOrSet == GetSet.Get)
-            {
-                IVariable output = _inOutRef.Variable;
-                output.BoxedValue = PropertyValueConversion.ConvertTo(Read(_matrix4x4Data.Value),
-                    output.ContentType);
-            }
-            else
-            {
-                Matrix4x4 target = _matrix4x4Data.Value;
-                target[(int)_property] = (float)PropertyValueConversion.ConvertTo(
-                    _inOutRef.Variable.BoxedValue, typeof(float));
-                _matrix4x4Data.Value = target;
-            }
-
-            Continue();
-        }
-
-        private string GetConfigError()
-        {
-            IVariable inOut = _inOutRef.Variable;
-            if (inOut == null)
-            {
-                return "No variable set to push or pull data to or from";
-            }
-
-            if (getOrSet == GetSet.Set && !IsElement)
-            {
-                return $"{_property} is read-only";
-            }
-
-            Type propertyType = PropertyType;
-            if (!PropertyValueConversion.CanExchange(propertyType, inOut.ContentType))
-            {
-                return $"{_property} needs a {propertyType.Name} variable, " +
-                    $"not {inOut.ContentType.Name}";
-            }
-
-            return null;
-        }
-
-        private object Read(Matrix4x4 matrix)
-        {
+            Matrix4x4 matrix = _matrix4x4Data.Value;
             switch (_property)
             {
                 case Property.Inverse: return matrix.inverse;
@@ -151,42 +101,11 @@ namespace AtMycelia.Hyphlow
             }
         }
 
-        public override string GetSummary()
+        protected override void WriteProperty(object value)
         {
-            string error = GetConfigError();
-            if (error != null)
-            {
-                return $"Error: {error}";
-            }
-
-            return $"{getOrSet} {_property}";
-        }
-
-        public override Color GetButtonColor()
-        {
-            return CommandColors.Flow;
-        }
-
-        public override bool HasReference(IVariable variable)
-        {
-            return ReferenceEquals(_matrix4x4Data.VarRef, variable) ||
-                ReferenceEquals(_inOutRef.Variable, variable);
-        }
-
-        public override void ApplyBackwardsCompatibility()
-        {
-            base.ApplyBackwardsCompatibility();
-
-            if (_oldInOutVar != null)
-            {
-                _inOutRef.Variable = _oldInOutVar;
-                // Fungus-era variables may not have recorded their Flowchart yet
-                if (_inOutRef.VarOwner == null)
-                {
-                    _inOutRef.VarOwner = _oldInOutVar.GetFlowchart();
-                }
-                _oldInOutVar = null;
-            }
+            Matrix4x4 target = _matrix4x4Data.Value;
+            target[(int)_property] = (float)value;
+            _matrix4x4Data.Value = target;
         }
     }
 }

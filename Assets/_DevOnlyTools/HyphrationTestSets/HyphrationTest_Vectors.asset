@@ -1,0 +1,84 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c1983cb934fee6c4bae9941b65c8c798, type: 3}
+  m_Name: HyphrationTest_Vectors
+  m_EditorClassIdentifier: 
+  _includeInSaves: 0
+  _includeInRegistry: 0
+  _uniqueId: 55ef909f-6a52-4115-9118-ad5b20599633
+  _uniqueIdOwnerGuid: 0dd8085fec1edb94da4464d26331cbc5
+  _varManager:
+    _muscariables:
+    - rid: 1000
+    - rid: 1001
+    - rid: 1002
+    - rid: 1003
+    _legacyVariables: []
+    _nextValidVarID: 5
+    _isInitted: 1
+  _isDetached: 0
+  _nextVarID: 1
+  references:
+    version: 2
+    RefIds:
+    - rid: 1000
+      type: {class: VectorTwoMuscariable, ns: AtMycelia.Hyphlow, asm: AtMycelia.Hyphlow.Core}
+      data:
+        _scope: 2
+        _key: position2D
+        _itemId: 1
+        scope: 0
+        key: 
+        itemID: 0
+        value: {x: 0, y: 0}
+        _startValue: {x: 0, y: 0}
+        _value: {x: 1, y: 2}
+        startValue: {x: 0, y: 0}
+    - rid: 1001
+      type: {class: StringMuscariable, ns: AtMycelia.Hyphlow, asm: AtMycelia.Hyphlow.Core}
+      data:
+        _scope: 2
+        _key: staysAString
+        _itemId: 2
+        scope: 0
+        key: 
+        itemID: 0
+        value: 
+        _startValue: before
+        _value: after
+        startValue: 
+    - rid: 1002
+      type: {class: VectorThreeMuscariable, ns: AtMycelia.Hyphlow, asm: AtMycelia.Hyphlow.Core}
+      data:
+        _scope: 2
+        _key: position3D
+        _itemId: 3
+        scope: 0
+        key: 
+        itemID: 0
+        value: {x: 0, y: 0, z: 0}
+        _startValue: {x: 1, y: 1, z: 1}
+        _value: {x: 1, y: 2, z: 3}
+        startValue: {x: 0, y: 0, z: 0}
+    - rid: 1003
+      type: {class: VectorFourMuscariable, ns: AtMycelia.Hyphlow, asm: AtMycelia.Hyphlow.Core}
+      data:
+        _scope: 2
+        _key: position4D
+        _itemId: 4
+        scope: 0
+        key: 
+        itemID: 0
+        value: {x: 0, y: 0, z: 0, w: 0}
+        _startValue: {x: 0, y: 0, z: 0, w: 1}
+        _value: {x: 1, y: 2, z: 3, w: 4}
+        startValue: {x: 0, y: 0, z: 0, w: 0}

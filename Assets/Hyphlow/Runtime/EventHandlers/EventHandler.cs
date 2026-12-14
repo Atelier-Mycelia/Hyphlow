@@ -23,8 +23,7 @@ namespace AtMycelia.Hyphlow
 	[RequireComponent(typeof(Flowchart))]
 	[AddComponentMenu("")]
 	[ExecuteInEditMode]
-	public class EventHandler : MonoBehaviour, IEventHandler, ISerializationCallbackReceiver,
-		IBackwardsCompatibilityApplier
+	public class EventHandler : MonoBehaviour, IEventHandler, ISerializationCallbackReceiver
 	{
 		[SerializeField, HideInInspector]
 		[FormerlySerializedAs("parentSequence")]
@@ -70,6 +69,16 @@ namespace AtMycelia.Hyphlow
 					_fChart = _parentMbBlock.ParentFlowchart;
 				}
 			}
+		}
+
+		/// <summary>
+		/// Whether the saved link already points at the given Block. Unlike ParentBlock, this
+		/// doesn't need the Flowchart to have registered its Blocks, which a prefab asset's
+		/// Flowchart never does.
+		/// </summary>
+		public bool IsSavedAsChildOf(Block block)
+		{
+			return _parentMbBlock == block && _parentBlockReference.ItemId == block.ItemId;
 		}
 
 		protected Flowchart _fChart;
@@ -230,7 +239,12 @@ namespace AtMycelia.Hyphlow
 			}
 		}
 
-		public virtual void ApplyBackwardsCompatibility()
+		/// <summary>
+		/// Moves data saved by older versions (or Fungus) into the fields that replaced it.
+		/// Nothing calls this for Hyphlow's own handlers anymore, since Hyphration turns
+		/// them into Hyphandlers and reads their old fields itself.
+		/// </summary>
+		public virtual void UpgradeLegacyData()
 		{
 
 		}

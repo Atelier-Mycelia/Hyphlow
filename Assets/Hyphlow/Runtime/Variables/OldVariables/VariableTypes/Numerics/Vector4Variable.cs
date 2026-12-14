@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
@@ -6,6 +7,7 @@ namespace AtMycelia.Hyphlow
     /// Vector4 variable type.
     /// </summary>
     [System.Serializable]
+    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Vector4Variable : VariableBase<Vector4>
     {
         public override bool IsArithmeticSupported(SetOperator setOperator)
@@ -58,5 +60,25 @@ namespace AtMycelia.Hyphlow
         public Vector4Data() : base(default) { }
         public Vector4Data(Vector4 startVal = default) : base(startVal) { }
 
+        // Where Fungus kept the variable and the constant
+        [SerializeField]
+        [HideInInspector]
+        public Vector4Variable vector4Ref;
+
+        [SerializeField]
+        [HideInInspector]
+        public Vector4 vector4Val;
+
+        protected override Variable LegacyVarRef
+        {
+            get => vector4Ref;
+            set => vector4Ref = value as Vector4Variable;
+        }
+
+        protected override Vector4 LegacyLiteralVal
+        {
+            get => vector4Val;
+            set => vector4Val = value;
+        }
     }
 }

@@ -168,12 +168,21 @@ namespace AtMycelia.Hyphlow
             return result;
         }
 
+        /// <summary>
+        /// Sets what <see cref="OnReset"/> goes back to. The current value is left alone.
+        /// </summary>
         public virtual void Init(object startValue = default)
         {
-            _startValue = startValue;
+            RecordStartValue(startValue);
         }
 
-        private object _startValue;
+        // For VariableManager, which mustn't record it a second time in the same session
+        [NonSerialized] internal bool StartValueRecordedInPlay;
+
+        // The start value is typed, so it's up to the generic subclass to hold it
+        protected virtual void RecordStartValue(object startValue)
+        {
+        }
 
         public virtual void OnReset()
         {
@@ -365,6 +374,11 @@ namespace AtMycelia.Hyphlow
         public Muscariable(T startVal) : this()
         {
             _value = _startValue = startVal;
+        }
+
+        protected override void RecordStartValue(object startValue)
+        {
+            _startValue = ConvertToValue<T>(FilterForValueSet(startValue));
         }
 
         public virtual void Init(T startValue = default)

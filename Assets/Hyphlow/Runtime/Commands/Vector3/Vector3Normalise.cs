@@ -58,10 +58,11 @@ namespace AtMycelia.Hyphlow
             return false;
         }
 
-        public override void ApplyBackwardsCompatibility()
+        public override void UpgradeLegacyData()
         {
-            base.ApplyBackwardsCompatibility();
-            if (_oldVecThreeOut != null)
+            base.UpgradeLegacyData();
+            _oldVecThreeOut?.CarryLegacyData();
+            if (_oldVecThreeOut != null && !_oldVecThreeOut.HasWaitingLegacyLink)
             {
                 if (_oldVecThreeOut.VarRef != null)
                 {

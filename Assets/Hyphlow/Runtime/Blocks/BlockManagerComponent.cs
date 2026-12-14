@@ -34,6 +34,27 @@ namespace AtMycelia.Hyphlow
 				_blockManager.AddRange(blocksOnGameObject, false);
 			}
 
+			_hasRegisteredBlocks = true;
+		}
+
+		private bool _hasRegisteredBlocks;
+
+		/// <summary>
+		/// The manager, with this GameObject's Blocks registered in it. Awake does that
+		/// normally, but it never runs on a prefab asset or an inactive object, whose saved
+		/// list can be empty or out of date.
+		/// </summary>
+		private BlockManager Manager
+		{
+			get
+			{
+				if (!_hasRegisteredBlocks)
+				{
+					Refresh();
+				}
+
+				return _blockManager;
+			}
 		}
 
 		protected virtual void EnsureOwner()
@@ -71,35 +92,35 @@ namespace AtMycelia.Hyphlow
 		}
 
 		#region Most delegations to underlying manager
-		public virtual IReadOnlyList<IBlock> Blocks => _blockManager.Blocks;
+		public virtual IReadOnlyList<IBlock> Blocks => Manager.Blocks;
 		
 		public virtual bool Contains(IBlock block) => 
-			_blockManager.Contains(block);
+			Manager.Contains(block);
 		public virtual bool Add(IBlock block, bool triggerSignals) => 
-			_blockManager.Add(block, triggerSignals);
+			Manager.Add(block, triggerSignals);
 		public virtual bool Remove(IBlock block, bool triggerSignals) => 
-			_blockManager.Remove(block, triggerSignals);
+			Manager.Remove(block, triggerSignals);
 		public virtual bool RemoveBlockWithId(byte id, bool triggerSignals) => 
-			_blockManager.RemoveBlockWithId(id, triggerSignals);
+			Manager.RemoveBlockWithId(id, triggerSignals);
 		public virtual bool ClearBlocks(bool triggerSignals) => 
-			_blockManager.ClearBlocks(triggerSignals);
+			Manager.ClearBlocks(triggerSignals);
 
-		public IBlock GetBlock(byte id) => _blockManager.GetBlock(id);
-		public IBlock GetBlock(string name) => _blockManager.GetBlock(name);
-		public bool Contains(ICommand cmd) => _blockManager.Contains(cmd);
-		public ICommand GetCommandWithId(byte id) => _blockManager.GetCommandWithId(id);
+		public IBlock GetBlock(byte id) => Manager.GetBlock(id);
+		public IBlock GetBlock(string name) => Manager.GetBlock(name);
+		public bool Contains(ICommand cmd) => Manager.Contains(cmd);
+		public ICommand GetCommandWithId(byte id) => Manager.GetCommandWithId(id);
 
 		public bool Remove(ICommand cmd, bool triggerSignals = true) => 
-			_blockManager.Remove(cmd, triggerSignals);
-		public bool RemoveAllCommands(bool triggerSignals = true) => _blockManager.RemoveAllCommands(triggerSignals);
+			Manager.Remove(cmd, triggerSignals);
+		public bool RemoveAllCommands(bool triggerSignals = true) => Manager.RemoveAllCommands(triggerSignals);
 		public bool RemoveCommandWithId(byte id, bool triggerSignals) =>
-			_blockManager.RemoveCommandWithId(id, triggerSignals);
+			Manager.RemoveCommandWithId(id, triggerSignals);
 
-		public int BlockCount => _blockManager.Blocks.Count;
+		public int BlockCount => Manager.Blocks.Count;
 
 		public UnityObj BlockOwner { get => _blockManager.BlockOwner; set => _blockManager.BlockOwner = value; }
 
-		public IReadOnlyList<ICommand> Commands => _blockManager.Commands;
+		public IReadOnlyList<ICommand> Commands => Manager.Commands;
 		#endregion
 
 		public virtual void Dispose()
@@ -116,7 +137,7 @@ namespace AtMycelia.Hyphlow
 
 		public IBlock CreateBlock(Vector2 position, string blockName = null, bool triggerSignals = true)
 		{
-			bool creatingFirstBlock = _blockManager.BlockCount == 0;
+			bool creatingFirstBlock = Manager.BlockCount == 0;
 
 			DecideOnBlockName();
 			void DecideOnBlockName()
@@ -137,7 +158,7 @@ namespace AtMycelia.Hyphlow
 #endif
 			created.Scope = DefaultConfig.NewBlockScope;
 
-			_blockManager.Add(created, triggerSignals);
+			Manager.Add(created, triggerSignals);
 
 			if (creatingFirstBlock)
 			{
@@ -169,12 +190,12 @@ namespace AtMycelia.Hyphlow
 
 		public byte NextValidId()
 		{
-			return (_blockManager).NextValidId();
+			return Manager.NextValidId();
 		}
 
 		public void ResetCommands()
 		{
-			_blockManager.ResetCommands();
+			Manager.ResetCommands();
 		}
 
 		public virtual string Name

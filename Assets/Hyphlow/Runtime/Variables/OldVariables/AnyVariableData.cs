@@ -78,7 +78,11 @@ namespace AtMycelia.Hyphlow
             }
 
             bool alreadySetToThatType = contentType.Equals(this.ContentType);
-            if (alreadySetToThatType)
+            // A Quaternion variable also takes Euler angles from a vector variable, so that
+            // choice mustn't be swapped out for Quaternion data
+            bool usingEulerVariable = typeof(QuaternionMuscariable).IsAssignableFrom(varType) &&
+                IsEulerVariableChoice(_data);
+            if (alreadySetToThatType || usingEulerVariable)
             {
                 return;
             }
@@ -94,6 +98,12 @@ namespace AtMycelia.Hyphlow
             }
 
             _data = toSet;
+        }
+
+        internal static bool IsEulerVariableChoice(IVariableData data)
+        {
+            return data?.VarRef != null &&
+                QuaternionMuscariable.HoldsEulerAngles(data.ContentType);
         }
 
         public void SetFor(Type contentType)

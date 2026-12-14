@@ -23,7 +23,7 @@ namespace AtMycelia.Hyphlow
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Flowchart : MonoBehaviour, IReorderableMuscariableSource,
         IForceResetUidHandler, IHasResettableUniqueID, ISerializationCallbackReceiver, ITearDownResponder, IRefreshable,
-        IBackwardsCompatibilityApplier, IBlockSource, ICommandRemovable
+        IBlockSource, ICommandRemovable
     {
         [SerializeField, HideInInspector] private VariableManagerComponent _varManager;
         [SerializeField, HideInInspector] private BlockExecutionManagerComponent _execManager;
@@ -490,6 +490,11 @@ namespace AtMycelia.Hyphlow
         {
             var eventHandlers = GetComponents<EventHandler>();
             var currentBlocks = Blocks;
+#if UNITY_EDITOR
+            // As in Block: repairs to a prefab asset nobody has opened stay in memory, and
+            // saving them is left to Hyphration
+            bool saveRepairs = !Application.isPlaying && !EditorUtility.IsPersistent(this);
+#endif
 
             // Block-authoritative pass: block -> handler
             for (int i = 0; i < currentBlocks.Count; i++)
@@ -511,7 +516,7 @@ namespace AtMycelia.Hyphlow
                     handler.ParentBlock = blockEl;
 #if UNITY_EDITOR
                     // A Hyphandler's parent link isn't serialized, so only legacy handlers need saving
-                    if (!Application.isPlaying && handler is UnityEngine.Object handlerObj && handlerObj != null)
+                    if (saveRepairs && handler is UnityEngine.Object handlerObj && handlerObj != null)
                     {
                         EditorUtility.SetDirty(handlerObj);
                         EditorUtility.SetDirty(blockEl.Owner);
@@ -540,7 +545,7 @@ namespace AtMycelia.Hyphlow
                 {
                     parentBlock.EventHandler = eventHandler;
 #if UNITY_EDITOR
-                    if (!Application.isPlaying)
+                    if (saveRepairs)
                     {
                         EditorUtility.SetDirty(eventHandler);
                         EditorUtility.SetDirty(parentBlock.Owner);
@@ -1049,10 +1054,6 @@ namespace AtMycelia.Hyphlow
             return success;
         }
 
-        public virtual void ApplyBackwardsCompatibility()
-        {
-        }
-
         public virtual void OnAfterDeserialize()
         {
 
@@ -1064,6 +1065,16 @@ namespace AtMycelia.Hyphlow
             return VariableManager.AddVariable(toAdd);
         }
 
+        /// <summary>
+        /// Like <see cref="AddVariable(IVariable)"/>, but puts the variable at the given
+        /// position. See <see cref="Hyphlow.VariableManager.Insert"/>.
+        /// </summary>
+        public virtual IVariable Insert(int index, IVariable toAdd)
+        {
+            EnsureSubmanagerComponents();
+            return _varManager.Insert(index, toAdd);
+        }
+
         public virtual void RemoveVariable(IVariable toRemove)
         {
             VariableManager.RemoveVariable(toRemove);
@@ -1071,7 +1082,28 @@ namespace AtMycelia.Hyphlow
 
         public IVariable GetVariable(byte itemID)
         {
-            return VariableManager.GetVariable(itemID);
+            IVariable result = VariableManager.GetVariable(itemID);
+            return result ?? GetLegacyComponentVariable(itemID);
+        }
+
+        // Fungus-era variables are components that the manager doesn't know about, yet
+        // references to them by ID still have to work until they're migrated
+        private IVariable GetLegacyComponentVariable(byte itemID)
+        {
+            if (itemID == Variable.InvalidID)
+            {
+                return null;
+            }
+
+            foreach (Variable legacy in GetComponents<Variable>())
+            {
+                if (legacy.ItemId == itemID)
+                {
+                    return legacy;
+                }
+            }
+
+            return null;
         }
 
         public virtual void ClearVariables()

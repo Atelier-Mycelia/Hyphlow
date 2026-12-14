@@ -1,13 +1,14 @@
-using AtMycelia.Hyphlow.EditorExt;
 using System.Collections.Generic;
-using System.IO;
+using System.Linq;
 using UnityEditor;
+using UnityEngine;
 
 namespace AtMycelia.Hyphlow.MyceliariumInt
 {
     /// <summary>
-    /// Finds everything Hyphration can migrate: the project's scenes, and its Variable Sets
-    /// along with how many legacy variables each still holds.
+    /// Finds everything Hyphration can migrate: the project's scenes, its prefabs that hold
+    /// a Flowchart, and its Variable Sets along with how many out-of-date variables each
+    /// still holds.
     /// </summary>
     internal sealed class HyphrationLoader : ImmediateEntryLoader
     {
@@ -25,9 +26,10 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             return found;
         }
 
+        // Only the project's own, since packages are read-only. What needs migrating in them
+        // isn't known until they're opened, which is too slow to do for every scene here.
         private static void AddScenes(List<HyphrationTarget> found)
         {
-            // Assets only: scenes in packages are read-only
             string[] guids = AssetDatabase.FindAssets("t:Scene", new[] { "Assets" });
             for (int i = 0; i < guids.Length; i++)
             {
@@ -36,20 +38,24 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 {
                     Kind = HyphrationTargetKind.Scene,
                     Path = path,
-                    DisplayName = Path.GetFileNameWithoutExtension(path)
+                    DisplayName = System.IO.Path.GetFileNameWithoutExtension(path)
                 });
             }
         }
 
-        // Only prefabs holding a Flowchart are worth listing; the rest have nothing to migrate
+        // Only the project's own, as with scenes. The rest have nothing to migrate, so they'd
+        // just crowd the list. A Flowchart in a nested prefab counts too, since an instance
+        // can add overrides of its own to it.
         private static void AddPrefabs(List<HyphrationTarget> found)
         {
             string[] guids = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets" });
             for (int i = 0; i < guids.Length; i++)
             {
                 string path = AssetDatabase.GUIDToAssetPath(guids[i]);
-                var prefab = AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>(path);
-                if (prefab == null || prefab.GetComponentInChildren<Flowchart>(true) == null)
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                bool holdsFlowchart = prefab != null &&
+                    prefab.GetComponentInChildren<Flowchart>(true) != null;
+                if (!holdsFlowchart)
                 {
                     continue;
                 }
@@ -58,7 +64,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 {
                     Kind = HyphrationTargetKind.Prefab,
                     Path = path,
-                    DisplayName = Path.GetFileNameWithoutExtension(path)
+                    DisplayName = System.IO.Path.GetFileNameWithoutExtension(path)
                 });
             }
         }
@@ -80,7 +86,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                     Kind = HyphrationTargetKind.VariableSet,
                     Path = path,
                     DisplayName = set.name,
-                    MigratableCount = HyphrationSteps.CountMigratable(set)
+                    MigratableCount = HyphrationMigrators.CountMigratable(set)
                 });
             }
         }

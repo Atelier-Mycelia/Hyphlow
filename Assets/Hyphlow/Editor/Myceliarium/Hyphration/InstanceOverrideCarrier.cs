@@ -25,7 +25,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
     internal sealed class InstanceOverrideCarrier
     {
         /// <summary>
-        /// What <see cref="LegacyVariableConverter.Migration.Kind"/> says for carried values.
+        /// What <see cref="HyphrationMigration.Kind"/> says for carried values.
         /// </summary>
         public const string MigrationKind = "Instance override of";
 
@@ -34,10 +34,25 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         private const string VariablesPath = "_variableManager._muscariables";
         private const string VariableSlotPrefix = VariablesPath + ".Array.data[";
 
+        /// <summary>
+        /// For the given prefabs, which are about to be migrated.
+        /// </summary>
+        public InstanceOverrideCarrier(IReadOnlyCollection<string> prefabPaths)
+        {
+            _wanted = new HashSet<string>(prefabPaths);
+        }
+
+        private readonly HashSet<string> _wanted;
         private readonly List<AssetPlan> _plans = new List<AssetPlan>();
         private readonly List<string> _problems = new List<string>();
 
         public bool HasSomethingToReport => _plans.Count > 0 || _problems.Count > 0;
+
+        /// <summary>
+        /// Whether there are values to write back once the prefabs are migrated. Until they
+        /// are, stopping would leave the instances without them.
+        /// </summary>
+        public bool HasValuesToCarry => _plans.Count > 0;
 
         /// <summary>
         /// What can't be carried over, found while looking.
@@ -183,27 +198,15 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         #region Capture
 
         /// <summary>
-        /// Call before any of the prefabs get migrated.
+        /// Records what the given dependent (from <see cref="FindDependents"/>) overrides.
+        /// Call for each of them before any of the prefabs get migrated.
         /// </summary>
-        public static InstanceOverrideCarrier Capture(IReadOnlyCollection<string> prefabPaths,
-            IReadOnlyList<string> dependents)
-        {
-            var carrier = new InstanceOverrideCarrier();
-            var wanted = new HashSet<string>(prefabPaths);
-            for (int i = 0; i < dependents.Count; i++)
-            {
-                carrier.CaptureAsset(dependents[i], wanted);
-            }
-
-            return carrier;
-        }
-
-        private void CaptureAsset(string path, HashSet<string> wanted)
+        public void Capture(string dependentPath)
         {
             var plan = new AssetPlan
             {
-                Path = path,
-                IsScene = path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase)
+                Path = dependentPath,
+                IsScene = dependentPath.EndsWith(".unity", StringComparison.OrdinalIgnoreCase)
             };
 
             try
@@ -214,7 +217,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                     {
                         foreach (Flowchart flowchart in roots[i].GetComponentsInChildren<Flowchart>(true))
                         {
-                            CaptureFlowchart(plan, roots, i, flowchart, wanted);
+                            CaptureFlowchart(plan, roots, i, flowchart, _wanted);
                         }
                     }
 
@@ -223,7 +226,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             }
             catch (Exception e)
             {
-                _problems.Add($"'{path}' couldn't be checked for overrides: {e.Message}");
+                _problems.Add($"'{dependentPath}' couldn't be checked for overrides: {e.Message}");
             }
 
             if (plan.Flowcharts.Count > 0)
@@ -463,8 +466,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             copy.transform.SetParent(null, false);
             SceneManager.MoveGameObjectToScene(copy, preview);
             Flowchart flowchart = copy.GetComponent<Flowchart>();
-            HyphrationSteps.MigrateFlowchart(flowchart, recordUndo: false,
-                new List<LegacyVariableConverter.Migration>());
+            HyphrationMigrators.Migrate(flowchart, new HyphrationLogEntry());
             return flowchart;
         }
 
@@ -736,11 +738,11 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         #region Apply
 
         /// <summary>
-        /// Call before the prefabs are migrated, once the user has agreed. Takes the list
-        /// overrides off the instances whose lists get rebuilt afterwards. Returns the
-        /// prefabs that mustn't be migrated, with why: their instances couldn't be kept.
+        /// Call once the user has agreed, before anything is changed. Returns the prefabs
+        /// that mustn't be migrated, with why: their instances' variable lists couldn't be
+        /// kept. What would've been carried for those is dropped, as they stay as they are.
         /// </summary>
-        public Dictionary<string, string> RemoveSlotOverrides()
+        public Dictionary<string, string> FindBlocked()
         {
             var blocked = new Dictionary<string, string>();
             foreach (AssetPlan plan in _plans)
@@ -764,36 +766,6 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 plan.Flowcharts.RemoveAll(flowchart => flowchart.Prefabs.Any(blocked.ContainsKey));
             }
             _plans.RemoveAll(plan => plan.Flowcharts.Count == 0);
-
-            foreach (AssetPlan plan in _plans.Where(plan =>
-                plan.Flowcharts.Any(flowchart => flowchart.Slots != null)))
-            {
-                try
-                {
-                    OpenFor(plan, roots =>
-                    {
-                        bool changed = false;
-                        foreach (FlowchartPlan flowchartPlan in plan.Flowcharts)
-                        {
-                            Flowchart flowchart = FindFlowchart(roots, flowchartPlan);
-                            if (flowchart != null && flowchartPlan.Slots != null)
-                            {
-                                flowchartPlan.RemovedSlots =
-                                    RemoveListOverrides(flowchart, flowchartPlan);
-                                changed |= flowchartPlan.RemovedSlots;
-                            }
-                        }
-
-                        return changed;
-                    });
-                }
-                catch (Exception e)
-                {
-                    Debug.LogException(e);
-                    _problems.Add($"'{plan.Path}' may lose variables: {e.Message}");
-                }
-            }
-
             return blocked;
 
             void Block(FlowchartPlan flowchart, string why)
@@ -810,6 +782,56 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             }
         }
 
+        /// <summary>
+        /// The scenes and prefabs whose instances have variable list overrides to take off
+        /// (see <see cref="RemoveListOverrides(string)"/>), to be rebuilt once the prefabs
+        /// are migrated.
+        /// </summary>
+        public List<string> AssetsWithListOverrides()
+        {
+            return _plans.Where(plan => plan.Flowcharts.Any(flowchart => flowchart.Slots != null))
+                .Select(plan => plan.Path)
+                .ToList();
+        }
+
+        /// <summary>
+        /// Call for each of <see cref="AssetsWithListOverrides"/>, after
+        /// <see cref="FindBlocked"/> and before the prefabs are migrated.
+        /// </summary>
+        public void RemoveListOverrides(string assetPath)
+        {
+            AssetPlan plan = _plans.Find(candidate => candidate.Path == assetPath);
+            if (plan == null)
+            {
+                return;
+            }
+
+            try
+            {
+                OpenFor(plan, roots =>
+                {
+                    bool changed = false;
+                    foreach (FlowchartPlan flowchartPlan in plan.Flowcharts)
+                    {
+                        Flowchart flowchart = FindFlowchart(roots, flowchartPlan);
+                        if (flowchart != null && flowchartPlan.Slots != null)
+                        {
+                            flowchartPlan.RemovedSlots =
+                                RemoveListOverrides(flowchart, flowchartPlan);
+                            changed |= flowchartPlan.RemovedSlots;
+                        }
+                    }
+
+                    return changed;
+                });
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                _problems.Add($"'{plan.Path}' may lose variables: {e.Message}");
+            }
+        }
+
         private static Flowchart FindFlowchart(GameObject[] roots, FlowchartPlan plan)
         {
             Transform holder = plan.Root < roots.Length ?
@@ -821,46 +843,65 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         }
 
         /// <summary>
-        /// Call after the prefabs are migrated. Returns one log entry for each asset that
-        /// had values to keep, plus one for each problem found while capturing.
+        /// The scenes and prefabs to call <see cref="Apply"/> for, once the prefabs are
+        /// migrated.
         /// </summary>
-        public List<HyphrationLogEntry> Apply()
+        public List<string> AssetsToApplyTo()
         {
-            var log = new List<HyphrationLogEntry>();
+            return _plans.Select(plan => plan.Path).ToList();
+        }
+
+        /// <summary>
+        /// Writes the values the given asset's instances had back onto the migrated data.
+        /// Returns its log entry.
+        /// </summary>
+        public HyphrationLogEntry Apply(string assetPath)
+        {
+            AssetPlan plan = _plans.Find(candidate => candidate.Path == assetPath);
+            bool isScene = assetPath.EndsWith(".unity", StringComparison.OrdinalIgnoreCase);
+            HyphrationLogEntry entry = NewEntry(
+                System.IO.Path.GetFileNameWithoutExtension(assetPath), assetPath, isScene);
+            if (plan == null)
+            {
+                return entry;
+            }
+
+            var failures = new List<string>();
+            try
+            {
+                OpenFor(plan, roots => ApplyTo(roots, plan, entry.Migrations, failures));
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                failures.Add(e.Message);
+            }
+
+            if (failures.Count > 0)
+            {
+                entry.Succeeded = false;
+                entry.FailureMessage = "Some overrides weren't kept: " +
+                    string.Join("; ", failures);
+            }
+
+            return entry;
+        }
+
+        /// <summary>
+        /// One failed entry for each problem found along the way, for the log.
+        /// </summary>
+        public List<HyphrationLogEntry> ProblemEntries()
+        {
+            var entries = new List<HyphrationLogEntry>();
             foreach (string problem in _problems)
             {
                 HyphrationLogEntry entry = NewEntry("Instance overrides", string.Empty, false);
                 entry.Succeeded = false;
                 entry.FailureMessage = problem;
-                log.Add(entry);
+                entries.Add(entry);
             }
 
-            foreach (AssetPlan plan in _plans)
-            {
-                HyphrationLogEntry entry = NewEntry(
-                    System.IO.Path.GetFileNameWithoutExtension(plan.Path), plan.Path, plan.IsScene);
-                var failures = new List<string>();
-                try
-                {
-                    OpenFor(plan, roots => ApplyTo(roots, plan, entry.Migrations, failures));
-                }
-                catch (Exception e)
-                {
-                    Debug.LogException(e);
-                    failures.Add(e.Message);
-                }
-
-                if (failures.Count > 0)
-                {
-                    entry.Succeeded = false;
-                    entry.FailureMessage = "Some overrides weren't kept: " +
-                        string.Join("; ", failures);
-                }
-
-                log.Add(entry);
-            }
-
-            return log;
+            return entries;
         }
 
         private static HyphrationLogEntry NewEntry(string name, string path, bool isScene)
@@ -876,7 +917,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         }
 
         private static bool ApplyTo(GameObject[] roots, AssetPlan plan,
-            List<LegacyVariableConverter.Migration> kept, List<string> failures)
+            List<HyphrationMigration> kept, List<string> failures)
         {
             bool changed = false;
             foreach (FlowchartPlan flowchartPlan in plan.Flowcharts)
@@ -899,7 +940,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                     }
                     else
                     {
-                        kept.Add(new LegacyVariableConverter.Migration
+                        kept.Add(new HyphrationMigration
                         {
                             Key = "variable list",
                             Kind = MigrationKind,
@@ -922,12 +963,12 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                     }
 
                     changed = true;
-                    kept.Add(new LegacyVariableConverter.Migration
+                    kept.Add(new HyphrationMigration
                     {
                         Key = item.Label,
                         Kind = MigrationKind,
                         FromType = "overridden",
-                        ToType = item.Type != null ? item.Type.Name : "no handler",
+                        ToType = KeptAs(item),
                         Source = flowchartPlan.Name
                     });
                 }
@@ -940,6 +981,19 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             }
 
             return changed;
+        }
+
+        // An item without a type is one the instance doesn't have, and keeps not having
+        private static string KeptAs(ItemPlan item)
+        {
+            if (item.Type != null)
+            {
+                return item.Type.Name;
+            }
+
+            return item.IsVariable ?
+                "still removed" :
+                "no handler";
         }
 
         private static bool RemoveListOverrides(Flowchart flowchart, FlowchartPlan plan)

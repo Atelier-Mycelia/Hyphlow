@@ -555,7 +555,7 @@ MonoBehaviour:
   _scope: 0
   _key: spawnedParticleEffect
   _itemId: 7
-  oldItemID: 0
+  _oldItemID: 0
   _owner: {fileID: 114619489782507194}
   _value: {fileID: 0}
 --- !u!114 &114360394860159334
@@ -573,7 +573,7 @@ MonoBehaviour:
   _scope: 0
   _key: ourPos
   _itemId: 8
-  oldItemID: 0
+  _oldItemID: 0
   _owner: {fileID: 114619489782507194}
   _value: {x: 0, y: 0, z: 0}
 --- !u!114 &114612287158334692

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
@@ -7,6 +8,7 @@ namespace AtMycelia.Hyphlow
     /// </summary>
     [AddComponentMenu("")]
     [System.Serializable]
+    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Matrix4x4Variable : VariableBase<Matrix4x4>
     {
         public override bool IsArithmeticSupported(SetOperator setOperator)

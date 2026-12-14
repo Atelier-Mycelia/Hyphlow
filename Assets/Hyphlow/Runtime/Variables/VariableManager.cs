@@ -182,6 +182,7 @@ namespace AtMycelia.Hyphlow
 
         private bool IsRegistered(IVariable variable)
         {
+            EnsureLookupIsBuilt();
             if (variable == null)
             {
                 return false;
@@ -196,6 +197,23 @@ namespace AtMycelia.Hyphlow
             }
 
             return false;
+        }
+
+        private bool _lookupIsBuilt;
+
+        /// <summary>
+        /// The lookup isn't saved, so it starts out empty whenever the variables are loaded.
+        /// Something that never gets Awake or OnEnable (a prefab asset's Flowchart, say)
+        /// wouldn't find any of its variables without this.
+        /// </summary>
+        private void EnsureLookupIsBuilt()
+        {
+            bool lookupMissesVariables = _lookup != null && _lookup.Count == 0 &&
+                _muscariables.Count + _legacyVariables.Count > 0;
+            if (!_lookupIsBuilt || _lookup == null || lookupMissesVariables)
+            {
+                Refresh();
+            }
         }
 
         /// <summary>
@@ -218,16 +236,54 @@ namespace AtMycelia.Hyphlow
         public Muscariable AddAsMuscari(IVariable toAdd)
         {
             EnsureInitialized();
+            return InsertAsMuscari(_muscariables.Count, toAdd);
+        }
+
+        /// <summary>
+        /// Like <see cref="AddVariable(IVariable)"/>, but puts the variable at the given
+        /// position among the Muscariables (which come first in <see cref="Variables"/>)
+        /// rather than at the end of them. Returns the Muscariable that was added, or null
+        /// if the variable was already registered and thus not added.
+        /// </summary>
+        public Muscariable Insert(int index, IVariable toAdd)
+        {
+            EnsureInitialized();
+            if (index < 0 || index > _muscariables.Count)
+            {
+                string errorMessage = $"Index {index} is out of range for inserting. Valid range is " +
+                    $"0 to {_muscariables.Count}. No variable added.";
+                throw new ArgumentOutOfRangeException(nameof(index), errorMessage);
+            }
+
+            return InsertAsMuscari(index, toAdd);
+        }
+
+        private Muscariable InsertAsMuscari(int index, IVariable toAdd)
+        {
             if (IsRegistered(toAdd))
             {
                 return null;
             }
 
             Muscariable muscari = toAdd.ToMuscariable();
-            // It's possible that we've already added this. Thus, we need to check
-            // our current muscaris, comparing certain fields see if we can find a
-            // match. If we do, we'll just return the existing one instead of
-            // adding a new one.
+            // A conversion is a new object every time, so the check above can't tell
+            // whether we've added its original before. Anything else with a taken key is a
+            // variable of its own, which Integrate renames.
+            bool wasConverted = !ReferenceEquals(muscari, toAdd);
+            if (wasConverted && HasMatchFor(muscari))
+            {
+                return null;
+            }
+
+            Integrate(muscari, index);
+            return muscari;
+        }
+
+        // Why not compare ids? To avoid a false negative. If we added that var already, we
+        // might've changed the muscari ver's id so it doesn't share one with any other
+        // muscaris we might've already had at the time.
+        private bool HasMatchFor(Muscariable muscari)
+        {
             for (int i = 0; i < _muscariables.Count; i++)
             {
                 var existing = _muscariables[i];
@@ -237,34 +293,41 @@ namespace AtMycelia.Hyphlow
                 bool sameScope = existing.Scope == muscari.Scope;
                 bool alreadyAddedIt = sameKey && sameContentType && sameValue && sameScope;
                 // Why not check for the same id? To avoid a false positive. If we added
-                // that var already, we might've changed the muscari ver's id so it doesn't
-                // share one with any other muscaris we might've already had at the time.
-                if (alreadyAddedIt)
+                // that var already, we might've changed the muscari var's id so it doesn't
+                // share one with any others we might've already had at the time.
+                if (sameKey && sameContentType && sameValue && sameScope)
                 {
-                    return null;
+                    return true;
                 }
             }
-            Integrate(muscari);
-            return muscari;
-        }
 
+            return false;
+        }
 
         /// <summary>
         /// Adds the given Muscariable to the caches, ensuring it has a valid ID and key, 
         /// and setting its owner and parent flowchart references. Also sends the signal
         /// for var-adding.
         /// </summary>
-        private void Integrate(Muscariable toAdd)
+        private void Integrate(Muscariable toAdd, int? index = null)
         {
             toAdd.Key = UniqueKeyGenerator.GetUniqueKeyFor(toAdd.Key, Variables, null);
             toAdd.ParentFlowchart = VarOwner as Flowchart;
             toAdd.Owner = _varOwner;
 
-            AddToCaches(toAdd);
+            // One that joins mid-game starts with what it has now
+            if (VarOwner is UnityObj ownerUnityObj && Application.IsPlaying(ownerUnityObj))
+            {
+                RecordStartValue(toAdd, playing: true);
+            }
+
+            AddToCaches(toAdd, index: index);
         }
 
-        private void AddToCaches(IVariable toAdd, bool triggerSignals = true)
+        // The index is only for Muscariables, with null meaning the end
+        private void AddToCaches(IVariable toAdd, bool triggerSignals = true, int? index = null)
         {
+            EnsureLookupIsBuilt();
             if (triggerSignals)
             {
                 PreVariableAdded(toAdd);
@@ -272,7 +335,7 @@ namespace AtMycelia.Hyphlow
 
             if (toAdd is Muscariable)
             {
-                _muscariables.Add(toAdd as Muscariable);
+                _muscariables.Insert(index ?? _muscariables.Count, toAdd as Muscariable);
             }
             else if (toAdd is Variable)
             {
@@ -313,10 +376,29 @@ namespace AtMycelia.Hyphlow
                 EnsureValidAndUniqueIdsForAllOurVars();
                 foreach (var elem in _lookup.Values)
                 {
-                    elem.Init(elem.BoxedValue);
+                    RecordStartValue(elem, Application.IsPlaying(ownerUnityObj));
                 }
             }
             Refresh();
+        }
+
+        // Only once per variable while playing, or disabling and re-enabling a Flowchart
+        // would make whatever its variables had changed to the new start values.
+        // Never outside Play Mode: there it changes what gets saved, so a prefab's instance
+        // would override its start values just by being enabled.
+        private static void RecordStartValue(IVariable variable, bool playing)
+        {
+            if (variable is not Muscariable muscari)
+            {
+                variable.Init(variable.BoxedValue); // Legacy ones guard themselves
+                return;
+            }
+
+            if (playing && !muscari.StartValueRecordedInPlay)
+            {
+                muscari.Init(muscari.BoxedValue);
+                muscari.StartValueRecordedInPlay = true;
+            }
         }
 
         /// <summary>
@@ -341,6 +423,8 @@ namespace AtMycelia.Hyphlow
             RegisterIntoVarLookup(_muscariables);
             RegisterIntoVarLookup(_legacyVariables);
             EnsureValidAndUniqueIdsForAllOurVars();
+            // Before the event, since its listeners may well look variables up
+            _lookupIsBuilt = true;
             Refreshed();
         }
 
@@ -401,6 +485,33 @@ namespace AtMycelia.Hyphlow
                 EnsureValidIdFor(elem);
                 _lookup[elem.ItemId] = elem;
             }
+        }
+
+        /// <summary>
+        /// An ID that none of this manager's variables has, nor any in
+        /// <paramref name="alsoTaken"/>: for variables the manager doesn't hold, such as
+        /// legacy components that haven't been migrated yet.
+        /// </summary>
+        internal byte ReserveId(ICollection<byte> alsoTaken)
+        {
+            EnsureLookupIsBuilt();
+            EnsureInitialized();
+
+            // NextValidVarID only gives out 1 to 254, so that many tries cover them all
+            const int idCount = byte.MaxValue - 1;
+            for (int i = 0; i < idCount; i++)
+            {
+                byte candidate = NextValidVarID();
+                bool isFree = !_lookup.ContainsKey(candidate) && !alsoTaken.Contains(candidate);
+                if (isFree)
+                {
+                    MarkOwnerAsDirty();
+                    return candidate;
+                }
+            }
+
+            string errorMessage = $"No variable IDs are left in {VarOwner}.";
+            throw new InvalidOperationException(errorMessage);
         }
 
         /// <summary>
@@ -483,6 +594,7 @@ namespace AtMycelia.Hyphlow
 
         public void RemoveVariable(IVariable toRemove)
         {
+            EnsureLookupIsBuilt();
             bool alreadyRegistered = false;
             foreach (var elem in _lookup.Values)
             {
@@ -512,10 +624,7 @@ namespace AtMycelia.Hyphlow
 
         public IVariable GetVariable(byte id)
         {
-            if (_lookup == null || _lookup.Count == 0)
-            {
-                Refresh();
-            }
+            EnsureLookupIsBuilt();
 
             _lookup.TryGetValue(id, out IVariable result);
             return result;
@@ -523,11 +632,13 @@ namespace AtMycelia.Hyphlow
 
         public bool Contains(IVariable var)
         {
+            EnsureLookupIsBuilt();
             return _lookup.TryGetValue(var.ItemId, out IVariable found) && found == var;
         }
 
         public void ResetAll()
         {
+            EnsureLookupIsBuilt();
             foreach (var variable in _lookup.Values)
             {
                 variable.OnReset();
@@ -542,6 +653,7 @@ namespace AtMycelia.Hyphlow
         public IVariable<TContent> GetVariable<TContent>(string name,
             StringComparison strCompare = StringComparison.Ordinal)
         {
+            EnsureLookupIsBuilt();
             foreach (var variable in _lookup.Values)
             {
                 if (variable.Key.Equals(name, strCompare))
@@ -564,7 +676,9 @@ namespace AtMycelia.Hyphlow
         {
             EnsureInitialized();
             Muscariable muscaVar = VariableFactory.CreateByContentType(contentType, null);
+            muscaVar.Key = key;
             muscaVar.BoxedValue = defaultValue;
+            muscaVar.Init(muscaVar.BoxedValue);
             muscaVar.Scope = scope;
             Integrate(muscaVar);
             return muscaVar;
@@ -587,6 +701,7 @@ namespace AtMycelia.Hyphlow
         /// </summary>
         public T GetVariable<T>(byte itemId) where T : class, IVariable
         {
+            EnsureLookupIsBuilt();
             _lookup.TryGetValue(itemId, out IVariable found);
             T result = found as T;
             return result;
@@ -625,6 +740,7 @@ namespace AtMycelia.Hyphlow
         /// </summary>
         public IList<IVariable> GetMultiVariablesOfType(Type varType, bool strict = false)
         {
+            EnsureLookupIsBuilt();
             IList<IVariable> result = new List<IVariable>();
 
             foreach (var variable in _lookup.Values)
@@ -667,6 +783,7 @@ namespace AtMycelia.Hyphlow
         public IList<IVariable> GetMultiVariablesOfContentType(Type contentType,
             bool strict = false)
         {
+            EnsureLookupIsBuilt();
             IList<IVariable> result = new List<IVariable>();
 
             foreach (var variable in _lookup.Values)
@@ -729,7 +846,14 @@ namespace AtMycelia.Hyphlow
         /// lot of variables and you are calling it frequently.
         /// This property gets you the count without the extra overhead.
         /// </summary>
-        public int VariableCount => _lookup.Count;
+        public int VariableCount
+        {
+            get
+            {
+                EnsureLookupIsBuilt();
+                return _lookup.Count;
+            }
+        }
 
         IReadOnlyList<Muscariable> IVariableSource<Muscariable>.Variables
         {
@@ -863,6 +987,7 @@ namespace AtMycelia.Hyphlow
 
         public T GetVariableOfType<T>() where T : class, IVariable
         {
+            EnsureLookupIsBuilt();
             foreach (var elem in _lookup.Values)
             {
                 if (elem is T typed)
@@ -882,6 +1007,7 @@ namespace AtMycelia.Hyphlow
         public IVariable GetVariable(string name,
             StringComparison strCompare = StringComparison.Ordinal)
         {
+            EnsureLookupIsBuilt();
             foreach (var variable in _lookup.Values)
             {
                 if (variable.Key.Equals(name, strCompare))
@@ -913,6 +1039,7 @@ namespace AtMycelia.Hyphlow
 
         public void ReorderVariables(IList<IVariable> newlyOrderedVars)
         {
+            EnsureLookupIsBuilt();
             if (newlyOrderedVars == null || newlyOrderedVars.Count == 0)
             {
                 return;
@@ -1090,6 +1217,7 @@ namespace AtMycelia.Hyphlow
         // PlayModeStateChange is an editor type, so this can't exist in builds
         public void OnPlayModeStateChanged(PlayModeStateChange change)
         {
+            EnsureLookupIsBuilt();
             if (change == PlayModeStateChange.ExitingEditMode)
             {
                 foreach (var variable in _lookup.Values)
@@ -1106,6 +1234,7 @@ namespace AtMycelia.Hyphlow
 
         public void RemoveAll(Predicate<IVariable> match)
         {
+            EnsureLookupIsBuilt();
             var toRemove = new List<IVariable>();
 
             foreach (var elem in _lookup.Values)
@@ -1146,18 +1275,28 @@ namespace AtMycelia.Hyphlow
             GetRidOfEvents();
         }
 
+        /// <summary>
+        /// Drops everything listening to this manager, leaving the variables alone. For when
+        /// whatever holds the manager is going away, rather than its variables being deleted.
+        /// </summary>
+        public void StopNotifying()
+        {
+            GetRidOfEvents();
+        }
+
         private void GetRidOfEvents()
         {
-            VariableAdded = null;
-            VariableRemoved = null;
-            PreVariableAdded = null;
-            PreVariableRemoved = null;
-            Refreshed = null;
-            Reordered = null;
+            VariableAdded = delegate { };
+            VariableRemoved = delegate { };
+            PreVariableAdded = delegate { };
+            PreVariableRemoved = delegate { };
+            Refreshed = delegate { };
+            Reordered = delegate { };
         }
 
         public void ResetAllVars()
         {
+            EnsureLookupIsBuilt();
             var snapshot = new List<IVariable>(_lookup.Values.Count);
             foreach (var variable in _lookup.Values)
             {

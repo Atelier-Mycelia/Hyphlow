@@ -203,7 +203,10 @@ namespace AtMycelia.Hyphlow.EditorExt
                 compatibleContentTypes = TypeUtils.TypesCompatible(rhsData.ContentType, 
                     _selectedVariable.ContentType);
             }
-            if (!compatibleContentTypes)
+            bool usingEulerVariable = _selectedVariable is QuaternionMuscariable &&
+                rhsData?.VarRef != null &&
+                QuaternionMuscariable.HoldsEulerAngles(rhsData.ContentType);
+            if (!compatibleContentTypes && !usingEulerVariable)
             {
                 var varType = _selectedVariable.GetType();
                 Type desiredDataType = VariableDataTypeRegistry.CreateForVar(varType)?.GetType();

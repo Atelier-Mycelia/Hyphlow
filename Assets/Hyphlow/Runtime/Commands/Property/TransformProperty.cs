@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Scripting.APIUpdating;
 using UnityEngine.Serialization;
+using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
@@ -12,30 +13,30 @@ namespace AtMycelia.Hyphlow
 				 "Get or Set a property of a Transform component")]
 	[AddComponentMenu("")]
 	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-	public class TransformProperty : BaseVariableProperty
+	public class TransformProperty : BaseInOutProperty
 	{
-		//generated property
-		public enum Property 
-		{ 
-			ChildCount, 
-			EulerAngles, 
-			Forward, 
-			HasChanged, 
-			HierarchyCapacity, 
-			HierarchyCount, 
-			LocalEulerAngles, 
-			LocalPosition, 
-			LocalScale, 
-			LossyScale, 
-			Parent, 
-			Position, 
-			Right, 
-			Root, 
-			Up, 
-			Rotation, 
-			LocalRotation, 
-			WorldToLocalMatrix, 
-			LocalToWorldMatrix, 
+		// Serialized by value, in Fungus's order. Only append.
+		public enum Property
+		{
+			ChildCount,
+			EulerAngles,
+			Forward,
+			HasChanged,
+			HierarchyCapacity,
+			HierarchyCount,
+			LocalEulerAngles,
+			LocalPosition,
+			LocalScale,
+			LossyScale,
+			Parent,
+			Position,
+			Right,
+			Root,
+			Up,
+			Rotation,
+			LocalRotation,
+			WorldToLocalMatrix,
+			LocalToWorldMatrix,
 		}
 
 		[SerializeField]
@@ -44,186 +45,134 @@ namespace AtMycelia.Hyphlow
 
 		[SerializeField]
 		[FormerlySerializedAs("transformData")]
-		protected TransformData _transformData;
+		protected TransformData _transformData = new TransformData();
 
+		// Unlike the other commands' _inOutRef, this kept the name it had before
+		// BaseInOutProperty, so that scenes saved since then still load it.
+		[Tooltip("Variable to read the new value from (Set), or to put the current value into (Get)")]
 		[SerializeField]
-		[ContentTypeConstraint(typeof(Vector3), typeof(Vector4), typeof(Transform), typeof(int), typeof(bool))]
-		protected VariableReference _inOutVar;
+		[ContentTypeConstraint(typeof(Vector3), typeof(Vector4), typeof(Quaternion), typeof(Transform),
+			typeof(Matrix4x4), typeof(int), typeof(bool))]
+		protected VariableReference _inOutVar = new VariableReference();
 
-		protected override void RefreshVariableDataCache()
-		{
-			base.RefreshVariableDataCache();
-			_variableDataCache.Add(_transformData);
-		}
-
-		public override void OnEnter()
-		{
-			var iot = _inOutVar.Variable as IVariable<Transform>;
-			var iob = _inOutVar.Variable as IVariable<bool>;
-
-			var target = _transformData.Value;
-
-			switch (getOrSet)
-			{
-				case GetSet.Get:
-					switch (_property)
-					{
-						case Property.Position:
-							_inOutVar.SetValue(target.position);
-							break;
-						case Property.LocalPosition:
-							_inOutVar.SetValue(target.localPosition);
-							break;
-						case Property.EulerAngles:
-							_inOutVar.SetValue(target.eulerAngles);
-							break;
-						case Property.LocalEulerAngles:
-							_inOutVar.SetValue(target.localEulerAngles);
-							break;
-						case Property.Right:
-							_inOutVar.SetValue(target.right);
-							break;
-						case Property.Up:
-							_inOutVar.SetValue(target.up);
-							break;
-						case Property.Forward:
-							_inOutVar.SetValue(target.forward);
-							break;
-						case Property.LocalScale:
-							_inOutVar.SetValue(target.localScale);
-							break;
-						case Property.Parent:
-							iot.Value = target.parent;
-							break;
-						case Property.Root:
-							iot.Value = target.root;
-							break;
-						case Property.ChildCount:
-							_inOutVar.SetValue(target.childCount);
-							break;
-						case Property.LossyScale:
-							_inOutVar.SetValue(target.lossyScale);
-							break;
-						case Property.HasChanged:
-							iob.Value = target.hasChanged;
-							break;
-						case Property.HierarchyCapacity:
-							_inOutVar.SetValue(target.hierarchyCapacity);
-							break;
-						case Property.HierarchyCount:
-							_inOutVar.SetValue(target.hierarchyCount);
-							break;
-						default:
-							Debug.Log("Unsupported get or set attempted");
-							break;
-					}
-					break;
-				case GetSet.Set:
-					switch (_property)
-					{
-						case Property.Position:
-							target.position = _inOutVar.GetValue<Vector3>();
-							break;
-						case Property.LocalPosition:
-							target.localPosition = _inOutVar.GetValue<Vector3>();
-							break;
-						case Property.EulerAngles:
-							target.eulerAngles = _inOutVar.GetValue<Vector3>();
-							break;
-						case Property.LocalEulerAngles:
-							target.localEulerAngles = _inOutVar.GetValue<Vector3>();
-							break;
-						case Property.Right:
-							target.right = _inOutVar.GetValue<Vector3>();
-							break;
-						case Property.Up:
-							target.up = _inOutVar.GetValue<Vector3>();
-							break;
-						case Property.Forward:
-							target.forward = _inOutVar.GetValue<Vector3>();
-							break;
-						case Property.LocalScale:
-							target.localScale = _inOutVar.GetValue<Vector3>();
-							break;
-						case Property.Parent:
-							target.parent = iot.Value;
-							break;
-						case Property.HasChanged:
-							target.hasChanged = iob.Value;
-							break;
-						case Property.HierarchyCapacity:
-							target.hierarchyCapacity = _inOutVar.GetValue<int>();
-							break;
-						default:
-							Debug.Log("Unsupported get or set attempted");
-							break;
-					}
-					break;
-				default:
-					break;
-			}
-
-			Continue();
-		}
-
-		public override string GetSummary()
-		{
-			if (_transformData.Value == null)
-			{
-				return "Error: no transform set";
-			}
-			if (_inOutVar == null)
-			{
-				return "Error: no variable set to push or pull data to or from";
-			}
-
-			//We could do further checks here, eg, you have selected childcount but set a vec3variable
-			string result = getOrSet.ToString() + " " + _property.ToString();
-			if (_inOutVar.Variable != null)
-			{
-				if (getOrSet == GetSet.Get)
-				{
-					result += $" from {_transformData.Value.name} & put into ";
-				}
-				else
-				{
-					result += " to ";
-				}
-				result +=  _inOutVar.Variable.Key;
-			}
-			return result;
-		}
-
-		public override Color GetButtonColor()
-		{
-			return CommandColors.Flow;
-		}
-
-		public override bool HasReference(IVariable variable)
-		{
-			if (ReferenceEquals(_transformData.VarRef, variable) || 
-				ReferenceEquals(_inOutVar.Variable, variable))
-				return true;
-
-			return false;
-		}
-
-		public override void ApplyBackwardsCompatibility()
-		{
-			base.ApplyBackwardsCompatibility();
-
-			if (_inOutVarOld != null)
-			{
-				_inOutVar.Variable = _inOutVarOld;
-				_inOutVarOld = null;
-			}
-		}
-
+		// Where this kept the legacy in/out Variable until BaseInOutProperty. The base class's
+		// field can't take this name over: saved data that has _inOutVar too would load
+		// nothing into it.
 		[SerializeField]
 		[HideInInspector]
-		[FormerlySerializedAs("inOutVar")]
 		[FormerlySerializedAs("inOutVarOld")]
-		protected Variable _inOutVarOld;
+		[FormerlySerializedAs("_inOutVarOld")]
+		protected Variable _oldInOutVarOfTransform;
 
+		protected override VariableReference InOutRef => _inOutVar;
+		protected override VariableData TargetData => _transformData;
+		protected override string TargetTypeName => nameof(Transform);
+		protected override string PropertyName => _property.ToString();
+
+		protected override Type PropertyType
+		{
+			get
+			{
+				switch (_property)
+				{
+					case Property.ChildCount:
+					case Property.HierarchyCapacity:
+					case Property.HierarchyCount:
+						return typeof(int);
+					case Property.HasChanged:
+						return typeof(bool);
+					case Property.Parent:
+					case Property.Root:
+						return typeof(Transform);
+					case Property.Rotation:
+					case Property.LocalRotation:
+						return typeof(Quaternion);
+					case Property.WorldToLocalMatrix:
+					case Property.LocalToWorldMatrix:
+						return typeof(Matrix4x4);
+					default:
+						return typeof(Vector3);
+				}
+			}
+		}
+
+		protected override bool IsReadOnly
+		{
+			get
+			{
+				switch (_property)
+				{
+					case Property.ChildCount:
+					case Property.HierarchyCount:
+					case Property.LossyScale:
+					case Property.Root:
+					case Property.WorldToLocalMatrix:
+					case Property.LocalToWorldMatrix:
+						return true;
+					default:
+						return false;
+				}
+			}
+		}
+
+		protected override object ReadProperty()
+		{
+			Transform target = _transformData.Value;
+			switch (_property)
+			{
+				case Property.ChildCount: return target.childCount;
+				case Property.EulerAngles: return target.eulerAngles;
+				case Property.Forward: return target.forward;
+				case Property.HasChanged: return target.hasChanged;
+				case Property.HierarchyCapacity: return target.hierarchyCapacity;
+				case Property.HierarchyCount: return target.hierarchyCount;
+				case Property.LocalEulerAngles: return target.localEulerAngles;
+				case Property.LocalPosition: return target.localPosition;
+				case Property.LocalScale: return target.localScale;
+				case Property.LossyScale: return target.lossyScale;
+				case Property.Parent: return target.parent;
+				case Property.Position: return target.position;
+				case Property.Right: return target.right;
+				case Property.Root: return target.root;
+				case Property.Up: return target.up;
+				case Property.Rotation: return target.rotation;
+				case Property.LocalRotation: return target.localRotation;
+				case Property.WorldToLocalMatrix: return target.worldToLocalMatrix;
+				case Property.LocalToWorldMatrix: return target.localToWorldMatrix;
+				default: throw new System.ArgumentOutOfRangeException(nameof(_property));
+			}
+		}
+
+		protected override void WriteProperty(object value)
+		{
+			Transform target = _transformData.Value;
+			switch (_property)
+			{
+				case Property.EulerAngles: target.eulerAngles = (Vector3)value; break;
+				case Property.Forward: target.forward = (Vector3)value; break;
+				case Property.HasChanged: target.hasChanged = (bool)value; break;
+				case Property.HierarchyCapacity: target.hierarchyCapacity = (int)value; break;
+				case Property.LocalEulerAngles: target.localEulerAngles = (Vector3)value; break;
+				case Property.LocalPosition: target.localPosition = (Vector3)value; break;
+				case Property.LocalScale: target.localScale = (Vector3)value; break;
+				case Property.Parent: target.parent = (Transform)value; break;
+				case Property.Position: target.position = (Vector3)value; break;
+				case Property.Right: target.right = (Vector3)value; break;
+				case Property.Up: target.up = (Vector3)value; break;
+				case Property.Rotation: target.rotation = (Quaternion)value; break;
+				case Property.LocalRotation: target.localRotation = (Quaternion)value; break;
+			}
+		}
+
+		public override void UpgradeLegacyData()
+		{
+			if (_oldInOutVarOfTransform != null)
+			{
+				_oldInOutVar = _oldInOutVarOfTransform;
+				_oldInOutVarOfTransform = null;
+			}
+
+			base.UpgradeLegacyData();
+		}
 	}
 }

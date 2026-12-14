@@ -133,11 +133,11 @@ namespace AtMycelia.Hyphlow
                 ReferenceEquals(_inOutVar.Variable, variable);
         }
 
-        public override void ApplyBackwardsCompatibility()
+        public override void UpgradeLegacyData()
         {
-            base.ApplyBackwardsCompatibility();
+            base.UpgradeLegacyData();
 
-            if (_oldInOutVar != null)
+            if (Variable.CanBeLinkedTo(_oldInOutVar))
             {
                 _inOutVar.Variable = _oldInOutVar;
                 // Fungus-era variables may not have recorded their Flowchart yet

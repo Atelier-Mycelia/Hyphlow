@@ -95,9 +95,9 @@ protected VariableReference stringVariable = new VariableReference();
             }
         }
 
-        public override void ApplyBackwardsCompatibility()
+        public override void UpgradeLegacyData()
         {
-            base.ApplyBackwardsCompatibility();
+            base.UpgradeLegacyData();
             EnsureLegacyVarIdsAreValid();
 
             if (_oldTargetText != null)
@@ -106,7 +106,7 @@ protected VariableReference stringVariable = new VariableReference();
                 _oldTargetText = null;
             }
 
-            if (_oldStringVariable != null)
+            if (Variable.CanBeLinkedTo(_oldStringVariable))
             {
                 stringVariable.Variable = _oldStringVariable;
                 _oldStringVariable = null;

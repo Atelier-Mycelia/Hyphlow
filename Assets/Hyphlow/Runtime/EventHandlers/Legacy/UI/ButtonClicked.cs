@@ -82,9 +82,9 @@ namespace AtMycelia.Hyphlow.Legacy
             return "Error: no targetButton set.";
         }
 
-        public override void ApplyBackwardsCompatibility()
+        public override void UpgradeLegacyData()
         {
-            base.ApplyBackwardsCompatibility();
+            base.UpgradeLegacyData();
             if (_oldTargetButton != null)
             {
                 _targetButton.SetFor<GameObjectMuscariable, GameObject>();

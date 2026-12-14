@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using AtMycelia.Hyphlow;
 using AtMycelia.Hyphlow.EditorExt;
+using AtMycelia.Hyphlow.MyceliariumInt;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -28,10 +29,11 @@ namespace VScriptingTests.VariableOperations
             var old = new VectorTwoMuscariable { Key = "pos", ItemId = 7, Value = new Vector2(1, 2) };
             _set.AddVariable(old);
 
-            var migrations = new List<LegacyVariableConverter.Migration>();
-            int count = LegacyVariableConverter.MigrateSet(_set, migrations);
+            var entry = new HyphrationLogEntry();
+            HyphrationMigrators.Migrate(_set, entry);
+            List<HyphrationMigration> migrations = entry.Migrations;
 
-            Assert.AreEqual(1, count);
+            Assert.AreEqual(1, entry.MigratedCount);
             var result = _set.Variables[_set.Variables.Count - 1] as VectorMuscariable;
             Assert.IsNotNull(result);
             Assert.AreEqual("pos", result.Key);
@@ -48,9 +50,11 @@ namespace VScriptingTests.VariableOperations
             _set.AddVariable(new VectorThreeMuscariable { Key = "three", Value = new Vector3(1, 2, 3) });
             _set.AddVariable(new VectorFourMuscariable { Key = "four", Value = new Vector4(1, 2, 3, 4) });
 
-            Assert.AreEqual(2, LegacyVariableConverter.CountMigratable(_set));
-            Assert.AreEqual(2, LegacyVariableConverter.MigrateSet(_set));
-            Assert.AreEqual(0, LegacyVariableConverter.CountMigratable(_set));
+            Assert.AreEqual(2, HyphrationMigrators.CountMigratable(_set));
+            var entry = new HyphrationLogEntry();
+            HyphrationMigrators.Migrate(_set, entry);
+            Assert.AreEqual(2, entry.MigratedCount);
+            Assert.AreEqual(0, HyphrationMigrators.CountMigratable(_set));
 
             VectorMuscariable three = null, four = null;
             foreach (IVariable variable in _set.Variables)
@@ -72,7 +76,7 @@ namespace VScriptingTests.VariableOperations
             _set.AddVariable(new StringMuscariable { Key = "middle" });
             _set.AddVariable(new VectorThreeMuscariable { Key = "last", Value = new Vector3(1, 2, 3) });
 
-            LegacyVariableConverter.MigrateSet(_set);
+            HyphrationMigrators.Migrate(_set, new HyphrationLogEntry());
 
             Assert.AreEqual("first", _set.Variables[0].Key);
             Assert.IsInstanceOf<VectorMuscariable>(_set.Variables[0]);

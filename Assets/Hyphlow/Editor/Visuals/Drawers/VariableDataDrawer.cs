@@ -137,6 +137,16 @@ namespace AtMycelia.Hyphlow.EditorExt
                         literalValueProp.serializedObject.ApplyModifiedProperties();
                     }
                 }
+                else if (literalValueProp.propertyType == SerializedPropertyType.Quaternion)
+                {
+                    Vector3 angles = literalValueProp.quaternionValue.eulerAngles;
+                    angles = EditorGUI.Vector3Field(valueRect, GUIContent.none, angles);
+                    if (EditorGUI.EndChangeCheck())
+                    {
+                        literalValueProp.quaternionValue = Quaternion.Euler(angles);
+                        literalValueProp.serializedObject.ApplyModifiedProperties();
+                    }
+                }
                 else
                 {
                     EditorGUI.PropertyField(valueRect, literalValueProp, GUIContent.none);
@@ -466,6 +476,13 @@ namespace AtMycelia.Hyphlow.EditorExt
                 {
                     validVars = VariableRegistry.GetVarsOfType(typeof(object), true);
                 }
+            }
+            else if (varData is QuaternionData)
+            {
+                validVars = VariableRegistry.GetVarsOfMultiTypes(new[]
+                {
+                    typeof(Quaternion), typeof(Vector3), typeof(Vector4)
+                });
             }
             else
             {

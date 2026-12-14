@@ -196,6 +196,38 @@
     margin-top: 2px;
 }
 
+/* Takes the action card's place while a migration runs */
+.hy-progress
+{
+    display: none;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 12px;
+    border-left-width: 4px;
+    border-left-color: var(--hy-accent);
+}
+
+.hy-progress__text
+{
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-right: 12px;
+}
+
+.hy-progress__label
+{
+    font-size: 14px;
+    -unity-font-style: bold;
+    margin-bottom: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.hy-progress__bar
+{
+    margin: 0;
+}
+
 /* ---- Buttons ---- */
 
 .hy-button

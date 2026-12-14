@@ -41,6 +41,21 @@ namespace VScriptingTests.Variables
             _manager = null;
         }
 
+        // It used to, which gave prefab instances start-value overrides just by being placed
+        [Test]
+        public void EnablingAFlowchartInTheEditor_LeavesStartValuesAlone()
+        {
+            var target = new IntMuscariable { Key = "target" };
+            _fc.AddVariable(target);
+            target.Value = 1500; // A value, but no start value, as older versions saved them
+
+            _fc.gameObject.SetActive(false);
+            _fc.gameObject.SetActive(true);
+
+            Assert.AreEqual(0, target.StartValue);
+            Assert.AreEqual(1500, target.Value);
+        }
+
         [Test]
         public void RemoveVariable_RemovesMuscariableWithNullValue()
         {
@@ -53,6 +68,44 @@ namespace VScriptingTests.Variables
 
             Assert.AreEqual(0, muscariables.Count);
             Assert.AreEqual(0, _manager.VariableCount);
+        }
+
+        [Test]
+        public void Insert_PutsTheVariableAtTheGivenPosition()
+        {
+            _manager.AddNewMuscari<string, StringMuscariable>("first", "a");
+            _manager.AddNewMuscari<string, StringMuscariable>("last", "c");
+
+            var middle = new StringMuscariable { Key = "middle" };
+            Muscariable added = _manager.Insert(1, middle);
+
+            CollectionAssert.AreEqual(new[] { "first", "middle", "last" },
+                _manager.Variables.Select(variable => variable.Key).ToArray());
+            Assert.AreSame(added, _manager.GetVariable(added.ItemId));
+            Assert.AreEqual(3, _manager.Variables.Select(variable => variable.ItemId).Distinct().Count());
+        }
+
+        [Test]
+        public void Insert_OutOfRange_ThrowsAndAddsNothing()
+        {
+            var variable = new StringMuscariable { Key = "stray" };
+
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => _manager.Insert(1, variable));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => _manager.Insert(-1, variable));
+            Assert.AreEqual(0, _manager.VariableCount);
+        }
+
+        [Test]
+        public void VariableSetInsert_PassesTheJobToItsManager()
+        {
+            var set = ScriptableObject.CreateInstance<VariableSet>();
+            _toDestroy.Add(set);
+            set.AddVariable(new StringMuscariable { Key = "last" });
+
+            set.Insert(0, new StringMuscariable { Key = "first" });
+
+            CollectionAssert.AreEqual(new[] { "first", "last" },
+                set.Variables.Select(variable => variable.Key).ToArray());
         }
 
         [Test]
@@ -215,6 +268,18 @@ namespace VScriptingTests.Variables
                 "Expected only one registered muscariable instance.");
             Assert.AreEqual(1, _manager.VariableCount,
                 "Expected lookup count to remain stable after duplicate add attempt.");
+        }
+
+        [Test]
+        public void AddVariable_MatchingAnotherInEveryWay_IsStillAdded_UnderAUniqueKey()
+        {
+            _manager.AddVariable(new StringMuscariable { Key = "dup", Value = "v" });
+
+            Muscariable second = _manager.AddVariable(new StringMuscariable { Key = "dup", Value = "v" });
+
+            Assert.NotNull(second, "Expected a separate instance to be added.");
+            Assert.AreEqual("dup1", second.Key);
+            Assert.AreEqual(2, _manager.VariableCount);
         }
 
         [Test]
@@ -381,11 +446,18 @@ namespace VScriptingTests.Variables
         }
 
         [Test]
-        public void Dispose_ClearsVariables_AndNullsEvents()
+        public void Dispose_ClearsVariables_AndDropsListeners()
         {
             _manager.AddNewMuscari<string, StringMuscariable>("A", "a");
             _manager.AddNewMuscari<string, StringMuscariable>("B", "b");
             Assert.AreEqual(2, _manager.VariableCount, "Precondition failed: expected seeded variables.");
+            int heard = 0;
+            _manager.PreVariableAdded += _ => heard++;
+            _manager.VariableAdded += _ => heard++;
+            _manager.PreVariableRemoved += _ => heard++;
+            _manager.VariableRemoved += _ => heard++;
+            _manager.Refreshed += () => heard++;
+            _manager.Reordered += () => heard++;
 
             _manager.Dispose();
 
@@ -396,18 +468,13 @@ namespace VScriptingTests.Variables
             Assert.AreEqual(0, GetLegacyVariablesList(_manager).Count,
                 "Expected _legacyVariables to be empty after Dispose().");
 
-            Assert.IsNull(GetInstanceFieldValue(_manager, "VariableAdded"),
-                "Expected VariableAdded event backing field to be null after Dispose().");
-            Assert.IsNull(GetInstanceFieldValue(_manager, "VariableRemoved"),
-                "Expected VariableRemoved event backing field to be null after Dispose().");
-            Assert.IsNull(GetInstanceFieldValue(_manager, "PreVariableAdded"),
-                "Expected PreVariableAdded event backing field to be null after Dispose().");
-            Assert.IsNull(GetInstanceFieldValue(_manager, "PreVariableRemoved"),
-                "Expected PreVariableRemoved event backing field to be null after Dispose().");
-            Assert.IsNull(GetInstanceFieldValue(_manager, "Refreshed"),
-                "Expected Refreshed event backing field to be null after Dispose().");
-            Assert.IsNull(GetInstanceFieldValue(_manager, "Reordered"),
-                "Expected Reordered event backing field to be null after Dispose().");
+            // The events are left empty rather than null, so firing them mustn't throw either
+            heard = 0;
+            Muscariable added = _manager.AddNewMuscari<string, StringMuscariable>("C", "c");
+            _manager.Refresh();
+            _manager.ReorderVariables(new List<IVariable> { added });
+            _manager.RemoveVariable(added);
+            Assert.AreEqual(0, heard, "Nothing that listened before Dispose() should still hear the manager");
         }
 
         [Test]
@@ -521,15 +588,6 @@ namespace VScriptingTests.Variables
             Assert.AreEqual(1, second.ResetCalls, "Expected second variable OnReset to be called exactly once.");
             Assert.AreEqual(1, third.ResetCalls, "Expected third variable OnReset to be called exactly once.");
             Assert.AreEqual(3, _manager.VariableCount, "Expected variable count to remain unchanged after reset.");
-        }
-
-        private static object GetInstanceFieldValue(object instance, string fieldName)
-        {
-            FieldInfo field = instance.GetType().GetField(fieldName,
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-
-            Assert.NotNull(field, $"Field '{fieldName}' not found on {instance.GetType().Name}.");
-            return field.GetValue(instance);
         }
 
         [Test]

@@ -16,6 +16,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
     /// </summary>
     public sealed class HyphrationSubwindow : ControlPanelSubwindow
     {
+        #region Configurables
         public override string PathToUxml => "Editor/Uxml/Myceliarium/HyphrationSubwindow";
 
         private const string TargetItemPath = "Editor/Uxml/Myceliarium/HyphrationTargetItem";
@@ -23,102 +24,9 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         private const string MigrationItemPath = "Editor/Uxml/Myceliarium/HyphrationMigrationItem";
         private const float ListItemHeight = 48f;
         private const float MigrationItemHeight = 38f;
-
-        internal event Action RescanRequested = delegate { };
-        internal event Action MigrateRequested = delegate { };
-
-        /// <summary>
-        /// The logic keeps the same list instances for as long as it lives, so this is
-        /// called just once per initialization.
-        /// </summary>
-        internal void UseLogic(HyphrationLogic logic)
-        {
-            if (_logic != null)
-            {
-                _logic.Changed -= Refresh;
-            }
-
-            _logic = logic;
-            if (_logic == null)
-            {
-                return;
-            }
-
-            _logic.Changed += Refresh;
-            _scenesList.itemsSource = _logic.Scenes;
-            _prefabsList.itemsSource = _logic.Prefabs;
-            _setsList.itemsSource = _logic.VariableSets;
-            _logList.itemsSource = _logic.Log;
-            Refresh();
-        }
-
-        public void ShowOverview()
-        {
-            _overviewView.style.display = DisplayStyle.Flex;
-            _selectionView.style.display = DisplayStyle.None;
-        }
-
-        private void ShowSelection()
-        {
-            _overviewView.style.display = DisplayStyle.None;
-            _selectionView.style.display = DisplayStyle.Flex;
-        }
-
-        public override void Show()
-        {
-            base.Show();
-            Refresh();
-        }
-
-        // Toggles inside the lists aren't edits that the entry's undo history should hear about
-        protected override IEnumerable<IFieldEditTracker> CreateEditTrackers()
-        {
-            yield break;
-        }
+        #endregion
 
         #region Visual elements
-        private HyphrationLogic _logic;
-        private VisualTreeAsset _targetItemTemplate;
-        private VisualTreeAsset _logItemTemplate;
-
-        private VisualElement _playModeBanner;
-        private VisualElement _overviewView;
-        private VisualElement _selectionView;
-
-        private UitkLabel _scenesCountLabel;
-        private UitkLabel _setsCountLabel;
-        private UitkLabel _needingMigrationLabel;
-        private Button _rescanButton;
-        private Button _openPickerButton;
-
-        private UitkLabel _logSummaryLabel;
-        private UitkLabel _logEmptyLabel;
-        private Button _clearLogButton;
-        private ListView _logList;
-        private UitkLabel _detailsTitleLabel;
-        private UitkLabel _detailsEmptyLabel;
-        private ListView _detailsList;
-        private HyphrationLogEntry _selectedLogEntry;
-        private VisualTreeAsset _migrationItemTemplate;
-        private static readonly List<LegacyVariableConverter.Migration> _noMigrations =
-            new List<LegacyVariableConverter.Migration>();
-
-        private ListView _scenesList;
-        private ListView _prefabsList;
-        private ListView _setsList;
-        private UitkLabel _scenesEmptyLabel;
-        private UitkLabel _prefabsEmptyLabel;
-        private UitkLabel _setsEmptyLabel;
-        private Button _scenesAllButton;
-        private Button _scenesNoneButton;
-        private Button _prefabsAllButton;
-        private Button _prefabsNoneButton;
-        private Button _setsAllButton;
-        private Button _setsNoneButton;
-        private UitkLabel _selectionSummaryLabel;
-        private Button _backButton;
-        private Button _runButton;
-
         protected override void RegisterVisualElements()
         {
             _playModeBanner = Root.Q("PlayModeBanner");
@@ -131,9 +39,16 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             _rescanButton = Root.Q<Button>("RescanButton");
             _openPickerButton = Root.Q<Button>("MigrateButton");
 
+            _actionCard = Root.Q("ActionCard");
+            _progressCard = Root.Q("ProgressCard");
+            _progressLabel = Root.Q<UitkLabel>("ProgressLabel");
+            _progressBar = Root.Q<ProgressBar>("ProgressBar");
+            _cancelMigrationButton = Root.Q<Button>("CancelMigrationButton");
+
             _logSummaryLabel = Root.Q<UitkLabel>("LogSummaryLabel");
             _logEmptyLabel = Root.Q<UitkLabel>("LogEmptyLabel");
             _clearLogButton = Root.Q<Button>("ClearLogButton");
+            _copyLogButton = Root.Q<Button>("CopyLogButton");
             _logList = Root.Q<ListView>("LogListView");
             _detailsTitleLabel = Root.Q<UitkLabel>("DetailsTitleLabel");
             _detailsEmptyLabel = Root.Q<UitkLabel>("DetailsEmptyLabel");
@@ -166,15 +81,67 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             }
         }
 
+        private VisualElement _playModeBanner;
+        private VisualElement _overviewView;
+        private VisualElement _selectionView;
+
+        private UitkLabel _scenesCountLabel;
+        private UitkLabel _setsCountLabel;
+        private UitkLabel _needingMigrationLabel;
+        private Button _rescanButton;
+        private Button _openPickerButton;
+
+        private VisualElement _actionCard;
+        private VisualElement _progressCard;
+        private UitkLabel _progressLabel;
+        private ProgressBar _progressBar;
+        private Button _cancelMigrationButton;
+
+        private UitkLabel _logSummaryLabel;
+        private UitkLabel _logEmptyLabel;
+        private Button _clearLogButton;
+        private Button _copyLogButton;
+        private ListView _logList;
+        private UitkLabel _detailsTitleLabel;
+        private UitkLabel _detailsEmptyLabel;
+        private ListView _detailsList;
+
+        private ListView _scenesList;
+        private ListView _prefabsList;
+        private ListView _setsList;
+        private UitkLabel _scenesEmptyLabel;
+        private UitkLabel _prefabsEmptyLabel;
+        private UitkLabel _setsEmptyLabel;
+        private Button _scenesAllButton;
+        private Button _scenesNoneButton;
+        private Button _prefabsAllButton;
+        private Button _prefabsNoneButton;
+        private Button _setsAllButton;
+        private Button _setsNoneButton;
+        private UitkLabel _selectionSummaryLabel;
+        private Button _backButton;
+        private Button _runButton;
+
+        private VisualTreeAsset _targetItemTemplate;
+        private VisualTreeAsset _logItemTemplate;
+        private VisualTreeAsset _migrationItemTemplate;
+
         protected override void ConfigureVisualElements()
         {
             ConfigureList(_scenesList, MakeTargetItem,
-                (element, index) => BindTargetItem(element, _logic?.Scenes, index));
+                (element, index) => BindTargetItem(element, _shownScenes, index));
+            _scenesList.itemsSource = _shownScenes;
+
             ConfigureList(_prefabsList, MakeTargetItem,
-                (element, index) => BindTargetItem(element, _logic?.Prefabs, index));
+                (element, index) => BindTargetItem(element, _shownPrefabs, index));
+            _prefabsList.itemsSource = _shownPrefabs;
+
             ConfigureList(_setsList, MakeTargetItem,
-                (element, index) => BindTargetItem(element, _logic?.VariableSets, index));
+                (element, index) => BindTargetItem(element, _shownSets, index));
+            _setsList.itemsSource = _shownSets;
+
             ConfigureList(_logList, MakeLogItem, BindLogItem);
+            _logList.itemsSource = _shownLog;
             _logList.selectionType = SelectionType.Single; // Picks what the details pane shows
 
             ConfigureList(_detailsList, MakeMigrationItem, BindMigrationItem);
@@ -183,6 +150,9 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
             ShowOverview();
         }
+
+        private static readonly List<HyphrationMigration> _noMigrations =
+            new List<HyphrationMigration>();
 
         private static void ConfigureList(ListView list, Func<VisualElement> makeItem,
             Action<VisualElement, int> bindItem)
@@ -203,16 +173,20 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             var row = new TargetRow(root);
             root.userData = row;
 
-            row.SelectToggle.RegisterValueChangedCallback(evt =>
+            row.SelectToggle.RegisterValueChangedCallback(RaiseSelectionReqOnValidToggle);
+
+            void RaiseSelectionReqOnValidToggle(ChangeEvent<bool> evt)
             {
                 if (row.Target != null)
                 {
-                    _logic.SetSelected(row.Target, evt.newValue);
+                    SelectionRequested(row.Target, evt.newValue);
                 }
-            });
+            }
 
             // The whole row is a target, not just the checkbox
-            root.RegisterCallback<ClickEvent>(evt =>
+            root.RegisterCallback<ClickEvent>(RaiseSelectionReqOnValidRow);
+
+            void RaiseSelectionReqOnValidRow(ClickEvent evt)
             {
                 bool clickedToggle = evt.target is VisualElement clicked &&
                     (clicked == row.SelectToggle || row.SelectToggle.Contains(clicked));
@@ -221,88 +195,10 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                     return;
                 }
 
-                _logic.SetSelected(row.Target, !row.Target.IsSelected);
-            });
+                SelectionRequested(row.Target, !row.Target.IsSelected);
+            }
 
             return root;
-        }
-
-        private static void BindTargetItem(VisualElement element, List<HyphrationTarget> source,
-            int index)
-        {
-            if (element.userData is not TargetRow row)
-            {
-                return;
-            }
-
-            if (source == null || index < 0 || index >= source.Count)
-            {
-                return;
-            }
-
-            row.Bind(source[index]);
-        }
-
-        private VisualElement MakeLogItem()
-        {
-            VisualElement root = _logItemTemplate.CloneTree();
-            root.userData = new LogRow(root);
-            return root;
-        }
-
-        private void BindLogItem(VisualElement element, int index)
-        {
-            if (element.userData is not LogRow row || index < 0 || index >= _logic.Log.Count)
-            {
-                return;
-            }
-
-            row.Bind(_logic.Log[index]);
-        }
-
-        private VisualElement MakeMigrationItem()
-        {
-            VisualElement root = _migrationItemTemplate.CloneTree();
-            root.userData = new MigrationRow(root);
-            return root;
-        }
-
-        private void BindMigrationItem(VisualElement element, int index)
-        {
-            var shown = _detailsList.itemsSource as List<LegacyVariableConverter.Migration>;
-            if (element.userData is not MigrationRow row || shown == null ||
-                index < 0 || index >= shown.Count)
-            {
-                return;
-            }
-
-            row.Bind(shown[index]);
-        }
-
-        private sealed class MigrationRow
-        {
-            public MigrationRow(VisualElement root)
-            {
-                _keyLabel = root.Q<UitkLabel>("KeyLabel");
-                _typesLabel = root.Q<UitkLabel>("TypesLabel");
-            }
-
-            private readonly UitkLabel _keyLabel;
-            private readonly UitkLabel _typesLabel;
-
-            public void Bind(LegacyVariableConverter.Migration migration)
-            {
-                string key = string.IsNullOrEmpty(migration.Kind) ?
-                    migration.Key :
-                    $"{migration.Kind} '{migration.Key}'";
-                _keyLabel.text = string.IsNullOrEmpty(migration.Source) ?
-                    key :
-                    $"{key}  •  Flowchart '{migration.Source}'";
-                _typesLabel.text = migration.WasSkipped ?
-                    $"{migration.FromType}  •  Left alone: {migration.SkipReason}" :
-                    $"{migration.FromType}  →  {migration.ToType}";
-                _typesLabel.tooltip = _typesLabel.text;
-            }
         }
 
         private sealed class TargetRow
@@ -360,114 +256,273 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             }
         }
 
+        /// <summary>
+        /// The user ticked or unticked one target.
+        /// </summary>
+        internal event Action<HyphrationTarget, bool> SelectionRequested = delegate { };
+
+        private static void BindTargetItem(VisualElement element, List<HyphrationTarget> source,
+            int index)
+        {
+            if (element.userData is not TargetRow row)
+            {
+                return;
+            }
+
+            if (index < 0 || index >= source.Count)
+            {
+                return;
+            }
+
+            HyphrationTarget toBind = source[index];
+            row.Bind(toBind);
+        }
+
+        private VisualElement MakeLogItem()
+        {
+            VisualElement root = _logItemTemplate.CloneTree();
+            root.userData = new LogRow(root);
+            return root;
+        }
+
         private sealed class LogRow
         {
             public LogRow(VisualElement root)
             {
                 _root = root.Q("LogItemRoot") ?? root;
-                _nameLabel = root.Q<UitkLabel>("NameLabel");
-                _detailLabel = root.Q<UitkLabel>("DetailLabel");
-                _countLabel = root.Q<UitkLabel>("CountLabel");
+                RegisterVisualElements();
             }
 
             private readonly VisualElement _root;
-            private readonly UitkLabel _nameLabel;
-            private readonly UitkLabel _detailLabel;
-            private readonly UitkLabel _countLabel;
+
+            private void RegisterVisualElements()
+            {
+                _nameLabel = _root.Q<UitkLabel>("NameLabel");
+                _detailLabel = _root.Q<UitkLabel>("DetailLabel");
+                _countLabel = _root.Q<UitkLabel>("CountLabel");
+            }
+
+            private UitkLabel _nameLabel;
+            private UitkLabel _detailLabel;
+            private UitkLabel _countLabel;
 
             public void Bind(HyphrationLogEntry entry)
             {
-                string kind = entry.Kind == HyphrationTargetKind.Scene ?
-                    "Scene" :
-                    entry.Kind == HyphrationTargetKind.Prefab ?
-                    "Prefab" :
-                    "Variable Set";
+                _currentEntry = entry;
                 _nameLabel.text = entry.DisplayName;
+                _kind = ObjectNames.NicifyVariableName(_currentEntry.Kind.ToString());
+                UpdateRootClass();
+                UpdateDetailLabel();
+                UpdateCountLabel();
+            }
 
-                _root.EnableInClassList("hy-log-item--failed", !entry.Succeeded);
-                _root.EnableInClassList("hy-log-item--done", entry.Succeeded && entry.MigratedCount > 0);
-                _root.EnableInClassList("hy-log-item--noop", entry.Succeeded && entry.MigratedCount == 0);
+            private HyphrationLogEntry _currentEntry;
+            private string _kind;
 
-                _detailLabel.text = entry.Succeeded ?
-                    $"{kind}  •  {entry.Time:g}" :
-                    $"{kind}  •  {entry.Time:g}  •  {entry.FailureMessage}";
-                _detailLabel.tooltip = entry.Path;
+            private void UpdateRootClass()
+            {
+                _root.EnableInClassList(ItemFailStyling, !_currentEntry.Succeeded);
 
-                if (!entry.Succeeded)
-                {
-                    _countLabel.text = "Failed";
-                }
-                else if (entry.MigratedCount == 0 && entry.SkippedCount == 0)
-                {
-                    _countLabel.text = "Nothing to migrate";
-                }
-                else
-                {
-                    string migrated = entry.MigratedCount == 1 ?
-                        "1 migrated" :
-                        $"{entry.MigratedCount} migrated";
-                    _countLabel.text = entry.SkippedCount == 0 ?
-                        migrated :
-                        $"{migrated}, {entry.SkippedCount} skipped";
-                }
+                bool isItemDone = _currentEntry.Succeeded && _currentEntry.MigratedCount > 0;
+                _root.EnableInClassList(ItemDoneStyling, isItemDone);
+
+                bool cannotOpOnItem = _currentEntry.Succeeded && _currentEntry.MigratedCount == 0;
+                _root.EnableInClassList(ItemNoOpStyling, cannotOpOnItem);
+            }
+
+            private const string ItemFailStyling = "hy-log-item--failed";
+            private const string ItemDoneStyling = "hy-log-item--done";
+            private const string ItemNoOpStyling = "hy-log-item--noop";
+
+            private void UpdateDetailLabel()
+            {
+                _detailLabel.text = _currentEntry.Succeeded ?
+                    $"{_kind}  •  {_currentEntry.Time:g}" :
+                    $"{_kind}  •  {_currentEntry.Time:g}  •  {_currentEntry.FailureMessage}";
+                _detailLabel.tooltip = _currentEntry.Path;
+            }
+
+            private void UpdateCountLabel()
+            {
+                _countLabel.text = HyphrationLogText.CountText(_currentEntry);
             }
         }
-        #endregion
 
-        #region Refreshing
-        public override void Refresh()
+        private void BindLogItem(VisualElement element, int index)
         {
-            if (_logic == null)
+            LogRow row = element.userData as LogRow;
+            bool isValid = row != null && index >= 0 && index < _shownLog.Count;
+            if (!isValid)
             {
                 return;
             }
 
-            _scenesCountLabel.text = _logic.Scenes.Count.ToString();
-            _setsCountLabel.text = _logic.VariableSets.Count.ToString();
-            _needingMigrationLabel.text = _logic.SetsNeedingMigration.ToString();
-
-            bool playing = EditorApplication.isPlayingOrWillChangePlaymode;
-            _playModeBanner.style.display = playing ? DisplayStyle.Flex : DisplayStyle.None;
-
-            int selected = _logic.SelectedCount;
-            _selectionSummaryLabel.text = selected == 0 ?
-                "Nothing selected" :
-                $"{_logic.SelectedSceneCount} scene(s), {_logic.SelectedPrefabCount} " +
-                $"prefab(s) and {_logic.SelectedSetCount} Variable Set(s) selected";
-            _runButton.text = selected == 0 ? "Migrate" : $"Migrate ({selected})";
-            _runButton.SetEnabled(selected > 0 && !playing);
-            _openPickerButton.SetEnabled(!playing);
-
-            SetShown(_scenesEmptyLabel, _logic.Scenes.Count == 0);
-            SetShown(_prefabsEmptyLabel, _logic.Prefabs.Count == 0);
-            SetShown(_setsEmptyLabel, _logic.VariableSets.Count == 0);
-            SetShown(_logEmptyLabel, _logic.Log.Count == 0);
-            _clearLogButton.SetEnabled(_logic.Log.Count > 0);
-            _logSummaryLabel.text = LogSummary();
-
-            _scenesList.RefreshItems();
-            _prefabsList.RefreshItems();
-            _setsList.RefreshItems();
-            _logList.RefreshItems();
-            SyncLogSelection();
+            HyphrationLogEntry toBind = _shownLog[index];
+            row.Bind(toBind);
         }
 
-        // New entries go in at the top, which shifts the list's selection (kept by index)
-        // onto a different entry than the one the details pane is showing
-        private void SyncLogSelection()
+        private VisualElement MakeMigrationItem()
         {
-            int index = _selectedLogEntry == null ? -1 : _logic.Log.IndexOf(_selectedLogEntry);
-            if (index < 0)
+            VisualElement root = _migrationItemTemplate.CloneTree();
+            root.userData = new MigrationRow(root);
+            return root;
+        }
+
+        private sealed class MigrationRow
+        {
+            public MigrationRow(VisualElement root)
             {
-                _selectedLogEntry = null;
-                _logList.SetSelectionWithoutNotify(Array.Empty<int>());
+                _keyLabel = root.Q<UitkLabel>("KeyLabel");
+                _typesLabel = root.Q<UitkLabel>("TypesLabel");
+            }
+
+            private readonly UitkLabel _keyLabel;
+            private readonly UitkLabel _typesLabel;
+
+            public void Bind(HyphrationMigration migration)
+            {
+                _keyLabel.text = HyphrationLogText.ItemText(migration);
+                _typesLabel.text = HyphrationLogText.TypesText(migration);
+                _typesLabel.tooltip = _typesLabel.text;
+            }
+        }
+
+        private void BindMigrationItem(VisualElement element, int index)
+        {
+            var shown = _detailsList.itemsSource as List<HyphrationMigration>;
+            if (element.userData is not MigrationRow row || shown == null ||
+                index < 0 || index >= shown.Count)
+            {
+                return;
+            }
+
+            row.Bind(shown[index]);
+        }
+        #endregion
+
+        public void ShowOverview()
+        {
+            _overviewView.style.display = DisplayStyle.Flex;
+            _selectionView.style.display = DisplayStyle.None;
+        }
+
+        #region Subscriptions
+        protected override void SetSubs(bool wantsSubsActive)
+        {
+            base.SetSubs(wantsSubsActive);
+
+            if (wantsSubsActive)
+            {
+                _rescanButton.clicked += RaiseRescanRequested;
+                _openPickerButton.clicked += ShowSelection;
+                _backButton.clicked += ShowOverview;
+                _runButton.clicked += RaiseMigrateRequested;
+                _clearLogButton.clicked += ClearLog;
+                _copyLogButton.clicked += RaiseCopyLogRequested;
+                _cancelMigrationButton.clicked += RaiseCancelRequested;
+                _scenesAllButton.clicked += SelectAllScenes;
+                _scenesNoneButton.clicked += SelectNoScenes;
+                _prefabsAllButton.clicked += SelectAllPrefabs;
+                _prefabsNoneButton.clicked += SelectNoPrefabs;
+                _setsAllButton.clicked += SelectAllSets;
+                _setsNoneButton.clicked += SelectNoSets;
+                _logList.selectionChanged += OnLogSelectionChanged;
+                EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
             }
             else
             {
-                _logList.SetSelectionWithoutNotify(new[] { index });
+                _rescanButton.clicked -= RaiseRescanRequested;
+                _openPickerButton.clicked -= ShowSelection;
+                _backButton.clicked -= ShowOverview;
+                _runButton.clicked -= RaiseMigrateRequested;
+                _clearLogButton.clicked -= ClearLog;
+                _copyLogButton.clicked -= RaiseCopyLogRequested;
+                _cancelMigrationButton.clicked -= RaiseCancelRequested;
+                _scenesAllButton.clicked -= SelectAllScenes;
+                _scenesNoneButton.clicked -= SelectNoScenes;
+                _prefabsAllButton.clicked -= SelectAllPrefabs;
+                _prefabsNoneButton.clicked -= SelectNoPrefabs;
+                _setsAllButton.clicked -= SelectAllSets;
+                _setsNoneButton.clicked -= SelectNoSets;
+                _logList.selectionChanged -= OnLogSelectionChanged;
+                EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
             }
+        }
 
-            UpdateDetails();
+        private void RaiseRescanRequested()
+        {
+            RescanRequested();
+        }
+
+        internal event Action RescanRequested = delegate { };
+
+        private void ShowSelection()
+        {
+            _overviewView.style.display = DisplayStyle.None;
+            _selectionView.style.display = DisplayStyle.Flex;
+        }
+
+        private void RaiseMigrateRequested()
+        {
+            MigrateRequested();
+        }
+
+        internal event Action MigrateRequested = delegate { };
+
+        private void ClearLog()
+        {
+            ClearLogRequested();
+        }
+
+        internal event Action ClearLogRequested = delegate { };
+
+        private void RaiseCopyLogRequested()
+        {
+            CopyLogRequested();
+        }
+
+        internal event Action CopyLogRequested = delegate { };
+
+        private void RaiseCancelRequested()
+        {
+            CancelRequested();
+        }
+
+        internal event Action CancelRequested = delegate { };
+
+        private void SelectAllScenes()
+        {
+            KindSelectionRequested(HyphrationTargetKind.Scene, true);
+        }
+
+        /// <summary>
+        /// The All or None button above one of the lists.
+        /// </summary>
+        internal event Action<HyphrationTargetKind, bool> KindSelectionRequested = delegate { };
+
+        private void SelectNoScenes()
+        {
+            KindSelectionRequested(HyphrationTargetKind.Scene, false);
+        }
+
+        private void SelectAllPrefabs()
+        {
+            KindSelectionRequested(HyphrationTargetKind.Prefab, true);
+        }
+
+        private void SelectNoPrefabs()
+        {
+            KindSelectionRequested(HyphrationTargetKind.Prefab, false);
+        }
+
+        private void SelectAllSets()
+        {
+            KindSelectionRequested(HyphrationTargetKind.VariableSet, true);
+        }
+
+        private void SelectNoSets()
+        {
+            KindSelectionRequested(HyphrationTargetKind.VariableSet, false);
         }
 
         private void OnLogSelectionChanged(IEnumerable<object> selected)
@@ -482,16 +537,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             UpdateDetails();
         }
 
-        /// <summary>
-        /// Selects the newest log entry, so that its items are what the details show.
-        /// </summary>
-        public void ShowLatestLogEntry()
-        {
-            if (_logic != null && _logic.Log.Count > 0)
-            {
-                _logList.SetSelection(0);
-            }
-        }
+        private HyphrationLogEntry _selectedLogEntry;
 
         private void UpdateDetails()
         {
@@ -524,107 +570,11 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             _detailsList.RefreshItems();
         }
 
-        private string LogSummary()
-        {
-            int total = 0;
-            for (int i = 0; i < _logic.Log.Count; i++)
-            {
-                total += _logic.Log[i].MigratedCount;
-            }
-
-            return _logic.Log.Count == 0 ?
-                string.Empty :
-                $"{total} thing(s) migrated across {_logic.Log.Count} target(s)";
-        }
-
         private static void SetShown(VisualElement element, bool shown)
         {
-            element.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
-        }
-        #endregion
-
-        #region Subscriptions
-        protected override void SetSubs(bool wantsSubsActive)
-        {
-            base.SetSubs(wantsSubsActive);
-
-            if (wantsSubsActive)
-            {
-                _rescanButton.clicked += RaiseRescanRequested;
-                _openPickerButton.clicked += ShowSelection;
-                _backButton.clicked += ShowOverview;
-                _runButton.clicked += RaiseMigrateRequested;
-                _clearLogButton.clicked += ClearLog;
-                _scenesAllButton.clicked += SelectAllScenes;
-                _scenesNoneButton.clicked += SelectNoScenes;
-                _prefabsAllButton.clicked += SelectAllPrefabs;
-                _prefabsNoneButton.clicked += SelectNoPrefabs;
-                _setsAllButton.clicked += SelectAllSets;
-                _setsNoneButton.clicked += SelectNoSets;
-                _logList.selectionChanged += OnLogSelectionChanged;
-                EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
-            }
-            else
-            {
-                _rescanButton.clicked -= RaiseRescanRequested;
-                _openPickerButton.clicked -= ShowSelection;
-                _backButton.clicked -= ShowOverview;
-                _runButton.clicked -= RaiseMigrateRequested;
-                _clearLogButton.clicked -= ClearLog;
-                _scenesAllButton.clicked -= SelectAllScenes;
-                _scenesNoneButton.clicked -= SelectNoScenes;
-                _prefabsAllButton.clicked -= SelectAllPrefabs;
-                _prefabsNoneButton.clicked -= SelectNoPrefabs;
-                _setsAllButton.clicked -= SelectAllSets;
-                _setsNoneButton.clicked -= SelectNoSets;
-                _logList.selectionChanged -= OnLogSelectionChanged;
-                EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
-            }
-        }
-
-        private void RaiseRescanRequested()
-        {
-            RescanRequested();
-        }
-
-        private void RaiseMigrateRequested()
-        {
-            MigrateRequested();
-        }
-
-        private void ClearLog()
-        {
-            _logic?.ClearLog();
-        }
-
-        private void SelectAllScenes()
-        {
-            _logic?.SetAllSelected(HyphrationTargetKind.Scene, true);
-        }
-
-        private void SelectNoScenes()
-        {
-            _logic?.SetAllSelected(HyphrationTargetKind.Scene, false);
-        }
-
-        private void SelectAllPrefabs()
-        {
-            _logic?.SetAllSelected(HyphrationTargetKind.Prefab, true);
-        }
-
-        private void SelectNoPrefabs()
-        {
-            _logic?.SetAllSelected(HyphrationTargetKind.Prefab, false);
-        }
-
-        private void SelectAllSets()
-        {
-            _logic?.SetAllSelected(HyphrationTargetKind.VariableSet, true);
-        }
-
-        private void SelectNoSets()
-        {
-            _logic?.SetAllSelected(HyphrationTargetKind.VariableSet, false);
+            element.style.display = shown ? 
+            DisplayStyle.Flex : 
+            DisplayStyle.None;
         }
 
         private void OnPlayModeStateChanged(PlayModeStateChange change)
@@ -633,14 +583,201 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         }
         #endregion
 
-        public override void Dispose()
+        #region Refreshing
+        public override void Refresh()
         {
-            if (_logic != null)
+            _isPlaying = EditorApplication.isPlayingOrWillChangePlaymode;
+
+            UpdatePlayModeBanner();
+            CopyState();
+            UpdateSelectionCounts();
+            UpdateLabelText();
+            UpdateLabelVisibility();
+            
+            _runButton.text = _lastTotalSelectionCount == 0 ? 
+            "Migrate" : 
+            $"Migrate ({_lastTotalSelectionCount})";
+
+            UpdateButtonEnablement();
+
+            _logSummaryLabel.text = LogSummary();
+
+            RefreshLists();
+            SyncLogSelection();
+        }
+
+        private bool _isPlaying;
+
+        private void UpdatePlayModeBanner()
+        {
+            _playModeBanner.style.display = _isPlaying ? 
+            DisplayStyle.Flex : 
+            DisplayStyle.None;
+        }
+
+        private void UpdateSelectionCounts()
+        {
+            _sceneSelectionCount = HyphrationTarget.CountSelected(_shownScenes);
+            _prefabSelectionCount = HyphrationTarget.CountSelected(_shownPrefabs);
+            _setSelectionCount = HyphrationTarget.CountSelected(_shownSets);
+            _lastTotalSelectionCount = _sceneSelectionCount + 
+            _prefabSelectionCount + _setSelectionCount;
+        }
+
+        private void UpdateLabelText()
+        {
+            _scenesCountLabel.text = _shownScenes.Count.ToString();
+            _setsCountLabel.text = _shownSets.Count.ToString();
+            _needingMigrationLabel.text = HyphrationTarget.CountSelectable(_shownSets).ToString();
+
+            _selectionSummaryLabel.text = _lastTotalSelectionCount == 0 ?
+                "Nothing selected" :
+                $"{_sceneSelectionCount} scene(s), {_prefabSelectionCount} " +
+                $"prefab(s) and {_setSelectionCount} Variable Set(s) selected";
+
+        }
+
+        private int _sceneSelectionCount, _prefabSelectionCount, 
+        _setSelectionCount, _lastTotalSelectionCount;
+
+        private void UpdateLabelVisibility()
+        {
+            SetShown(_scenesEmptyLabel, _shownScenes.Count == 0);
+            SetShown(_prefabsEmptyLabel, _shownPrefabs.Count == 0);
+            SetShown(_setsEmptyLabel, _shownSets.Count == 0);
+            SetShown(_logEmptyLabel, _shownLog.Count == 0);
+        }
+
+        private void UpdateButtonEnablement()
+        {
+            bool canStart = !_isPlaying && !_isMigrating;
+            _runButton.SetEnabled(_lastTotalSelectionCount > 0 && canStart);
+            _openPickerButton.SetEnabled(canStart);
+            _rescanButton.SetEnabled(!_isMigrating);
+            _clearLogButton.SetEnabled(_shownLog.Count > 0 && !_isMigrating);
+            _copyLogButton.SetEnabled(_shownLog.Count > 0);
+        }
+
+        private bool _isMigrating;
+
+        private void RefreshLists()
+        {
+            _scenesList.RefreshItems();
+            _prefabsList.RefreshItems();
+            _setsList.RefreshItems();
+            _logList.RefreshItems();
+        }
+
+        private void CopyState()
+        {
+            CopyInto(_shownScenes, _context.Scenes);
+            CopyInto(_shownPrefabs, _context.Prefabs);
+            CopyInto(_shownSets, _context.VariableSets);
+            CopyInto(_shownLog, _context.Log);
+        }
+
+        private static void CopyInto<T>(List<T> shown, IReadOnlyList<T> source)
+        {
+            shown.Clear();
+            for (int i = 0; i < source.Count; i++)
             {
-                _logic.Changed -= Refresh;
-                _logic = null;
+                shown.Add(source[i]);
+            }
+        }
+
+        private string LogSummary()
+        {
+            return _shownLog.Count == 0 ?
+                string.Empty :
+                HyphrationLogText.Summary(_shownLog);
+        }
+
+        // New entries go in at the top, which shifts the list's selection (kept by index)
+        // onto a different entry than the one the details pane is showing
+        private void SyncLogSelection()
+        {
+            int index = _selectedLogEntry == null ? -1 : _shownLog.IndexOf(_selectedLogEntry);
+            if (index < 0)
+            {
+                _selectedLogEntry = null;
+                _logList.SetSelectionWithoutNotify(Array.Empty<int>());
+            }
+            else
+            {
+                _logList.SetSelectionWithoutNotify(new[] { index });
             }
 
+            UpdateDetails();
+        }
+        #endregion
+
+        // Toggles inside the lists aren't edits that the entry's undo history should hear about
+        protected override IEnumerable<IFieldEditTracker> CreateEditTrackers()
+        {
+            yield break;
+        }
+
+        /// <summary>
+        /// The context is read on each refresh, so whoever fills it can change what's in
+        /// it and call <see cref="Refresh"/> rather than this again.
+        /// </summary>
+        internal void UseState(HyphrationSubwindowContext context)
+        {
+            _context = context ?? new HyphrationSubwindowContext();
+            Refresh();
+        }
+
+        private HyphrationSubwindowContext _context = new HyphrationSubwindowContext();
+
+        // What the list views show, copied from the context on each refresh
+        private readonly List<HyphrationTarget> _shownScenes = new List<HyphrationTarget>();
+        private readonly List<HyphrationTarget> _shownPrefabs = new List<HyphrationTarget>();
+        private readonly List<HyphrationTarget> _shownSets = new List<HyphrationTarget>();
+        private readonly List<HyphrationLogEntry> _shownLog = new List<HyphrationLogEntry>();
+
+        public override void Show()
+        {
+            base.Show();
+            Refresh();
+        }
+
+        /// <summary>
+        /// Shows how far a running migration has got, in place of the card that starts one.
+        /// </summary>
+        internal void ShowProgress(int stepsDone, int stepCount, string nextStep)
+        {
+            _isMigrating = true;
+            _actionCard.style.display = DisplayStyle.None;
+            _progressCard.style.display = DisplayStyle.Flex;
+
+            _progressLabel.text = nextStep;
+            _progressBar.highValue = Math.Max(stepCount, 1);
+            _progressBar.value = stepsDone;
+            _progressBar.title = $"{stepsDone} / {stepCount}";
+            Refresh();
+        }
+
+        internal void HideProgress()
+        {
+            _isMigrating = false;
+            _progressCard.style.display = DisplayStyle.None;
+            _actionCard.style.display = DisplayStyle.Flex;
+            Refresh();
+        }
+
+        /// <summary>
+        /// Selects the newest log entry, so that its items are what the details show.
+        /// </summary>
+        public void ShowLatestLogEntry()
+        {
+            if (_shownLog.Count > 0)
+            {
+                _logList.SetSelection(0);
+            }
+        }
+
+        public override void Dispose()
+        {
             SetSubs(false);
             base.Dispose();
         }

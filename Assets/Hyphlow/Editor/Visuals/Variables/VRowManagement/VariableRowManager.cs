@@ -125,6 +125,7 @@ namespace AtMycelia.Hyphlow.EditorExt
             if (on)
             {
                 VariableSignals.PostValueChange += OnVariableValueChanged;
+                VarSetSignals.StateApplied += OnSetStateApplied;
                 _variableSource.VariableAdded += OnVariableAdded;
                 _variableSource.VariableRemoved += OnVariableRemoved;
                 _listView.OrderChanged += OnOrderChanged;
@@ -133,6 +134,7 @@ namespace AtMycelia.Hyphlow.EditorExt
             else
             {
                 VariableSignals.PostValueChange -= OnVariableValueChanged;
+                VarSetSignals.StateApplied -= OnSetStateApplied;
                 _variableSource.VariableAdded -= OnVariableAdded;
                 _variableSource.VariableRemoved -= OnVariableRemoved;
                 _listView.OrderChanged -= OnOrderChanged;
@@ -150,10 +152,21 @@ namespace AtMycelia.Hyphlow.EditorExt
             _listView?.RefreshValueOf(variable);
         }
 
+        // Applying another set's state (as saving in the Control Panel does) can rename,
+        // revalue and reorder variables without a signal for each
+        private void OnSetStateApplied(VariableSet set)
+        {
+            if (ReferenceEquals(set, _variableSource))
+            {
+                Refresh();
+            }
+        }
+
         protected virtual void OnVariableAdded(IVariable added)
         {
             if (_isDisposed || added == null) return;
-            _listView?.AddVariable(added);
+            // Not just appending it to the list: sources can insert one partway through
+            Refresh();
         }
 
         protected virtual void OnVariableRemoved(IVariable removed)
@@ -315,14 +328,22 @@ namespace AtMycelia.Hyphlow.EditorExt
 
         public virtual void KeyEdited(IVariable variable, string newKey)
         {
-            if (!ReadyToEdit(variable))
+            if (!ReadyToEdit(variable) || variable.Key == newKey)
             {
                 return;
             }
 
-            if (variable.Key != newKey)
+            string uniqueKey = UniqueKeyGenerator.GetUniqueKeyFor(newKey,
+                _variableSource.Variables, variable);
+            if (variable.Key != uniqueKey)
             {
-                RecordAndApplyChange(variable, "Key", (varToChange) => varToChange.Key = newKey);
+                RecordAndApplyChange(variable, "Key", (varToChange) => varToChange.Key = uniqueKey);
+            }
+
+            if (uniqueKey != newKey)
+            {
+                // The row still shows what was typed
+                _listView?.Refresh();
             }
         }
 

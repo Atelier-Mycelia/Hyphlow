@@ -1,5 +1,6 @@
 using AtMycelia.Hyphlow.EditorExt;
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -10,376 +11,408 @@ using UnityEngine.SceneManagement;
 
 namespace AtMycelia.Hyphlow.MyceliariumInt
 {
-    /// <summary>
-    /// Does the migrating for Hyphration. Each target gets its own log entry, and one
-    /// failing doesn't stop the rest.
-    /// </summary>
-    internal static class HyphrationRunner
-    {
-        private const string ProgressTitle = "Hyphration";
+	/// <summary>
+	/// Does the migrating for Hyphration. Each target gets its own log entry, and one
+	/// failing doesn't stop the rest. Migrating prefabs also keeps what their instances
+	/// elsewhere in the project override (see <see cref="InstanceOverrideCarrier"/>).
+	/// </summary>
+	internal static class HyphrationRunner
+	{
+		/// <summary>
+		/// Does one step of the run each time it's moved along: one target, or one scene or
+		/// prefab that uses the prefabs being migrated. Nothing happens until it's enumerated.
+		/// Adds nothing in Play Mode, or if the user says no to
+		/// <paramref name="saveOpenScenes"/> (asked before any scene is migrated or changed;
+		/// Unity's own prompt to save modified scenes by default) or to
+		/// <paramref name="confirmOverrides"/> (asked with a summary when migrating the
+		/// prefabs affects overrides elsewhere; a dialog by default).
+		/// </summary>
+		public static IEnumerator Run(IReadOnlyList<HyphrationTarget> targets,
+			List<HyphrationLogEntry> log, Func<bool> saveOpenScenes = null,
+			Func<string, bool> confirmOverrides = null, HyphrationProgress progress = null)
+		{
+			progress ??= new HyphrationProgress();
+			if (EditorApplication.isPlayingOrWillChangePlaymode)
+			{
+				string logMessage = "[Hyphration] Can't migrate during Play Mode.";
+				Debug.LogWarning(logMessage);
+				yield break;
+			}
 
-        /// <summary>
-        /// Null if the run didn't start: Play Mode, or the user cancelled the prompt to
-        /// save their open scenes first or the one about instance overrides.
-        /// <paramref name="confirmOverrides"/> is asked (a dialog by default) when migrating
-        /// the prefabs affects overrides elsewhere in the project, and
-        /// <paramref name="saveOpenScenes"/> before any scene gets saved (Unity's own prompt
-        /// by default).
-        /// </summary>
-        public static IReadOnlyList<HyphrationLogEntry> Run(IReadOnlyList<HyphrationTarget> targets,
-            Func<string, bool> confirmOverrides = null, Func<bool> saveOpenScenes = null)
-        {
-            #region Refuse to run in Play Mode
-            if (EditorApplication.isPlayingOrWillChangePlaymode)
-            {
-                string logMessage = "[Hyphration] Can't migrate during Play Mode.";
-                Debug.LogWarning(logMessage);
-                return null;
-            }
-            #endregion
+			List<HyphrationTarget> ordered = InMigrationOrder(targets);
+			List<string> prefabPaths = ordered
+				.Where(target => target.Kind == HyphrationTargetKind.Prefab)
+				.Select(target => target.Path)
+				.ToList();
+			List<string> dependents = InstanceOverrideCarrier.FindDependents(prefabPaths);
 
-            #region Find Prefab Paths
-            var prefabPaths = new List<string>();
-            bool targetingAnyScenes = false;
-            for (int i = 0; i < targets.Count; i++)
-            {
-                HyphrationTarget targetEl = targets[i];
-                targetingAnyScenes |= targetEl.Kind == HyphrationTargetKind.Scene;
-                if (targetEl.Kind == HyphrationTargetKind.Prefab)
-                {
-                    prefabPaths.Add(targetEl.Path);
-                }
-            }
-            #endregion
+			// A migrated scene gets saved, which would also save any edits the user had yet
+			// to. So do scenes that use the prefabs, to keep their overrides. Scenes left
+			// with unsaved changes are refused (see MigrateScene).
+			bool anyScenes = ordered.Any(target => target.Kind == HyphrationTargetKind.Scene);
+			bool savesScenes = anyScenes || dependents.Exists(IsScenePath);
+			saveOpenScenes ??= EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo;
+			if (savesScenes && !saveOpenScenes())
+			{
+				yield break;
+			}
 
-            List<string> dependents = InstanceOverrideCarrier.FindDependents(prefabPaths);
-            // Scenes using the prefabs may need saving too, to keep their overrides
-            bool savesScenes = targetingAnyScenes || dependents.Exists(IsPathToUnityScene);
-            saveOpenScenes ??= EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo;
-            // Saving a migrated scene would otherwise also save whatever else is unsaved in it
-            if (savesScenes && !saveOpenScenes())
-            {
-                return null;
-            }
+			var carrier = new InstanceOverrideCarrier(prefabPaths);
+			progress.StepCount = dependents.Count + ordered.Count;
 
-            var log = new List<HyphrationLogEntry>(targets.Count);
-            // Only these get closed afterwards; scenes the user already had open stay as they are
-            var openedScenes = new List<Scene>();
+			// Has to happen while the prefabs still hold what instances override
+			for (int i = 0; i < dependents.Count; i++)
+			{
+				string dependent = dependents[i];
+				progress.NextStep = $"Looking for instance overrides in '{NameOf(dependent)}'";
+				yield return progress;
+				WithNoticePaused(() => carrier.Capture(dependent));
+				progress.StepsDone++;
+			}
 
-            try
-            {
-                // Has to happen while the prefabs still hold what instances override
-                EditorUtility.DisplayProgressBar(ProgressTitle, "Looking for instance overrides", 0f);
-                var carrier = InstanceOverrideCarrier.Capture(prefabPaths, dependents);
-                var alreadyLogged = new HashSet<string>();
-                if (carrier.HasSomethingToReport)
-                {
-                    confirmOverrides ??= AskAboutOverrides;
-                    EditorUtility.ClearProgressBar();
-                    foreach (string problem in carrier.Problems)
-                    {
-                        string logMessage = $"[Hyphration] {problem}";
-                        Debug.LogError(logMessage);
-                        alreadyLogged.Add(problem);
-                    }
+			var alreadyLogged = new HashSet<string>();
+			if (carrier.HasSomethingToReport)
+			{
+				LogProblems(carrier, alreadyLogged);
+				confirmOverrides ??= AskAboutOverrides;
+				if (!confirmOverrides(carrier.Summarize()))
+				{
+					yield break;
+				}
+			}
 
-                    var summary = carrier.Summarize();
-                    if (!confirmOverrides(summary))
-                    {
-                        return null;
-                    }
-                }
+			Dictionary<string, string> blocked = carrier.FindBlocked();
+			List<string> withListOverrides = carrier.AssetsWithListOverrides();
+			List<string> toApplyTo = carrier.AssetsToApplyTo();
+			progress.StepCount += withListOverrides.Count + toApplyTo.Count;
 
-                Dictionary<string, string> blocked = carrier.RemoveSlotOverrides();
+			// From the first change on, what instances override only lives in the carrier
+			progress.CanStop = !carrier.HasValuesToCarry;
+			for (int i = 0; i < withListOverrides.Count; i++)
+			{
+				string path = withListOverrides[i];
+				progress.NextStep = $"Taking the variable list overrides off '{NameOf(path)}'";
+				yield return progress;
+				WithNoticePaused(() => carrier.RemoveListOverrides(path));
+				progress.StepsDone++;
+			}
 
-                List<HyphrationTarget> ordered = InMigrationOrder(targets);
-                bool carried = false;
-                for (int i = 0; i < ordered.Count; i++)
-                {
-                    HyphrationTarget target = ordered[i];
-                    // Before the scenes, whose own steps shouldn't see the prefabs' defaults
-                    if (!carried && target.Kind == HyphrationTargetKind.Scene)
-                    {
-                        CarryOverrides();
-                    }
+			bool carried = false;
+			for (int i = 0; i < ordered.Count; i++)
+			{
+				HyphrationTarget target = ordered[i];
+				// Before the scenes, whose own migration shouldn't see the prefabs' defaults
+				if (!carried && target.Kind == HyphrationTargetKind.Scene)
+				{
+					carried = true;
+					foreach (object step in CarryOverrides(carrier, toApplyTo, log,
+						alreadyLogged, progress))
+					{
+						yield return step;
+					}
+				}
 
-                    EditorUtility.DisplayProgressBar(ProgressTitle, target.DisplayName,
-                        (float)i / ordered.Count);
+				// Ahead of the work, so a progress display can show what's about to happen
+				progress.NextTarget = target;
+				progress.NextStep = $"Migrating {progress.TargetsDone + 1} of {ordered.Count}: " +
+					target.DisplayName;
+				yield return progress;
 
-                    HyphrationLogEntry entry = blocked.TryGetValue(target.Path, out string why) ?
-                        NotMigrated(target, why) :
-                        MigrateGuarded(target, openedScenes);
-                    log.Add(entry);
-                    LogToConsole(entry);
-                }
+				HyphrationLogEntry entry = blocked.TryGetValue(target.Path, out string why) ?
+					NotMigrated(target, why) :
+					MigrateGuarded(target);
+				log.Add(entry);
+				LogToConsole(entry);
+				progress.TargetsDone++;
+				progress.StepsDone++;
+				progress.NextTarget = null;
+			}
 
-                if (!carried)
-                {
-                    CarryOverrides();
-                }
+			if (!carried)
+			{
+				foreach (object step in CarryOverrides(carrier, toApplyTo, log, alreadyLogged,
+					progress))
+				{
+					yield return step;
+				}
+			}
+		}
 
-                void CarryOverrides()
-                {
-                    carried = true;
-                    foreach (HyphrationLogEntry entry in carrier.Apply())
-                    {
-                        log.Add(entry);
-                        // Problems shown before the confirmation still belong in the returned log
-                        bool inConsoleAlready = entry.FailureMessage != null &&
-                            alreadyLogged.Contains(entry.FailureMessage);
-                        if (!inConsoleAlready)
-                        {
-                            LogToConsole(entry);
-                        }
-                    }
-                }
-            }
-            finally
-            {
-                EditorUtility.ClearProgressBar();
-                foreach (Scene opened in openedScenes)
-                {
-                    if (opened.IsValid() && opened.isLoaded)
-                    {
-                        EditorSceneManager.CloseScene(opened, true);
-                    }
-                }
-                AssetDatabase.SaveAssets();
-            }
+		// Sets, then prefabs with bases ahead of what builds on them, then scenes, so that
+		// what scenes inherit from prefabs is migrated by the time they are
+		private static List<HyphrationTarget> InMigrationOrder(IReadOnlyList<HyphrationTarget> targets)
+		{
+			return targets.OrderBy(KindOrder)
+				.ThenBy(DependencyCount)
+				.ToList();
+		}
 
-            return log;
-        }
+		private static int KindOrder(HyphrationTarget target)
+		{
+			switch (target.Kind)
+			{
+				case HyphrationTargetKind.VariableSet:
+					return 0;
+				case HyphrationTargetKind.Prefab:
+					return 1;
+				default:
+					return 2;
+			}
+		}
 
-        private static bool IsPathToUnityScene(string path)
-        {
-            return path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase);
-        }
+		// A base prefab has fewer dependencies than whatever builds on it
+		private static int DependencyCount(HyphrationTarget target)
+		{
+			return target.Kind == HyphrationTargetKind.Prefab ?
+				AssetDatabase.GetDependencies(target.Path, true).Length :
+				0;
+		}
 
-        private static bool AskAboutOverrides(string summary)
-        {
-            return EditorUtility.DisplayDialog(ProgressTitle, summary, "Migrate", "Cancel");
-        }
+		private static bool IsScenePath(string path)
+		{
+			return path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase);
+		}
 
-        // Sets, then prefabs with bases ahead of what builds on them, then scenes
-        private static List<HyphrationTarget> InMigrationOrder(IReadOnlyList<HyphrationTarget> targets)
-        {
-            return targets.OrderBy(TargetOrderingFirstPass)
-                .ThenBy(TargetOrderingSecondPass)
-                .ToList();
-        }
+		private static string NameOf(string path)
+		{
+			return System.IO.Path.GetFileNameWithoutExtension(path);
+		}
 
-        private static int TargetOrderingFirstPass(HyphrationTarget target)
-        {
-            // Variable Sets, then prefabs, then scenes, so what scenes inherit
-            // from prefabs is already migrated
-            bool targetingScene = target.Kind == HyphrationTargetKind.Scene;
-            bool targetingPrefab = target.Kind == HyphrationTargetKind.Prefab;
-            int result = 0;
-            if (targetingScene)
-            {
-                result = 2;
-            }
-            else if (targetingPrefab)
-            {
-                result = 1;
-            }
-            return result;
-        }
+		// The carrier opens scenes, which the Fungus-era notice would otherwise speak up about
+		private static void WithNoticePaused(Action action)
+		{
+			HyphrationNotice.IsPaused = true;
+			try
+			{
+				action();
+			}
+			finally
+			{
+				HyphrationNotice.IsPaused = false;
+			}
+		}
 
-        private static int TargetOrderingSecondPass(HyphrationTarget target)
-        {
-            // A base prefab has fewer dependencies than whatever builds on it
-            bool targetingPrefab = target.Kind == HyphrationTargetKind.Prefab;
-            int result = 0;
-            if (targetingPrefab)
-            {
-                result = AssetDatabase.GetDependencies(target.Path, true).Length;
-            }
-            return result;
-        }
+		// Into the console before the user is asked, so the summary's "see the Console" holds
+		private static void LogProblems(InstanceOverrideCarrier carrier, HashSet<string> alreadyLogged)
+		{
+			foreach (string problem in carrier.Problems)
+			{
+				string logMessage = $"[Hyphration] {problem}";
+				Debug.LogError(logMessage);
+				alreadyLogged.Add(problem);
+			}
+		}
 
-        private static HyphrationLogEntry NotMigrated(HyphrationTarget target, string why)
-        {
-            return new HyphrationLogEntry
-            {
-                Kind = target.Kind,
-                DisplayName = target.DisplayName,
-                Path = target.Path,
-                Succeeded = false,
-                FailureMessage = $"Left as it was, since {why}"
-            };
-        }
+		private static bool AskAboutOverrides(string summary)
+		{
+			return EditorUtility.DisplayDialog("Hyphration", summary, "Migrate", "Cancel");
+		}
 
-        private static HyphrationLogEntry MigrateGuarded(HyphrationTarget target,
-            List<Scene> openedScenes)
-        {
-            var entry = new HyphrationLogEntry
-            {
-                Kind = target.Kind,
-                DisplayName = target.DisplayName,
-                Path = target.Path
-            };
+		private static IEnumerable CarryOverrides(InstanceOverrideCarrier carrier,
+			List<string> toApplyTo, List<HyphrationLogEntry> log, HashSet<string> alreadyLogged,
+			HyphrationProgress progress)
+		{
+			for (int i = 0; i < toApplyTo.Count; i++)
+			{
+				string path = toApplyTo[i];
+				progress.NextStep = $"Keeping the instance overrides in '{NameOf(path)}'";
+				yield return progress;
 
-            try
-            {
-                switch (target.Kind)
-                {
-                    case HyphrationTargetKind.Scene:
-                        MigrateScene(target.Path, entry.Migrations, openedScenes);
-                        break;
+				HyphrationLogEntry entry = null;
+				WithNoticePaused(() => entry = carrier.Apply(path));
+				log.Add(entry);
+				LogToConsole(entry);
+				progress.StepsDone++;
+			}
 
-                    case HyphrationTargetKind.Prefab:
-                        MigratePrefab(target.Path, entry.Migrations);
-                        break;
+			// Problems shown before the confirmation still belong in the log
+			foreach (HyphrationLogEntry entry in carrier.ProblemEntries())
+			{
+				log.Add(entry);
+				bool inConsoleAlready = alreadyLogged.Contains(entry.FailureMessage);
+				if (!inConsoleAlready)
+				{
+					LogToConsole(entry);
+				}
+			}
 
-                    default:
-                        MigrateSet(target.Path, entry.Migrations);
-                        break;
-                }
-            }
-            catch (Exception e)
-            {
-                Debug.LogException(e);
-                entry.Succeeded = false;
-                entry.FailureMessage = e.Message;
-            }
+			progress.CanStop = true;
+		}
 
-            return entry;
-        }
+		private static HyphrationLogEntry NotMigrated(HyphrationTarget target, string why)
+		{
+			return new HyphrationLogEntry
+			{
+				Kind = target.Kind,
+				DisplayName = target.DisplayName,
+				Path = target.Path,
+				Succeeded = false,
+				FailureMessage = $"Left as it was, since {why}"
+			};
+		}
 
-        private static void MigrateScene(string path,
-            List<LegacyVariableConverter.Migration> migrations, List<Scene> openedScenes)
-        {
-            Scene scene = FindLoadedScene(path);
-            string logMessage = null;
-            if (scene.IsValid() && scene.isDirty)
-            {
-                // Saving it would also save the edits the user chose not to save
-                logMessage = "The scene is open with unsaved changes. " +
-                    "Save or close it first.";
-                throw new InvalidOperationException(logMessage);
-            }
+		// Separate from Run, since an iterator can't yield inside a try that has a catch
+		private static HyphrationLogEntry MigrateGuarded(HyphrationTarget target)
+		{
+			var entry = new HyphrationLogEntry
+			{
+				Kind = target.Kind,
+				DisplayName = target.DisplayName,
+				Path = target.Path
+			};
 
-            if (!scene.IsValid())
-            {
-                scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
-                openedScenes.Add(scene);
-            }
+			try
+			{
+				switch (target.Kind)
+				{
+					case HyphrationTargetKind.VariableSet:
+						MigrateSet(target.Path, entry);
+						break;
 
-            GameObject[] roots = scene.GetRootGameObjects();
-            for (int i = 0; i < roots.Length; i++)
-            {
-                GameObject currentRoot = roots[i];
-                Flowchart[] flowcharts = currentRoot.GetComponentsInChildren<Flowchart>(true);
-                for (int j = 0; j < flowcharts.Length; j++)
-                {
-                    Flowchart currentFlowchart = flowcharts[j];
-                    HyphrationSteps.MigrateFlowchart(currentFlowchart, recordUndo: false, migrations);
-                }
-            }
+					case HyphrationTargetKind.Prefab:
+						MigratePrefab(target.Path, entry);
+						break;
 
-            if (migrations.Exists(migration => !migration.WasSkipped))
-            {
-                EditorSceneManager.MarkSceneDirty(scene);
-                if (!EditorSceneManager.SaveScene(scene))
-                {
-                    logMessage = $"Couldn't save scene '{path}'.";
-                    throw new InvalidOperationException(logMessage);
-                }
-            }
-        }
+					default:
+						MigrateScene(target.Path, entry);
+						break;
+				}
+			}
+			catch (Exception e)
+			{
+				Debug.LogException(e);
+				entry.Succeeded = false;
+				entry.FailureMessage = e.Message;
+			}
 
-        private static void MigratePrefab(string path, List<LegacyVariableConverter.Migration> migrations)
-        {
-            PrefabEditing.Edit(path, contents =>
-            {
-                Flowchart[] flowcharts = contents.GetComponentsInChildren<Flowchart>(true);
-                for (int i = 0; i < flowcharts.Length; i++)
-                {
-                    Flowchart currentFlowchart = flowcharts[i];
-                    HyphrationSteps.MigrateFlowchart(currentFlowchart, recordUndo: false, migrations);
-                }
+			return entry;
+		}
 
-                bool anyMigrationsWereDone = migrations.Exists(migration => !migration.WasSkipped);
-                return anyMigrationsWereDone;
-            });
-        }
+		private static void MigrateSet(string path, HyphrationLogEntry entry)
+		{
+			VariableSet set = AssetDatabase.LoadAssetAtPath<VariableSet>(path);
+			if (set == null)
+			{
+				string logMessage = $"No Variable Set found at '{path}'.";
+				throw new InvalidOperationException(logMessage);
+			}
 
-        private static Scene FindLoadedScene(string path)
-        {
-            for (int i = 0; i < SceneManager.sceneCount; i++)
-            {
-                Scene candidate = SceneManager.GetSceneAt(i);
-                if (candidate.path == path)
-                {
-                    return candidate;
-                }
-            }
+			HyphrationMigrators.Migrate(set, entry);
 
-            return default;
-        }
+			if (entry.MigratedCount > 0)
+			{
+				AssetDatabase.SaveAssetIfDirty(set);
+			}
+		}
 
-        private static void MigrateSet(string path, List<LegacyVariableConverter.Migration> migrations)
-        {
-            VariableSet set = AssetDatabase.LoadAssetAtPath<VariableSet>(path);
-            if (set == null)
-            {
-                string logMessage = $"No Variable Set found at '{path}'.";
-                throw new InvalidOperationException(logMessage);
-            }
+		// All of a prefab's Flowcharts go together, as with scenes. It's saved only if
+		// something in it changed.
+		private static void MigratePrefab(string path, HyphrationLogEntry entry)
+		{
+			PrefabEditing.Edit(path, contents =>
+			{
+				List<Flowchart> flowcharts = contents.GetComponentsInChildren<Flowchart>(true)
+					.ToList();
+				HyphrationMigrators.Migrate(flowcharts, entry);
+				return entry.MigratedCount > 0;
+			});
+		}
 
-            if (HyphrationSteps.MigrateSet(set, migrations) > 0)
-            {
-                AssetDatabase.SaveAssetIfDirty(set);
-            }
-        }
+		// All of a scene's Flowcharts go together, since any of them can link to another's
+		// variables. The scene is saved only if something in it changed.
+		private static void MigrateScene(string path, HyphrationLogEntry entry)
+		{
+			Scene scene = SceneManager.GetSceneByPath(path);
+			bool wasInHierarchy = scene.IsValid();
+			bool wasLoaded = wasInHierarchy && scene.isLoaded;
+			if (wasLoaded && scene.isDirty)
+			{
+				string logMessage = "The scene is open with unsaved changes. Save or close " +
+					"it first.";
+				throw new InvalidOperationException(logMessage);
+			}
 
-        private static void LogToConsole(HyphrationLogEntry entry)
-        {
-            bool targetingScene = entry.Kind == HyphrationTargetKind.Scene;
-            bool targetingPrefab = entry.Kind == HyphrationTargetKind.Prefab;
-            string kind = null;
-            if (targetingScene || targetingPrefab)
-            {
-                kind = entry.Kind.ToString();
-            }
-            else
-            {
-                kind = "Variable Set";
-            }
+			HyphrationNotice.IsPaused = true;
+			try
+			{
+				if (!wasLoaded)
+				{
+					scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+				}
 
-            if (!entry.Succeeded)
-            {
-                string logMessage = $"[Hyphration] Failed to migrate {kind} '{entry.DisplayName}': " +
-                    entry.FailureMessage;
-                Debug.LogError(logMessage);
-                return;
-            }
+				List<Flowchart> flowcharts = scene.GetRootGameObjects()
+					.SelectMany(root => root.GetComponentsInChildren<Flowchart>(true))
+					.ToList();
+				HyphrationMigrators.Migrate(flowcharts, entry);
 
-            string skipped = entry.SkippedCount > 0 ?
-                $", left {entry.SkippedCount} alone" :
-                string.Empty;
-            string rawMessage = $"[Hyphration] Migrated {entry.MigratedCount} " +
-                $"item(s){skipped} in {kind} '{entry.DisplayName}' ({entry.Path}).";
-            var message = new StringBuilder(rawMessage);
+				if (entry.MigratedCount > 0)
+				{
+					EditorSceneManager.MarkSceneDirty(scene);
+					if (!EditorSceneManager.SaveScene(scene))
+					{
+						string logMessage = $"Couldn't save the scene at '{path}'.";
+						throw new InvalidOperationException(logMessage);
+					}
+				}
+			}
+			finally
+			{
+				HyphrationNotice.IsPaused = false;
+				// Left as the user had it. If migrating failed partway, closing without
+				// saving also throws away what was done.
+				if (!wasLoaded && scene.IsValid())
+				{
+					EditorSceneManager.CloseScene(scene, removeScene: !wasInHierarchy);
+				}
+			}
+		}
 
-            for (int i = 0; i < entry.Migrations.Count; i++)
-            {
-                LegacyVariableConverter.Migration migration = entry.Migrations[i];
-                string source = string.IsNullOrEmpty(migration.Source) ?
-                    string.Empty :
-                    $" on Flowchart '{migration.Source}'";
-                string what = string.IsNullOrEmpty(migration.Kind) ?
-                    "variable" :
-                    migration.Kind;
-                string outcome = migration.WasSkipped ?
-                    $"{migration.FromType} left alone: {migration.SkipReason}" :
-                    $"{migration.FromType} → {migration.ToType}";
-                message.Append($"\n  - {what} '{migration.Key}'{source}: {outcome}");
-            }
+		private static void LogToConsole(HyphrationLogEntry entry)
+		{
+			bool targetingScene = entry.Kind == HyphrationTargetKind.Scene;
+			bool targetingPrefab = entry.Kind == HyphrationTargetKind.Prefab;
+			string kind = null;
+			if (targetingScene || targetingPrefab)
+			{
+				kind = entry.Kind.ToString();
+			}
+			else
+			{
+				kind = "Variable Set";
+			}
 
-            string finalMessage = message.ToString();
-            Debug.Log(finalMessage);
-        }
-    }
+			if (!entry.Succeeded)
+			{
+				string logMessage = $"[Hyphration] Failed to migrate {kind} '{entry.DisplayName}': " +
+					entry.FailureMessage;
+				Debug.LogError(logMessage);
+				return;
+			}
+
+			string skipped = entry.SkippedCount > 0 ?
+				$", left {entry.SkippedCount} alone" :
+				string.Empty;
+			string rawMessage = $"[Hyphration] Migrated {entry.MigratedCount} " +
+				$"item(s){skipped} in {kind} '{entry.DisplayName}' ({entry.Path}).";
+			var message = new StringBuilder(rawMessage);
+
+			for (int i = 0; i < entry.Migrations.Count; i++)
+			{
+				HyphrationMigration migration = entry.Migrations[i];
+				string source = string.IsNullOrEmpty(migration.Source) ?
+					string.Empty :
+					$" on Flowchart '{migration.Source}'";
+				string what = string.IsNullOrEmpty(migration.Kind) ?
+					"variable" :
+					migration.Kind;
+				string outcome = migration.WasSkipped ?
+					$"{migration.FromType} left alone: {migration.SkipReason}" :
+					$"{migration.FromType} → {migration.ToType}";
+				message.Append($"\n  - {what} '{migration.Key}'{source}: {outcome}");
+			}
+
+			string finalMessage = message.ToString();
+			Debug.Log(finalMessage);
+		}
+	}
 }

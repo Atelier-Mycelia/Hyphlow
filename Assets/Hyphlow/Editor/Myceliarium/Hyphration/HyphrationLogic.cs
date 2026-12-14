@@ -11,34 +11,6 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
     /// </summary>
     internal sealed class HyphrationLogic : ControlPanelEntryLogic
     {
-        // The subwindow's lists show these very instances, so they're refilled, not replaced
-        public List<HyphrationTarget> Scenes { get; } = new List<HyphrationTarget>();
-        public List<HyphrationTarget> Prefabs { get; } = new List<HyphrationTarget>();
-        public List<HyphrationTarget> VariableSets { get; } = new List<HyphrationTarget>();
-
-        /// <summary>
-        /// Newest first.
-        /// </summary>
-        public List<HyphrationLogEntry> Log { get; } = new List<HyphrationLogEntry>();
-
-        public event Action Changed = delegate { };
-
-        public int SetsNeedingMigration
-        {
-            get
-            {
-                int count = 0;
-                for (int i = 0; i < VariableSets.Count; i++)
-                {
-                    HyphrationTarget current = VariableSets[i];
-                    count += current.IsSelectable ? 
-                    1 : 
-                    0;
-                }
-                return count;
-            }
-        }
-
         protected override void AdoptState(object loadResult)
         {
             // A rescan shouldn't make the user pick everything again
@@ -70,6 +42,23 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             return paths;
         }
 
+        private static void AddSelectedPaths(List<HyphrationTarget> targets, HashSet<string> paths)
+        {
+            for (int i = 0; i < targets.Count; i++)
+            {
+                HyphrationTarget current = targets[i];
+                if (current.IsSelected)
+                {
+                    paths.Add(current.Path);
+                }
+            }
+        }
+
+        // The subwindow reads these very instances on each refresh, so they're refilled, not replaced
+        public List<HyphrationTarget> Scenes { get; } = new List<HyphrationTarget>();
+        public List<HyphrationTarget> Prefabs { get; } = new List<HyphrationTarget>();
+        public List<HyphrationTarget> VariableSets { get; } = new List<HyphrationTarget>();
+
         private List<HyphrationTarget> ListFor(HyphrationTargetKind kind)
         {
             switch (kind)
@@ -83,17 +72,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             }
         }
 
-        private static void AddSelectedPaths(List<HyphrationTarget> targets, HashSet<string> paths)
-        {
-            for (int i = 0; i < targets.Count; i++)
-            {
-                HyphrationTarget current = targets[i];
-                if (current.IsSelected)
-                {
-                    paths.Add(current.Path);
-                }
-            }
-        }
+        public event Action Changed = delegate { };
 
         public void SetSelected(HyphrationTarget target, bool selected)
         {
@@ -112,22 +91,9 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             Changed();
         }
 
-        public int SelectedCount => CountSelected(Scenes) + CountSelected(Prefabs) +
-            CountSelected(VariableSets);
-
-        public int SelectedSceneCount => CountSelected(Scenes);
-        public int SelectedPrefabCount => CountSelected(Prefabs);
-        public int SelectedSetCount => CountSelected(VariableSets);
-
-        private static int CountSelected(List<HyphrationTarget> targets)
-        {
-            int count = 0;
-            for (int i = 0; i < targets.Count; i++)
-            {
-                count += targets[i].IsSelected ? 1 : 0;
-            }
-            return count;
-        }
+        public int SelectedSceneCount => HyphrationTarget.CountSelected(Scenes);
+        public int SelectedPrefabCount => HyphrationTarget.CountSelected(Prefabs);
+        public int SelectedSetCount => HyphrationTarget.CountSelected(VariableSets);
 
         /// <summary>
         /// Sets first, then prefabs, then scenes, so the log reads in the order the runner works.
@@ -168,6 +134,11 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             Log.InsertRange(0, entries);
             Changed();
         }
+
+        /// <summary>
+        /// Newest first.
+        /// </summary>
+        public List<HyphrationLogEntry> Log { get; } = new List<HyphrationLogEntry>();
 
         public void ClearLog()
         {

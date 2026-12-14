@@ -95,9 +95,9 @@ namespace AtMycelia.Hyphlow
         #region Backwards compatibility
 
 
-        public override void ApplyBackwardsCompatibility()
+        public override void UpgradeLegacyData()
         {
-            base.ApplyBackwardsCompatibility();
+            base.UpgradeLegacyData();
             _destroyInXSeconds ??= new FloatData(0);
             if (targetGameObjectOLD != null)
             {

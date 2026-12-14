@@ -1,7 +1,7 @@
 using UnityEngine.Serialization;
 using UnityEngine;
-
 using UnityEngine.Scripting.APIUpdating;
+using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
@@ -13,120 +13,74 @@ namespace AtMycelia.Hyphlow
 				 "Get or Set a property of a Vector3 component")]
 	[AddComponentMenu("")]
 	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-	public class Vector3Property : BaseVariableProperty
+	public class Vector3Property : BaseInOutProperty
 	{
-		//generated property
-		public enum Property 
-		{ 
-			X, 
-			Y, 
-			Z, 
-			Normalized, 
-			Magnitude, 
-			SqrMagnitude, 
+		// Serialized by value, in Fungus's order. Only append.
+		public enum Property
+		{
+			X,
+			Y,
+			Z,
+			Normalized,
+			Magnitude,
+			SqrMagnitude,
 		}
 
-		
 		[SerializeField]
 		[FormerlySerializedAs("property")]
-		protected Property property;
-		
+		protected Property _property;
+
 		[SerializeField]
-		[VariableProperty(typeof(Vector3Variable))]
+		protected Vector3Data _vector3Data = new Vector3Data();
+
+		[Tooltip("Variable to read the new value from (Set), or to put the current value into (Get)")]
+		[SerializeField]
+		[ContentTypeConstraint(typeof(float), typeof(Vector3))]
+		protected VariableReference _inOutRef = new VariableReference();
+
+		// Used to be the target, as a legacy Variable component
+		[SerializeField]
+		[HideInInspector]
 		[FormerlySerializedAs("vector3Var")]
-		protected Vector3Variable vector3Var;
+		protected Vector3Variable _oldVector3Var;
 
-		[SerializeField]
-		[VariableProperty(typeof(FloatVariable),
-						  typeof(Vector3Variable))]
-		[FormerlySerializedAs("inOutVar")]
-		protected Variable inOutVar;
+		protected override VariableReference InOutRef => _inOutRef;
+		protected override VariableData TargetData => _vector3Data;
+		protected override string TargetTypeName => nameof(Vector3);
+		protected override string PropertyName => _property.ToString();
 
-		public override void OnEnter()
+		protected override Type PropertyType => _property == Property.Normalized ?
+			typeof(Vector3) :
+			typeof(float);
+
+		protected override bool IsReadOnly => _property > Property.Z;
+
+		protected override object ReadProperty()
 		{
-			var iof = inOutVar as FloatVariable;
-			var iov = inOutVar as Vector3Variable;
-
-			var target = vector3Var.Value;
-
-			switch (getOrSet)
+			Vector3 target = _vector3Data.Value;
+			switch (_property)
 			{
-				case GetSet.Get:
-					switch (property)
-					{
-						case Property.X:
-							iof.Value = target.x;
-							break;
-						case Property.Y:
-							iof.Value = target.y;
-							break;
-						case Property.Z:
-							iof.Value = target.z;
-							break;
-						case Property.Normalized:
-							iov.Value = target.normalized;
-							break;
-						case Property.Magnitude:
-							iof.Value = target.magnitude;
-							break;
-						case Property.SqrMagnitude:
-							iof.Value = target.sqrMagnitude;
-							break;
-						default:
-							Debug.Log("Unsupported get or set attempted");
-							break;
-					}
-
-					break;
-				case GetSet.Set:
-					switch (property)
-					{
-						case Property.X:
-							target.x = iof.Value;
-							break;
-						case Property.Y:
-							target.y = iof.Value;
-							break;
-						case Property.Z:
-							target.z = iof.Value;
-							break;
-						default:
-							Debug.Log("Unsupported get or set attempted");
-							break;
-					}
-
-					break;
-				default:
-					break;
+				case Property.X: return target.x;
+				case Property.Y: return target.y;
+				case Property.Z: return target.z;
+				case Property.Normalized: return target.normalized;
+				case Property.Magnitude: return target.magnitude;
+				case Property.SqrMagnitude: return target.sqrMagnitude;
+				default: throw new System.ArgumentOutOfRangeException(nameof(_property));
 			}
-
-			vector3Var.Value = target;
-
-			Continue();
 		}
 
-		public override string GetSummary()
+		protected override void WriteProperty(object value)
 		{
-			if (inOutVar == null)
-			{
-				return "Error: no variable set to push or pull data to or from";
-			}
-
-			return getOrSet.ToString() + " " + property.ToString();
+			Vector3 target = _vector3Data.Value;
+			target[(int)_property] = (float)value;
+			_vector3Data.Value = target;
 		}
 
-		public override Color GetButtonColor()
+		public override void UpgradeLegacyData()
 		{
-			return CommandColors.Flow;
+			base.UpgradeLegacyData();
+			CarryOldTarget(ref _oldVector3Var);
 		}
-
-		public override bool HasReference(IVariable variable)
-		{
-         if (ReferenceEquals(vector3Var, variable) || ReferenceEquals(inOutVar, variable))
-				return true;
-
-			return false;
-		}
-
 	}
 }

@@ -116,7 +116,7 @@ namespace AtMycelia.Hyphlow
 
         protected override void DoBackwardsCompatibility()
         {
-            if (LegacyVarRef != null)
+            if (Variable.CanBeLinkedTo(LegacyVarRef))
             {
                 var oldVarRef = LegacyVarRef;
                 VarRef = oldVarRef;

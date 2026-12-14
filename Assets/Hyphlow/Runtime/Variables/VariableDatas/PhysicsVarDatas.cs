@@ -47,7 +47,7 @@ namespace AtMycelia.Hyphlow
     public class ColliderTwoDData : VariableData<Collider2D>
     {
         [SerializeField]
-        public ColliderVariable collider2DRef;
+        public Collider2DVariable collider2DRef;
 
         [SerializeField]
         [HideInInspector]
@@ -62,7 +62,7 @@ namespace AtMycelia.Hyphlow
         protected override Variable LegacyVarRef
         {
             get => collider2DRef;
-            set => collider2DRef = value as ColliderVariable;
+            set => collider2DRef = value as Collider2DVariable;
         }
         public override Collider2D LiteralValue
         {

@@ -301,9 +301,9 @@ namespace AtMycelia.Hyphlow
             //MigrateLegacyFieldsToBlockRef();
         }
 
-        public override void ApplyBackwardsCompatibility()
+        public override void UpgradeLegacyData()
         {
-            base.ApplyBackwardsCompatibility();
+            base.UpgradeLegacyData();
             if (_oldStartIndex >= 0)
             {
                 _startIndex.LiteralValue = _oldStartIndex;
