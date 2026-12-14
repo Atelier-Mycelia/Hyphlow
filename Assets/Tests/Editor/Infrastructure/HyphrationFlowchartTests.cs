@@ -376,6 +376,50 @@ namespace VScriptingTests.Infrastructure
             }
         }
 
+        // Found in Match3RPG: enabling a Flowchart in the editor records its variables'
+        // start values, so an inactive instance's copy came out different from its source's
+        // and got their old, empty start values written back as overrides
+        [Test]
+        public void PrefabTarget_GivesAnInactiveInstanceNoStartValueOverrides()
+        {
+            CreateTempFolder();
+            string basePath = $"{_tempFolder}/Base.prefab";
+            var holder = new GameObject("Base");
+            var flowchart = holder.AddComponent<Flowchart>();
+            flowchart.AddVariable(new IntMuscariable { Key = "target" });
+            flowchart.AddVariable(new StringMuscariable { Key = "text" });
+            // As older Hyphlow versions saved them: a value, but no start value
+            var serialized = new SerializedObject(holder.GetComponent<VariableManagerComponent>());
+            serialized.FindProperty($"{VariableList}.Array.data[0]._value").intValue = 1500;
+            serialized.FindProperty($"{VariableList}.Array.data[0]._startValue").intValue = 0;
+            serialized.FindProperty($"{VariableList}.Array.data[1]._value").stringValue = "Won";
+            serialized.FindProperty($"{VariableList}.Array.data[1]._startValue").stringValue = "";
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            PrefabUtility.SaveAsPrefabAsset(holder, basePath);
+            UnityObj.DestroyImmediate(holder);
+
+            // Made under an inactive parent, so that it's never enabled before being saved
+            string scenePath = $"{_tempFolder}/UsesBase.unity";
+            var inactiveParent = new GameObject("InactiveParent");
+            inactiveParent.SetActive(false);
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(
+                AssetDatabase.LoadAssetAtPath<GameObject>(basePath), inactiveParent.transform);
+            instance.name = "SceneInstance";
+            instance.SetActive(false);
+            instance.transform.SetParent(null);
+            UnityObj.DestroyImmediate(inactiveParent);
+            EditorSceneManager.SaveScene(instance.scene, scenePath, true);
+            UnityObj.DestroyImmediate(instance);
+            StringAssert.DoesNotContain("_startValue", File.ReadAllText(scenePath),
+                "The scene has to start out overriding no start value for this to test anything");
+
+            RunOnPrefab(basePath);
+
+            string sceneText = File.ReadAllText(scenePath);
+            StringAssert.DoesNotContain("_startValue", sceneText,
+                "The instance overrode none of its variables, so it shouldn't start to");
+        }
+
         [Test]
         public void PrefabTarget_LeavesReferencesOutsideTheFlowchartsObjectAlone()
         {

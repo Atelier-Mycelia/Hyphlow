@@ -41,6 +41,21 @@ namespace VScriptingTests.Variables
             _manager = null;
         }
 
+        // It used to, which gave prefab instances start-value overrides just by being placed
+        [Test]
+        public void EnablingAFlowchartInTheEditor_LeavesStartValuesAlone()
+        {
+            var target = new IntMuscariable { Key = "target" };
+            _fc.AddVariable(target);
+            target.Value = 1500; // A value, but no start value, as older versions saved them
+
+            _fc.gameObject.SetActive(false);
+            _fc.gameObject.SetActive(true);
+
+            Assert.AreEqual(0, target.StartValue);
+            Assert.AreEqual(1500, target.Value);
+        }
+
         [Test]
         public void RemoveVariable_RemovesMuscariableWithNullValue()
         {

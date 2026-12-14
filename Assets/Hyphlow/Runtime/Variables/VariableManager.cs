@@ -383,7 +383,9 @@ namespace AtMycelia.Hyphlow
         }
 
         // Only once per variable while playing, or disabling and re-enabling a Flowchart
-        // would make whatever its variables had changed to the new start values
+        // would make whatever its variables had changed to the new start values.
+        // Never outside Play Mode: there it changes what gets saved, so a prefab's instance
+        // would override its start values just by being enabled.
         private static void RecordStartValue(IVariable variable, bool playing)
         {
             if (variable is not Muscariable muscari)
@@ -392,10 +394,10 @@ namespace AtMycelia.Hyphlow
                 return;
             }
 
-            if (!muscari.StartValueRecordedInPlay)
+            if (playing && !muscari.StartValueRecordedInPlay)
             {
                 muscari.Init(muscari.BoxedValue);
-                muscari.StartValueRecordedInPlay = playing;
+                muscari.StartValueRecordedInPlay = true;
             }
         }
 

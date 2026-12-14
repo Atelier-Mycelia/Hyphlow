@@ -27,20 +27,6 @@ namespace VScriptingTests.VariableOperations
 		}
 
 		[Test]
-		public void Reset_GoesBackToTheValueHeldWhenTheFlowchartWasEnabled()
-		{
-			Muscariable variable = _flowchart.AddNewVariableOfContentType<string>("name", "Ann");
-			variable.BoxedValue = "Bob"; // Edited after being added, as in the variable list
-
-			_holder.SetActive(false);
-			_holder.SetActive(true); // Where the manager records start values
-			variable.BoxedValue = "Cat";
-			_flowchart.ResetFlowchart(resetCommands: false, resetVariables: true);
-
-			Assert.AreEqual("Bob", variable.BoxedValue);
-		}
-
-		[Test]
 		public void Reset_RestoresAComponentReference()
 		{
 			var body = _holder.AddComponent<Rigidbody>();

@@ -33,6 +33,27 @@ namespace AtMycelia.Hyphlow.PlayModeTests
 			Assert.AreEqual("Ann", flowchart.GetVariable("name").BoxedValue);
 		}
 
+		// The editor no longer records start values, so a value edited there is only made
+		// the start value once the Flowchart is enabled in Play Mode
+		[Test]
+		public void AValueEditedBeforePlay_IsWhatResetGoesBackTo()
+		{
+			_original = new GameObject("VariableStartValueTests");
+			_original.AddComponent<Flowchart>().AddNewVariableOfContentType<string>("name", "Ann");
+			_original.GetComponent<Flowchart>().GetVariable("name").BoxedValue = "Bob";
+			// Copied while inactive, so the copy holds the edited value without having
+			// recorded it, like one loaded with a scene
+			_original.SetActive(false);
+			_loaded = Object.Instantiate(_original);
+			var flowchart = _loaded.GetComponent<Flowchart>();
+
+			_loaded.SetActive(true);
+			flowchart.GetVariable("name").BoxedValue = "Cat";
+			flowchart.ResetFlowchart(resetCommands: false, resetVariables: true);
+
+			Assert.AreEqual("Bob", flowchart.GetVariable("name").BoxedValue);
+		}
+
 		[Test]
 		public void AVariableAddedMidGame_KeepsTheStartValueItJoinedWith()
 		{
