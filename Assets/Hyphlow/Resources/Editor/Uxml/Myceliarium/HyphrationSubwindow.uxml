@@ -46,6 +46,7 @@
                 <ui:VisualElement class="hy-card__header">
                     <ui:Label text="Migration Log" class="hy-card__title" />
                     <ui:Label name="LogSummaryLabel" class="hy-muted hy-card__summary" />
+                    <ui:Button name="CopyLogButton" text="Copy" tooltip="Copies the whole log as text. Each run's log is also kept in Library/HyphrationLogs." class="hy-button" />
                     <ui:Button name="ClearLogButton" text="Clear" class="hy-button" />
                 </ui:VisualElement>
                 <ui:VisualElement class="hy-log-body">

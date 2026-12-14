@@ -968,7 +968,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                         Key = item.Label,
                         Kind = MigrationKind,
                         FromType = "overridden",
-                        ToType = item.Type != null ? item.Type.Name : "no handler",
+                        ToType = KeptAs(item),
                         Source = flowchartPlan.Name
                     });
                 }
@@ -981,6 +981,19 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             }
 
             return changed;
+        }
+
+        // An item without a type is one the instance doesn't have, and keeps not having
+        private static string KeptAs(ItemPlan item)
+        {
+            if (item.Type != null)
+            {
+                return item.Type.Name;
+            }
+
+            return item.IsVariable ?
+                "still removed" :
+                "no handler";
         }
 
         private static bool RemoveListOverrides(Flowchart flowchart, FlowchartPlan plan)

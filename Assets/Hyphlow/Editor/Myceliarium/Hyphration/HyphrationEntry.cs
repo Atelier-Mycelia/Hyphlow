@@ -59,6 +59,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 subwindow.MigrateRequested += OnMigrateRequested;
                 subwindow.CancelRequested += CancelJob;
                 subwindow.ClearLogRequested += logic.ClearLog;
+                subwindow.CopyLogRequested += CopyLog;
                 subwindow.SelectionRequested += logic.SetSelected;
                 subwindow.KindSelectionRequested += logic.SetAllSelected;
                 logic.Changed += subwindow.Refresh;
@@ -69,10 +70,17 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 subwindow.MigrateRequested -= OnMigrateRequested;
                 subwindow.CancelRequested -= CancelJob;
                 subwindow.ClearLogRequested -= logic.ClearLog;
+                subwindow.CopyLogRequested -= CopyLog;
                 subwindow.SelectionRequested -= logic.SetSelected;
                 subwindow.KindSelectionRequested -= logic.SetAllSelected;
                 logic.Changed -= subwindow.Refresh;
             }
+        }
+
+        private void CopyLog()
+        {
+            string heading = $"Hyphration log, copied {DateTime.Now:yyyy-MM-dd HH:mm:ss} (newest first)";
+            EditorGUIUtility.systemCopyBuffer = HyphrationLogText.Format(HyphrationState.Log, heading);
         }
 
         private void Rescan()
@@ -98,7 +106,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 return;
             }
 
-            _job = new HyphrationJob(selected);
+            _job = new HyphrationJob(selected) { LogFolder = HyphrationLogText.LogFolder };
             _job.Progressed += ShowJobProgress;
             _job.Finished += OnJobFinished;
             HyphrationWindow.ShowOverview();

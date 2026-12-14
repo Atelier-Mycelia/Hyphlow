@@ -184,6 +184,73 @@ namespace VScriptingTests.Infrastructure
 		}
 
 		[Test]
+		public void AFinishedRun_KeepsItsLogAsAFile()
+		{
+			string scene = SaveSceneWithOldFloat("Logged");
+			string logFolder = Path.Combine("Temp", "HyphrationJobTests_" + Guid.NewGuid().ToString("N"));
+			_job = new HyphrationJob(new[] { SceneTarget(scene) }, () => true) { LogFolder = logFolder };
+			_job.Start(onEditorTicks: false);
+
+			try
+			{
+				while (_job.Step()) { }
+
+				Assert.IsTrue(File.Exists(_job.LogFilePath), "No log file was written");
+				string text = File.ReadAllText(_job.LogFilePath);
+				StringAssert.Contains("Scene: Logged", text);
+				StringAssert.Contains(scene, text);
+				StringAssert.Contains("rate", text);
+				StringAssert.Contains("FloatMuscariable  →  NumberMuscariable", text);
+			}
+			finally
+			{
+				if (Directory.Exists(logFolder))
+				{
+					Directory.Delete(logFolder, true);
+				}
+			}
+		}
+
+		[Test]
+		public void WithoutALogFolder_NoFileIsWritten()
+		{
+			string scene = SaveSceneWithOldFloat("Unlogged");
+			_job = new HyphrationJob(new[] { SceneTarget(scene) }, () => true);
+			_job.Start(onEditorTicks: false);
+
+			while (_job.Step()) { }
+
+			Assert.IsNull(_job.LogFilePath);
+		}
+
+		[Test]
+		public void LogText_SaysWhyATargetFailed()
+		{
+			var failed = new HyphrationLogEntry
+			{
+				Kind = HyphrationTargetKind.Prefab,
+				DisplayName = "Instance overrides",
+				Path = "Assets/Some.prefab",
+				Succeeded = false,
+				FailureMessage = "It's open with unsaved changes."
+			};
+
+			string text = HyphrationLogText.Format(new[] { failed }, "Heading");
+
+			StringAssert.Contains("Prefab: Instance overrides  (Failed", text);
+			StringAssert.Contains("Failed: It's open with unsaved changes.", text);
+		}
+
+		[Test]
+		public void Page_HasTheCopyLogButton()
+		{
+			var layout = Resources.Load<VisualTreeAsset>(
+				"Editor/Uxml/Myceliarium/HyphrationSubwindow");
+
+			Assert.IsNotNull(layout.CloneTree().Q<Button>("CopyLogButton"));
+		}
+
+		[Test]
 		public void Page_HasTheProgressRow()
 		{
 			var layout = Resources.Load<VisualTreeAsset>(

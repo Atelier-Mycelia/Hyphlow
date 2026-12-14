@@ -117,7 +117,37 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 			EditorApplication.UnlockReloadAssemblies();
 			(_run as IDisposable)?.Dispose();
 			_run = null;
+			SaveLog();
 			Finished();
+		}
+
+		/// <summary>
+		/// Where to keep this run's log as a text file once it ends, or null to not keep it.
+		/// </summary>
+		public string LogFolder { get; set; }
+
+		/// <summary>
+		/// The file this run's log went into, once it has ended.
+		/// </summary>
+		public string LogFilePath { get; private set; }
+
+		private void SaveLog()
+		{
+			if (LogFolder == null || _log.Count == 0)
+			{
+				return;
+			}
+
+			try
+			{
+				LogFilePath = HyphrationLogText.SaveRun(_log, LogFolder);
+				Debug.Log($"[Hyphration] This run's log is in {LogFilePath}");
+			}
+			catch (Exception e)
+			{
+				// The migration itself is done; only the copy of its log is missing
+				Debug.LogException(e);
+			}
 		}
 
 		/// <summary>

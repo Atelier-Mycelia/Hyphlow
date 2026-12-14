@@ -48,6 +48,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             _logSummaryLabel = Root.Q<UitkLabel>("LogSummaryLabel");
             _logEmptyLabel = Root.Q<UitkLabel>("LogEmptyLabel");
             _clearLogButton = Root.Q<Button>("ClearLogButton");
+            _copyLogButton = Root.Q<Button>("CopyLogButton");
             _logList = Root.Q<ListView>("LogListView");
             _detailsTitleLabel = Root.Q<UitkLabel>("DetailsTitleLabel");
             _detailsEmptyLabel = Root.Q<UitkLabel>("DetailsEmptyLabel");
@@ -99,6 +100,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         private UitkLabel _logSummaryLabel;
         private UitkLabel _logEmptyLabel;
         private Button _clearLogButton;
+        private Button _copyLogButton;
         private ListView _logList;
         private UitkLabel _detailsTitleLabel;
         private UitkLabel _detailsEmptyLabel;
@@ -342,24 +344,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
             private void UpdateCountLabel()
             {
-                bool nothingToMigrate = _currentEntry.MigratedCount == 0 &&
-                _currentEntry.SkippedCount == 0;
-                // ^Only applies when there's no registered failure
-                if (!_currentEntry.Succeeded)
-                {
-                    _countLabel.text = "Failed";
-                }
-                else if (nothingToMigrate)
-                {
-                    _countLabel.text = "Nothing to migrate";
-                }
-                else
-                {
-                    string migrated =  $"{_currentEntry.MigratedCount} migrated";
-                    _countLabel.text = _currentEntry.SkippedCount == 0 ?
-                        migrated :
-                        $"{migrated}, {_currentEntry.SkippedCount} skipped";
-                }
+                _countLabel.text = HyphrationLogText.CountText(_currentEntry);
             }
         }
 
@@ -396,17 +381,8 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
             public void Bind(HyphrationMigration migration)
             {
-                string key = string.IsNullOrEmpty(migration.Kind) ?
-                    migration.Key :
-                    $"{migration.Kind} '{migration.Key}'";
-
-                _keyLabel.text = string.IsNullOrEmpty(migration.Source) ?
-                    key :
-                    $"{key}  •  Flowchart '{migration.Source}'";
-
-                _typesLabel.text = migration.WasSkipped ?
-                    $"{migration.FromType}  •  Left alone: {migration.SkipReason}" :
-                    $"{migration.FromType}  →  {migration.ToType}";
+                _keyLabel.text = HyphrationLogText.ItemText(migration);
+                _typesLabel.text = HyphrationLogText.TypesText(migration);
                 _typesLabel.tooltip = _typesLabel.text;
             }
         }
@@ -442,6 +418,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 _backButton.clicked += ShowOverview;
                 _runButton.clicked += RaiseMigrateRequested;
                 _clearLogButton.clicked += ClearLog;
+                _copyLogButton.clicked += RaiseCopyLogRequested;
                 _cancelMigrationButton.clicked += RaiseCancelRequested;
                 _scenesAllButton.clicked += SelectAllScenes;
                 _scenesNoneButton.clicked += SelectNoScenes;
@@ -459,6 +436,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
                 _backButton.clicked -= ShowOverview;
                 _runButton.clicked -= RaiseMigrateRequested;
                 _clearLogButton.clicked -= ClearLog;
+                _copyLogButton.clicked -= RaiseCopyLogRequested;
                 _cancelMigrationButton.clicked -= RaiseCancelRequested;
                 _scenesAllButton.clicked -= SelectAllScenes;
                 _scenesNoneButton.clicked -= SelectNoScenes;
@@ -497,6 +475,13 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         }
 
         internal event Action ClearLogRequested = delegate { };
+
+        private void RaiseCopyLogRequested()
+        {
+            CopyLogRequested();
+        }
+
+        internal event Action CopyLogRequested = delegate { };
 
         private void RaiseCancelRequested()
         {
@@ -670,6 +655,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
             _openPickerButton.SetEnabled(canStart);
             _rescanButton.SetEnabled(!_isMigrating);
             _clearLogButton.SetEnabled(_shownLog.Count > 0 && !_isMigrating);
+            _copyLogButton.SetEnabled(_shownLog.Count > 0);
         }
 
         private bool _isMigrating;
@@ -701,15 +687,9 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 
         private string LogSummary()
         {
-            int total = 0;
-            for (int i = 0; i < _shownLog.Count; i++)
-            {
-                total += _shownLog[i].MigratedCount;
-            }
-
             return _shownLog.Count == 0 ?
                 string.Empty :
-                $"{total} thing(s) migrated across {_shownLog.Count} target(s)";
+                HyphrationLogText.Summary(_shownLog);
         }
 
         // New entries go in at the top, which shifts the list's selection (kept by index)
