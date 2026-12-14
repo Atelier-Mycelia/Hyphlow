@@ -195,9 +195,9 @@ protected bool cachedIsTrigger;
             switch (op)
             {
                 case CompareOperator.Equals:
-                    return Value.Equals(toCompareTo);
+                    return Value == toCompareTo;
                 case CompareOperator.NotEquals:
-                    return Value.Equals(toCompareTo);
+                    return Value != toCompareTo;
                 default:
                     Debug.LogError($"CompareOperator {op} not supported for {ContentType.Name}");
                     return false;
