@@ -1,8 +1,7 @@
 using UnityEngine.Serialization;
 using UnityEngine;
-
-
 using UnityEngine.Scripting.APIUpdating;
+using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
@@ -14,108 +13,81 @@ namespace AtMycelia.Hyphlow
 				 "Get or Set a property of a Sprite component")]
 	[AddComponentMenu("")]
 	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-	public class SpriteProperty : BaseVariableProperty
+	public class SpriteProperty : BaseInOutProperty
 	{
-		//generated property
-		public enum Property 
-		{ 
-			Border, 
-			PixelsPerUnit, 
-			Pivot, 
-			Packed, 
-			TextureRectOffset, 
+		// Serialized by value, in Fungus's order. Only append.
+		public enum Property
+		{
+			Border,
+			PixelsPerUnit,
+			Pivot,
+			Packed,
+			TextureRectOffset,
 		}
 
 		[SerializeField]
 		[FormerlySerializedAs("property")]
 		protected Property _property;
-		
+
 		[SerializeField]
-		[VariableProperty(typeof(SpriteVariable))]
+		protected SpriteData _spriteData = new SpriteData();
+
+		[Tooltip("Variable to put the current value into")]
+		[SerializeField]
+		[ContentTypeConstraint(typeof(float), typeof(Vector2), typeof(Vector4), typeof(bool))]
+		protected VariableReference _inOutRef = new VariableReference();
+
+		// Used to be the target, as a legacy Variable component
+		[SerializeField]
+		[HideInInspector]
 		[FormerlySerializedAs("spriteVar")]
-		protected SpriteVariable _spriteVar;
+		[FormerlySerializedAs("_spriteVar")]
+		protected SpriteVariable _oldSpriteVar;
 
-		[SerializeField]
-		[VariableProperty(typeof(FloatVariable),
-						  typeof(Vector2Variable),
-						  typeof(BooleanVariable))]
-		[FormerlySerializedAs("inOutVar")]
-		protected Variable _inOutVar;
+		protected override VariableReference InOutRef => _inOutRef;
+		protected override VariableData TargetData => _spriteData;
+		protected override string TargetTypeName => nameof(Sprite);
+		protected override string PropertyName => _property.ToString();
 
-		public override void OnEnter()
+		protected override Type PropertyType
 		{
-			var iof = _inOutVar as FloatVariable;
-			var iov2 = _inOutVar as Vector2Variable;
-			var iob = _inOutVar as BooleanVariable;
-
-			var target = _spriteVar.Value;
-
-			switch (getOrSet)
+			get
 			{
-				case GetSet.Get:
-					switch (_property)
-					{
-						case Property.PixelsPerUnit:
-							iof.Value = target.pixelsPerUnit;
-							break;
-						case Property.Pivot:
-							iov2.Value = target.pivot;
-							break;
-						case Property.Packed:
-							iob.Value = target.packed;
-							break;
-						case Property.TextureRectOffset:
-							iov2.Value = target.textureRectOffset;
-							break;
-						default:
-							Debug.Log("Unsupported get or set attempted");
-							break;
-					}
-
-					break;
-				case GetSet.Set:
-					switch (_property)
-					{
-						default:
-							Debug.Log("Unsupported get or set attempted");
-							break;
-					}
-
-					break;
-				default:
-					break;
+				switch (_property)
+				{
+					case Property.Border: return typeof(Vector4);
+					case Property.PixelsPerUnit: return typeof(float);
+					case Property.Packed: return typeof(bool);
+					default: return typeof(Vector2);
+				}
 			}
-
-			Continue();
 		}
 
-		public override string GetSummary()
+		// A Sprite's properties can only be set when it's created
+		protected override bool IsReadOnly => true;
+
+		protected override object ReadProperty()
 		{
-			if (_spriteVar == null)
+			Sprite target = _spriteData.Value;
+			switch (_property)
 			{
-				return "Error: no spriteVar set";
+				case Property.Border: return target.border;
+				case Property.PixelsPerUnit: return target.pixelsPerUnit;
+				case Property.Pivot: return target.pivot;
+				case Property.Packed: return target.packed;
+				case Property.TextureRectOffset: return target.textureRectOffset;
+				default: throw new System.ArgumentOutOfRangeException(nameof(_property));
 			}
-
-			if (_inOutVar == null)
-			{
-				return "Error: no variable set to push or pull data to or from";
-			}
-
-			return getOrSet.ToString() + " " + _property.ToString();
 		}
 
-		public override Color GetButtonColor()
+		protected override void WriteProperty(object value)
 		{
-			return CommandColors.Flow;
 		}
 
-		public override bool HasReference(IVariable variable)
+		public override void UpgradeLegacyData()
 		{
-          if (ReferenceEquals(_spriteVar, variable) || ReferenceEquals(_inOutVar, variable))
-				return true;
-
-			return false;
+			base.UpgradeLegacyData();
+			CarryOldTarget(ref _oldSpriteVar);
 		}
-
 	}
 }

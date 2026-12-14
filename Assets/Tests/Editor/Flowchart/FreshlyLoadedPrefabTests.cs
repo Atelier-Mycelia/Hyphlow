@@ -31,7 +31,7 @@ namespace VScriptingTests.FlowchartStructure
         [Test]
         public void LegacyHandlerLink_IsLeftAlone_WhenThePrefabLoads()
         {
-            string path = SavePrefabWithLegacyHandler(withSavedBlockList: true);
+            string path = SaveFlowchartPrefab(withSavedBlockList: true);
 
             GameObject loaded = LoadFromDisk(path);
 
@@ -43,18 +43,62 @@ namespace VScriptingTests.FlowchartStructure
         public void LegacyHandlerLink_IsLeftAlone_EvenWhenTheBlockListWasSavedEmpty()
         {
             // Some sample prefabs were saved like this, and prefab assets never refill the list
-            string path = SavePrefabWithLegacyHandler(withSavedBlockList: false);
+            string path = SaveFlowchartPrefab(withSavedBlockList: false);
 
             GameObject loaded = LoadFromDisk(path);
 
             AssertNotDirty(loaded);
         }
 
-        private string SavePrefabWithLegacyHandler(bool withSavedBlockList)
+        [Test]
+        public void Variables_CanBeFoundByName_WhenThePrefabLoads()
+        {
+            string path = SaveFlowchartPrefab(withSavedBlockList: true);
+
+            GameObject loaded = LoadFromDisk(path);
+
+            Assert.IsNotNull(loaded.GetComponent<Flowchart>().GetVariable(VariableKey));
+        }
+
+        [Test]
+        public void Blocks_CanBeFound_EvenWhenTheBlockListWasSavedEmpty()
+        {
+            string path = SaveFlowchartPrefab(withSavedBlockList: false);
+
+            GameObject loaded = LoadFromDisk(path);
+
+            var flowchart = loaded.GetComponent<Flowchart>();
+            var block = loaded.GetComponent<Block>();
+            // Before Blocks, whose getter refills an empty list itself and would hide the rest
+            Assert.AreSame(block, flowchart.GetBlock(block.BlockName));
+            Assert.AreSame(block, flowchart.GetBlock(block.ItemId));
+            Assert.AreEqual(1, flowchart.Blocks.Count);
+            Assert.IsFalse(EditorUtility.IsDirty(loaded.GetComponent<BlockManagerComponent>()),
+                "Finding them shouldn't count as a change to save");
+        }
+
+        [Test]
+        public void MissingHandlerLink_IsRepairedInMemory_WithoutMarkingThePrefabAsChanged()
+        {
+            // Like some old prefabs: the handler names its Block, but not the other way round.
+            // Saving the repair is left to Hyphration.
+            string path = SaveFlowchartPrefab(withSavedBlockList: false, withBlockLinkToHandler: false);
+
+            GameObject loaded = LoadFromDisk(path);
+
+            Assert.AreSame(loaded.GetComponent<EventHandler>(), loaded.GetComponent<Block>().EventHandler);
+            AssertNotDirty(loaded);
+        }
+
+        private const string VariableKey = "speed";
+
+        // A Flowchart with a variable, and a Block with a legacy handler
+        private string SaveFlowchartPrefab(bool withSavedBlockList, bool withBlockLinkToHandler = true)
         {
             string path = $"{_tempFolder}/WithHandler.prefab";
             var holder = new GameObject("WithHandler");
             var flowchart = holder.AddComponent<Flowchart>();
+            flowchart.AddNewVariable(VariableKey, 2f);
             var block = (Block)flowchart.CreateBlock(Vector2.zero);
             block.EventHandler = holder.AddComponent<AtMycelia.Hyphlow.Legacy.GameStarted>();
             if (!withSavedBlockList)
@@ -62,6 +106,13 @@ namespace VScriptingTests.FlowchartStructure
                 var manager = new SerializedObject(holder.GetComponent<BlockManagerComponent>());
                 manager.FindProperty("_blockManager._legacyBlocks").arraySize = 0;
                 manager.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            if (!withBlockLinkToHandler)
+            {
+                var serializedBlock = new SerializedObject(block);
+                serializedBlock.FindProperty("_legacyEventHandler").objectReferenceValue = null;
+                serializedBlock.ApplyModifiedPropertiesWithoutUndo();
             }
 
             PrefabUtility.SaveAsPrefabAsset(holder, path);

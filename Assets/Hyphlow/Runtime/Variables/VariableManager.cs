@@ -182,6 +182,7 @@ namespace AtMycelia.Hyphlow
 
         private bool IsRegistered(IVariable variable)
         {
+            EnsureLookupIsBuilt();
             if (variable == null)
             {
                 return false;
@@ -196,6 +197,23 @@ namespace AtMycelia.Hyphlow
             }
 
             return false;
+        }
+
+        private bool _lookupIsBuilt;
+
+        /// <summary>
+        /// The lookup isn't saved, so it starts out empty whenever the variables are loaded.
+        /// Something that never gets Awake or OnEnable (a prefab asset's Flowchart, say)
+        /// wouldn't find any of its variables without this.
+        /// </summary>
+        private void EnsureLookupIsBuilt()
+        {
+            bool lookupMissesVariables = _lookup != null && _lookup.Count == 0 &&
+                _muscariables.Count + _legacyVariables.Count > 0;
+            if (!_lookupIsBuilt || _lookup == null || lookupMissesVariables)
+            {
+                Refresh();
+            }
         }
 
         /// <summary>
@@ -309,6 +327,7 @@ namespace AtMycelia.Hyphlow
         // The index is only for Muscariables, with null meaning the end
         private void AddToCaches(IVariable toAdd, bool triggerSignals = true, int? index = null)
         {
+            EnsureLookupIsBuilt();
             if (triggerSignals)
             {
                 PreVariableAdded(toAdd);
@@ -402,6 +421,8 @@ namespace AtMycelia.Hyphlow
             RegisterIntoVarLookup(_muscariables);
             RegisterIntoVarLookup(_legacyVariables);
             EnsureValidAndUniqueIdsForAllOurVars();
+            // Before the event, since its listeners may well look variables up
+            _lookupIsBuilt = true;
             Refreshed();
         }
 
@@ -471,6 +492,7 @@ namespace AtMycelia.Hyphlow
         /// </summary>
         internal byte ReserveId(ICollection<byte> alsoTaken)
         {
+            EnsureLookupIsBuilt();
             EnsureInitialized();
 
             // NextValidVarID only gives out 1 to 254, so that many tries cover them all
@@ -570,6 +592,7 @@ namespace AtMycelia.Hyphlow
 
         public void RemoveVariable(IVariable toRemove)
         {
+            EnsureLookupIsBuilt();
             bool alreadyRegistered = false;
             foreach (var elem in _lookup.Values)
             {
@@ -599,10 +622,7 @@ namespace AtMycelia.Hyphlow
 
         public IVariable GetVariable(byte id)
         {
-            if (_lookup == null || _lookup.Count == 0)
-            {
-                Refresh();
-            }
+            EnsureLookupIsBuilt();
 
             _lookup.TryGetValue(id, out IVariable result);
             return result;
@@ -610,11 +630,13 @@ namespace AtMycelia.Hyphlow
 
         public bool Contains(IVariable var)
         {
+            EnsureLookupIsBuilt();
             return _lookup.TryGetValue(var.ItemId, out IVariable found) && found == var;
         }
 
         public void ResetAll()
         {
+            EnsureLookupIsBuilt();
             foreach (var variable in _lookup.Values)
             {
                 variable.OnReset();
@@ -629,6 +651,7 @@ namespace AtMycelia.Hyphlow
         public IVariable<TContent> GetVariable<TContent>(string name,
             StringComparison strCompare = StringComparison.Ordinal)
         {
+            EnsureLookupIsBuilt();
             foreach (var variable in _lookup.Values)
             {
                 if (variable.Key.Equals(name, strCompare))
@@ -676,6 +699,7 @@ namespace AtMycelia.Hyphlow
         /// </summary>
         public T GetVariable<T>(byte itemId) where T : class, IVariable
         {
+            EnsureLookupIsBuilt();
             _lookup.TryGetValue(itemId, out IVariable found);
             T result = found as T;
             return result;
@@ -714,6 +738,7 @@ namespace AtMycelia.Hyphlow
         /// </summary>
         public IList<IVariable> GetMultiVariablesOfType(Type varType, bool strict = false)
         {
+            EnsureLookupIsBuilt();
             IList<IVariable> result = new List<IVariable>();
 
             foreach (var variable in _lookup.Values)
@@ -756,6 +781,7 @@ namespace AtMycelia.Hyphlow
         public IList<IVariable> GetMultiVariablesOfContentType(Type contentType,
             bool strict = false)
         {
+            EnsureLookupIsBuilt();
             IList<IVariable> result = new List<IVariable>();
 
             foreach (var variable in _lookup.Values)
@@ -818,7 +844,14 @@ namespace AtMycelia.Hyphlow
         /// lot of variables and you are calling it frequently.
         /// This property gets you the count without the extra overhead.
         /// </summary>
-        public int VariableCount => _lookup.Count;
+        public int VariableCount
+        {
+            get
+            {
+                EnsureLookupIsBuilt();
+                return _lookup.Count;
+            }
+        }
 
         IReadOnlyList<Muscariable> IVariableSource<Muscariable>.Variables
         {
@@ -952,6 +985,7 @@ namespace AtMycelia.Hyphlow
 
         public T GetVariableOfType<T>() where T : class, IVariable
         {
+            EnsureLookupIsBuilt();
             foreach (var elem in _lookup.Values)
             {
                 if (elem is T typed)
@@ -971,6 +1005,7 @@ namespace AtMycelia.Hyphlow
         public IVariable GetVariable(string name,
             StringComparison strCompare = StringComparison.Ordinal)
         {
+            EnsureLookupIsBuilt();
             foreach (var variable in _lookup.Values)
             {
                 if (variable.Key.Equals(name, strCompare))
@@ -1002,6 +1037,7 @@ namespace AtMycelia.Hyphlow
 
         public void ReorderVariables(IList<IVariable> newlyOrderedVars)
         {
+            EnsureLookupIsBuilt();
             if (newlyOrderedVars == null || newlyOrderedVars.Count == 0)
             {
                 return;
@@ -1179,6 +1215,7 @@ namespace AtMycelia.Hyphlow
         // PlayModeStateChange is an editor type, so this can't exist in builds
         public void OnPlayModeStateChanged(PlayModeStateChange change)
         {
+            EnsureLookupIsBuilt();
             if (change == PlayModeStateChange.ExitingEditMode)
             {
                 foreach (var variable in _lookup.Values)
@@ -1195,6 +1232,7 @@ namespace AtMycelia.Hyphlow
 
         public void RemoveAll(Predicate<IVariable> match)
         {
+            EnsureLookupIsBuilt();
             var toRemove = new List<IVariable>();
 
             foreach (var elem in _lookup.Values)
@@ -1235,18 +1273,28 @@ namespace AtMycelia.Hyphlow
             GetRidOfEvents();
         }
 
+        /// <summary>
+        /// Drops everything listening to this manager, leaving the variables alone. For when
+        /// whatever holds the manager is going away, rather than its variables being deleted.
+        /// </summary>
+        public void StopNotifying()
+        {
+            GetRidOfEvents();
+        }
+
         private void GetRidOfEvents()
         {
-            VariableAdded = null;
-            VariableRemoved = null;
-            PreVariableAdded = null;
-            PreVariableRemoved = null;
-            Refreshed = null;
-            Reordered = null;
+            VariableAdded = delegate { };
+            VariableRemoved = delegate { };
+            PreVariableAdded = delegate { };
+            PreVariableRemoved = delegate { };
+            Refreshed = delegate { };
+            Reordered = delegate { };
         }
 
         public void ResetAllVars()
         {
+            EnsureLookupIsBuilt();
             var snapshot = new List<IVariable>(_lookup.Values.Count);
             foreach (var variable in _lookup.Values)
             {

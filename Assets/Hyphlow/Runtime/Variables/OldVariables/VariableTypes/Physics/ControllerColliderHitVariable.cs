@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
@@ -8,6 +9,7 @@ namespace AtMycelia.Hyphlow
     [VariableInfo("Physics", "ControllerColliderHit", typeof(ControllerColliderHit), IsPreviewedOnly = true)]
     [AddComponentMenu("")]
     [System.Serializable]
+    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class ControllerColliderHitVariable : VariableBase<UnityEngine.ControllerColliderHit>
     { }
 

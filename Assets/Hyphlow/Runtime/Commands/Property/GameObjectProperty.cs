@@ -1,8 +1,7 @@
 using UnityEngine.Serialization;
 using UnityEngine;
-
-
 using UnityEngine.Scripting.APIUpdating;
+using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
@@ -13,134 +12,95 @@ namespace AtMycelia.Hyphlow
                  "GameObject",
                  "Get or Set a property of a GameObject component")]
     [AddComponentMenu("")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class GameObjectProperty : BaseVariableProperty
+    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
+    public class GameObjectProperty : BaseInOutProperty
     {
-		//generated property
-        public enum Property 
-        { 
-            Transform, 
-            Layer, 
-            ActiveSelf, 
-            ActiveInHierarchy, 
-            IsStatic, 
-            Tag, 
-            GameObject, 
+        // Serialized by value, in Fungus's order. Only append.
+        public enum Property
+        {
+            Transform,
+            Layer,
+            ActiveSelf,
+            ActiveInHierarchy,
+            IsStatic,
+            Tag,
+            GameObject,
         }
-
-		
-        [SerializeField]
-[FormerlySerializedAs("property")]
-        protected Property property;
-		
-        [SerializeField]
-        [VariableProperty(typeof(GameObjectVariable))]
-[FormerlySerializedAs("gameObjectVar")]
-        protected GameObjectVariable gameObjectVar;
 
         [SerializeField]
-        [VariableProperty(typeof(TransformVariable),
-                          typeof(IntegerVariable),
-                          typeof(BooleanVariable),
-                          typeof(StringVariable),
-                          typeof(GameObjectVariable))]
-[FormerlySerializedAs("inOutVar")]
-        protected Variable inOutVar;
+        [FormerlySerializedAs("property")]
+        protected Property _property;
 
-        public override void OnEnter()
+        [SerializeField]
+        protected GameObjectData _gameObjectData = new GameObjectData();
+
+        [Tooltip("Variable to read the new value from (Set), or to put the current value into (Get)")]
+        [SerializeField]
+        [ContentTypeConstraint(typeof(Transform), typeof(int), typeof(bool), typeof(string),
+            typeof(GameObject))]
+        protected VariableReference _inOutRef = new VariableReference();
+
+        // Used to be the target, as a legacy Variable component
+        [SerializeField]
+        [HideInInspector]
+        [FormerlySerializedAs("gameObjectVar")]
+        protected GameObjectVariable _oldGameObjectVar;
+
+        protected override VariableReference InOutRef => _inOutRef;
+        protected override VariableData TargetData => _gameObjectData;
+        protected override string TargetTypeName => nameof(GameObject);
+        protected override string PropertyName => _property.ToString();
+
+        protected override Type PropertyType
         {
-            var iot = inOutVar as TransformVariable;
-            var ioi = inOutVar as IntegerVariable;
-            var iob = inOutVar as BooleanVariable;
-            var ios = inOutVar as StringVariable;
-            var iogo = inOutVar as GameObjectVariable;
-
-
-            var target = gameObjectVar.Value;
-
-            switch (getOrSet)
+            get
             {
-                case GetSet.Get:
-                    switch (property)
-                    {
-                        case Property.Transform:
-                            iot.Value = target.transform;
-                            break;
-                        case Property.Layer:
-                            ioi.Value = target.layer;
-                            break;
-                        case Property.ActiveSelf:
-                            iob.Value = target.activeSelf;
-                            break;
-                        case Property.ActiveInHierarchy:
-                            iob.Value = target.activeInHierarchy;
-                            break;
-                        case Property.IsStatic:
-                            iob.Value = target.isStatic;
-                            break;
-                        case Property.Tag:
-                            ios.Value = target.tag;
-                            break;
-                        case Property.GameObject:
-                            iogo.Value = target.gameObject;
-                            break;
-                        default:
-                            Debug.Log("Unsupported get or set attempted");
-                            break;
-                    }
-
-                    break;
-                case GetSet.Set:
-                    switch (property)
-                    {
-                        case Property.Layer:
-                            target.layer = ioi.Value;
-                            break;
-                        case Property.IsStatic:
-                            target.isStatic = iob.Value;
-                            break;
-                        case Property.Tag:
-                            target.tag = ios.Value;
-                            break;
-                        default:
-                            Debug.Log("Unsupported get or set attempted");
-                            break;
-                    }
-
-                    break;
-                default:
-                    break;
+                switch (_property)
+                {
+                    case Property.Transform: return typeof(Transform);
+                    case Property.Layer: return typeof(int);
+                    case Property.Tag: return typeof(string);
+                    case Property.GameObject: return typeof(GameObject);
+                    default: return typeof(bool);
+                }
             }
-
-            Continue();
         }
 
-        public override string GetSummary()
+        protected override bool IsReadOnly => _property != Property.Layer &&
+            _property != Property.IsStatic &&
+            _property != Property.Tag;
+
+        protected override object ReadProperty()
         {
-            if (gameObjectVar == null)
+            GameObject target = _gameObjectData.Value;
+            switch (_property)
             {
-                return "Error: no gameObjectVar set";
+                case Property.Transform: return target.transform;
+                case Property.Layer: return target.layer;
+                case Property.ActiveSelf: return target.activeSelf;
+                case Property.ActiveInHierarchy: return target.activeInHierarchy;
+                case Property.IsStatic: return target.isStatic;
+                case Property.Tag: return target.tag;
+                case Property.GameObject: return target;
+                default: throw new System.ArgumentOutOfRangeException(nameof(_property));
             }
-            if (inOutVar == null)
+        }
+
+        protected override void WriteProperty(object value)
+        {
+            GameObject target = _gameObjectData.Value;
+            switch (_property)
             {
-                return "Error: no variable set to push or pull data to or from";
+                case Property.Layer: target.layer = (int)value; break;
+                case Property.IsStatic: target.isStatic = (bool)value; break;
+                case Property.Tag: target.tag = (string)value; break;
             }
-
-            return getOrSet.ToString() + " " + property.ToString();
         }
 
-        public override Color GetButtonColor()
+        public override void UpgradeLegacyData()
         {
-            return CommandColors.Flow;
+            base.UpgradeLegacyData();
+            CarryOldTarget(ref _oldGameObjectVar);
         }
-
-        public override bool HasReference(IVariable variable)
-        {
-            if (ReferenceEquals(gameObjectVar, variable) || ReferenceEquals(inOutVar, variable))
-                return true;
-
-            return false;
-        }
-
     }
 }

@@ -295,7 +295,10 @@ namespace AtMycelia.Hyphlow
 
         protected void OnDestroy()
         {
-            Dispose();
+            // Not Dispose: being destroyed isn't the same as having all variables deleted.
+            // Removing them would tell every listener (the Flowchart window among them) that
+            // each one was deleted, whenever a scene closes or Play Mode ends.
+            _variableManager.StopNotifying();
         }
 
         public void ResetAllVars()

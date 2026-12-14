@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
@@ -8,6 +9,7 @@ namespace AtMycelia.Hyphlow
     [VariableInfo("Physics/TwoD", "Collision2D", typeof(Collision2D), IsPreviewedOnly = true)]
     [AddComponentMenu("")]
     [System.Serializable]
+    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Collision2DVariable : VariableBase<UnityEngine.Collision2D>
     { }
 

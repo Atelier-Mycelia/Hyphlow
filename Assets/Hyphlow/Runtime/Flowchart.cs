@@ -490,6 +490,11 @@ namespace AtMycelia.Hyphlow
         {
             var eventHandlers = GetComponents<EventHandler>();
             var currentBlocks = Blocks;
+#if UNITY_EDITOR
+            // As in Block: repairs to a prefab asset nobody has opened stay in memory, and
+            // saving them is left to Hyphration
+            bool saveRepairs = !Application.isPlaying && !EditorUtility.IsPersistent(this);
+#endif
 
             // Block-authoritative pass: block -> handler
             for (int i = 0; i < currentBlocks.Count; i++)
@@ -511,7 +516,7 @@ namespace AtMycelia.Hyphlow
                     handler.ParentBlock = blockEl;
 #if UNITY_EDITOR
                     // A Hyphandler's parent link isn't serialized, so only legacy handlers need saving
-                    if (!Application.isPlaying && handler is UnityEngine.Object handlerObj && handlerObj != null)
+                    if (saveRepairs && handler is UnityEngine.Object handlerObj && handlerObj != null)
                     {
                         EditorUtility.SetDirty(handlerObj);
                         EditorUtility.SetDirty(blockEl.Owner);
@@ -540,7 +545,7 @@ namespace AtMycelia.Hyphlow
                 {
                     parentBlock.EventHandler = eventHandler;
 #if UNITY_EDITOR
-                    if (!Application.isPlaying)
+                    if (saveRepairs)
                     {
                         EditorUtility.SetDirty(eventHandler);
                         EditorUtility.SetDirty(parentBlock.Owner);

@@ -1,7 +1,8 @@
 using UnityEngine.Serialization;
 using UnityEngine;
-
+using UnityEngine.Audio;
 using UnityEngine.Scripting.APIUpdating;
+using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
@@ -12,265 +13,167 @@ namespace AtMycelia.Hyphlow
 				 "AudioSource",
 				 "Get or Set a property of a AudioSource component")]
 	[AddComponentMenu("")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-	public class AudioSourceProperty : BaseVariableProperty
+	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
+	public class AudioSourceProperty : BaseInOutProperty
 	{
-		//generated property
-		public enum Property 
-		{ 
-			Volume, 
-			Pitch, 
-			Time, 
-			TimeSamples, 
-			Clip, 
-			OutputAudioMixerGroup, 
-			IsPlaying, 
-			IsVirtual, 
-			Loop, 
-			IgnoreListenerVolume, 
-			PlayOnAwake, 
-			IgnoreListenerPause, 
-			PanStereo, 
-			SpatialBlend, 
-			Spatialize, 
-			SpatializePostEffects, 
-			ReverbZoneMix, 
-			BypassEffects, 
-			BypassListenerEffects, 
-			BypassReverbZones, 
-			DopplerLevel, 
-			Spread, 
-			Priority, 
-			Mute, 
-			MinDistance, 
-			MaxDistance, 
+		// Serialized by value, in Fungus's order. Only append. Clip and OutputAudioMixerGroup
+		// used to sit after TimeSamples, which made Fungus projects load the wrong properties.
+		public enum Property
+		{
+			Volume,
+			Pitch,
+			Time,
+			TimeSamples,
+			IsPlaying,
+			IsVirtual,
+			Loop,
+			IgnoreListenerVolume,
+			PlayOnAwake,
+			IgnoreListenerPause,
+			PanStereo,
+			SpatialBlend,
+			Spatialize,
+			SpatializePostEffects,
+			ReverbZoneMix,
+			BypassEffects,
+			BypassListenerEffects,
+			BypassReverbZones,
+			DopplerLevel,
+			Spread,
+			Priority,
+			Mute,
+			MinDistance,
+			MaxDistance,
+			Clip,
+			OutputAudioMixerGroup,
 		}
-
 
 		[SerializeField]
-[FormerlySerializedAs("property")]
-		protected Property property;
+		[FormerlySerializedAs("property")]
+		protected Property _property;
 
 		[SerializeField]
-[FormerlySerializedAs("audioSourceData")]
-		protected AudioSourceData audioSourceData;
+		[FormerlySerializedAs("audioSourceData")]
+		protected AudioSourceData _audioSourceData = new AudioSourceData();
 
+		[Tooltip("Variable to read the new value from (Set), or to put the current value into (Get)")]
 		[SerializeField]
-		[VariableProperty(typeof(FloatVariable),
-						  typeof(IntegerVariable),
-						  typeof(AudioClipVariable),
-						  typeof(BooleanVariable))]
-[FormerlySerializedAs("inOutVar")]
-		protected Variable inOutVar;
+		[ContentTypeConstraint(typeof(float), typeof(int), typeof(AudioClip), typeof(bool),
+			typeof(AudioMixerGroup))]
+		protected VariableReference _inOutRef = new VariableReference();
 
-		public override void OnEnter()
+		// Fungus's target, as a legacy Variable component
+		[SerializeField]
+		[HideInInspector]
+		[FormerlySerializedAs("audioSourceVar")]
+		protected AudioSourceVariable _oldAudioSourceVar;
+
+		protected override VariableReference InOutRef => _inOutRef;
+		protected override VariableData TargetData => _audioSourceData;
+		protected override string TargetTypeName => nameof(AudioSource);
+		protected override string PropertyName => _property.ToString();
+
+		protected override Type PropertyType
 		{
-			var iof = inOutVar as FloatVariable;
-			var ioi = inOutVar as IntegerVariable;
-			var ioac = inOutVar as AudioClipVariable;
-			var iob = inOutVar as BooleanVariable;
-
-
-			var target = audioSourceData.Value;
-
-			switch (getOrSet)
+			get
 			{
-				case GetSet.Get:
-					switch (property)
-					{
-						case Property.Volume:
-							iof.Value = target.volume;
-							break;
-						case Property.Pitch:
-							iof.Value = target.pitch;
-							break;
-						case Property.Time:
-							iof.Value = target.time;
-							break;
-						case Property.TimeSamples:
-							ioi.Value = target.timeSamples;
-							break;
-						case Property.Clip:
-							ioac.Value = target.clip;
-							break;
-						case Property.IsPlaying:
-							iob.Value = target.isPlaying;
-							break;
-						case Property.IsVirtual:
-							iob.Value = target.isVirtual;
-							break;
-						case Property.Loop:
-							iob.Value = target.loop;
-							break;
-						case Property.IgnoreListenerVolume:
-							iob.Value = target.ignoreListenerVolume;
-							break;
-						case Property.PlayOnAwake:
-							iob.Value = target.playOnAwake;
-							break;
-						case Property.IgnoreListenerPause:
-							iob.Value = target.ignoreListenerPause;
-							break;
-						case Property.PanStereo:
-							iof.Value = target.panStereo;
-							break;
-						case Property.SpatialBlend:
-							iof.Value = target.spatialBlend;
-							break;
-						case Property.Spatialize:
-							iob.Value = target.spatialize;
-							break;
-						case Property.SpatializePostEffects:
-							iob.Value = target.spatializePostEffects;
-							break;
-						case Property.ReverbZoneMix:
-							iof.Value = target.reverbZoneMix;
-							break;
-						case Property.BypassEffects:
-							iob.Value = target.bypassEffects;
-							break;
-						case Property.BypassListenerEffects:
-							iob.Value = target.bypassListenerEffects;
-							break;
-						case Property.BypassReverbZones:
-							iob.Value = target.bypassReverbZones;
-							break;
-						case Property.DopplerLevel:
-							iof.Value = target.dopplerLevel;
-							break;
-						case Property.Spread:
-							iof.Value = target.spread;
-							break;
-						case Property.Priority:
-							ioi.Value = target.priority;
-							break;
-						case Property.Mute:
-							iob.Value = target.mute;
-							break;
-						case Property.MinDistance:
-							iof.Value = target.minDistance;
-							break;
-						case Property.MaxDistance:
-							iof.Value = target.maxDistance;
-							break;
-						default:
-							Debug.Log("Unsupported get or set attempted");
-							break;
-					}
-
-					break;
-
-				case GetSet.Set:
-					switch (property)
-					{
-						case Property.Volume:
-							target.volume = iof.Value;
-							break;
-						case Property.Pitch:
-							target.pitch = iof.Value;
-							break;
-						case Property.Time:
-							target.time = iof.Value;
-							break;
-						case Property.TimeSamples:
-							target.timeSamples = ioi.Value;
-							break;
-						case Property.Clip:
-							target.clip = ioac.Value;
-							break;
-						case Property.Loop:
-							target.loop = iob.Value;
-							break;
-						case Property.IgnoreListenerVolume:
-							target.ignoreListenerVolume = iob.Value;
-							break;
-						case Property.PlayOnAwake:
-							target.playOnAwake = iob.Value;
-							break;
-						case Property.IgnoreListenerPause:
-							target.ignoreListenerPause = iob.Value;
-							break;
-						case Property.PanStereo:
-							target.panStereo = iof.Value;
-							break;
-						case Property.SpatialBlend:
-							target.spatialBlend = iof.Value;
-							break;
-						case Property.Spatialize:
-							target.spatialize = iob.Value;
-							break;
-						case Property.SpatializePostEffects:
-							target.spatializePostEffects = iob.Value;
-							break;
-						case Property.ReverbZoneMix:
-							target.reverbZoneMix = iof.Value;
-							break;
-						case Property.BypassEffects:
-							target.bypassEffects = iob.Value;
-							break;
-						case Property.BypassListenerEffects:
-							target.bypassListenerEffects = iob.Value;
-							break;
-						case Property.BypassReverbZones:
-							target.bypassReverbZones = iob.Value;
-							break;
-						case Property.DopplerLevel:
-							target.dopplerLevel = iof.Value;
-							break;
-						case Property.Spread:
-							target.spread = iof.Value;
-							break;
-						case Property.Priority:
-							target.priority = ioi.Value;
-							break;
-						case Property.Mute:
-							target.mute = iob.Value;
-							break;
-						case Property.MinDistance:
-							target.minDistance = iof.Value;
-							break;
-						case Property.MaxDistance:
-							target.maxDistance = iof.Value;
-							break;
-						default:
-							Debug.Log("Unsupported get or set attempted");
-							break;
-					}
-
-					break;
-
-				default:
-					break;
+				switch (_property)
+				{
+					case Property.Volume:
+					case Property.Pitch:
+					case Property.Time:
+					case Property.PanStereo:
+					case Property.SpatialBlend:
+					case Property.ReverbZoneMix:
+					case Property.DopplerLevel:
+					case Property.Spread:
+					case Property.MinDistance:
+					case Property.MaxDistance:
+						return typeof(float);
+					case Property.TimeSamples:
+					case Property.Priority:
+						return typeof(int);
+					case Property.Clip: return typeof(AudioClip);
+					case Property.OutputAudioMixerGroup: return typeof(AudioMixerGroup);
+					default: return typeof(bool);
+				}
 			}
-
-			Continue();
 		}
 
-		public override string GetSummary()
-		{
-			if (audioSourceData.Value == null)
-			{
-				return "Error: no audioSource set";
-			}
-			if (inOutVar == null)
-			{
-				return "Error: no variable set to push or pull data to or from";
-			}
+		protected override bool IsReadOnly => _property == Property.IsPlaying ||
+			_property == Property.IsVirtual;
 
-			return getOrSet.ToString() + " " + property.ToString();
+		protected override object ReadProperty()
+		{
+			AudioSource target = _audioSourceData.Value;
+			switch (_property)
+			{
+				case Property.Volume: return target.volume;
+				case Property.Pitch: return target.pitch;
+				case Property.Time: return target.time;
+				case Property.TimeSamples: return target.timeSamples;
+				case Property.Clip: return target.clip;
+				case Property.OutputAudioMixerGroup: return target.outputAudioMixerGroup;
+				case Property.IsPlaying: return target.isPlaying;
+				case Property.IsVirtual: return target.isVirtual;
+				case Property.Loop: return target.loop;
+				case Property.IgnoreListenerVolume: return target.ignoreListenerVolume;
+				case Property.PlayOnAwake: return target.playOnAwake;
+				case Property.IgnoreListenerPause: return target.ignoreListenerPause;
+				case Property.PanStereo: return target.panStereo;
+				case Property.SpatialBlend: return target.spatialBlend;
+				case Property.Spatialize: return target.spatialize;
+				case Property.SpatializePostEffects: return target.spatializePostEffects;
+				case Property.ReverbZoneMix: return target.reverbZoneMix;
+				case Property.BypassEffects: return target.bypassEffects;
+				case Property.BypassListenerEffects: return target.bypassListenerEffects;
+				case Property.BypassReverbZones: return target.bypassReverbZones;
+				case Property.DopplerLevel: return target.dopplerLevel;
+				case Property.Spread: return target.spread;
+				case Property.Priority: return target.priority;
+				case Property.Mute: return target.mute;
+				case Property.MinDistance: return target.minDistance;
+				case Property.MaxDistance: return target.maxDistance;
+				default: throw new System.ArgumentOutOfRangeException(nameof(_property));
+			}
 		}
 
-		public override Color GetButtonColor()
+		protected override void WriteProperty(object value)
 		{
-			return CommandColors.Flow;
+			AudioSource target = _audioSourceData.Value;
+			switch (_property)
+			{
+				case Property.Volume: target.volume = (float)value; break;
+				case Property.Pitch: target.pitch = (float)value; break;
+				case Property.Time: target.time = (float)value; break;
+				case Property.TimeSamples: target.timeSamples = (int)value; break;
+				case Property.Clip: target.clip = (AudioClip)value; break;
+				case Property.OutputAudioMixerGroup: target.outputAudioMixerGroup = (AudioMixerGroup)value; break;
+				case Property.Loop: target.loop = (bool)value; break;
+				case Property.IgnoreListenerVolume: target.ignoreListenerVolume = (bool)value; break;
+				case Property.PlayOnAwake: target.playOnAwake = (bool)value; break;
+				case Property.IgnoreListenerPause: target.ignoreListenerPause = (bool)value; break;
+				case Property.PanStereo: target.panStereo = (float)value; break;
+				case Property.SpatialBlend: target.spatialBlend = (float)value; break;
+				case Property.Spatialize: target.spatialize = (bool)value; break;
+				case Property.SpatializePostEffects: target.spatializePostEffects = (bool)value; break;
+				case Property.ReverbZoneMix: target.reverbZoneMix = (float)value; break;
+				case Property.BypassEffects: target.bypassEffects = (bool)value; break;
+				case Property.BypassListenerEffects: target.bypassListenerEffects = (bool)value; break;
+				case Property.BypassReverbZones: target.bypassReverbZones = (bool)value; break;
+				case Property.DopplerLevel: target.dopplerLevel = (float)value; break;
+				case Property.Spread: target.spread = (float)value; break;
+				case Property.Priority: target.priority = (int)value; break;
+				case Property.Mute: target.mute = (bool)value; break;
+				case Property.MinDistance: target.minDistance = (float)value; break;
+				case Property.MaxDistance: target.maxDistance = (float)value; break;
+			}
 		}
 
-		public override bool HasReference(IVariable variable)
+		public override void UpgradeLegacyData()
 		{
-          if (ReferenceEquals(audioSourceData.VarRef, variable) || ReferenceEquals(inOutVar, variable))
-				return true;
-
-			return false;
+			base.UpgradeLegacyData();
+			CarryOldTarget(ref _oldAudioSourceVar);
 		}
 	}
 }
