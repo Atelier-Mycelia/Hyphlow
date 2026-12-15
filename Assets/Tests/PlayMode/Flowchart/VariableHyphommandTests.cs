@@ -166,6 +166,120 @@ namespace VScriptingTests.FlowchartLifecycle
         }
 
         [UnityTest]
+        public IEnumerator FromString_ParsesIntoAnIntegerAndAFloat()
+        {
+            var source = _flowchart.AddNewVariableOfContentType<string>("text", "");
+            source.BoxedValue = "7.9";
+            var whole = (IVariable<int>)_flowchart.AddNewVariableOfContentType<int>("whole", 0);
+            var fraction = (IVariable<float>)_flowchart.AddNewVariableOfContentType<float>("fraction", 0f);
+            AddFromString(source, whole);
+            AddFromString(source, fraction);
+
+            yield return Run();
+
+            Assert.AreEqual(7, whole.Value);
+            Assert.AreEqual(7.9f, fraction.Value, 0.001f);
+        }
+
+        private void AddFromString(IVariable source, IVariable target)
+        {
+            var command = new FromString();
+            ((VariableReference)Get(command, "_sourceString")).Variable = source;
+            ((VariableReference)Get(command, "_outValue")).Variable = target;
+            Add(command);
+        }
+
+        [UnityTest]
+        public IEnumerator ToString_FormatsTheTargetIntoAString()
+        {
+            var number = _flowchart.AddNewVariableOfContentType<float>("number", 3.14159f);
+            var text = (IVariable<string>)_flowchart.AddNewVariableOfContentType<string>("text", "");
+            var command = new ToString();
+            ((VariableReference)Get(command, "_targetVariable")).Variable = number;
+            ((VariableReference)Get(command, "_outValue")).Variable = text;
+            ((StringData)Get(command, "_format")).Value = "0.00";
+            Add(command);
+
+            yield return Run();
+
+            Assert.AreEqual("3.14", text.Value);
+        }
+
+        [UnityTest]
+        public IEnumerator ToString_WithoutVariables_WarnsOnceAndContinues()
+        {
+            Add(new ToString());
+            Add(new RecordingHyphommand { label = "after" });
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("ToString"));
+
+            yield return Run();
+
+            Assert.AreEqual("after", string.Join(",", RecordingCommand.Log));
+        }
+
+        [UnityTest]
+        public IEnumerator StringToFloat_StoresTheNumber_AndTreatsALonePeriodAsZero()
+        {
+            var result = (IVariable<float>)_flowchart.AddNewVariableOfContentType<float>("result", 5f);
+            var command = new StringToFloat();
+            ((StringData)Get(command, "_input")).Value = "2.5";
+            ((VariableReference)Get(command, "_output")).Variable = result;
+            Add(command);
+            yield return Run();
+            Assert.AreEqual(2.5f, result.Value, 0.001f);
+
+            ((StringData)Get(command, "_input")).Value = ".";
+            yield return Run();
+            Assert.AreEqual(0f, result.Value);
+        }
+
+        [UnityTest]
+        public IEnumerator StringToFloat_WithBadText_LogsAnErrorAndKeepsTheValue()
+        {
+            var result = (IVariable<float>)_flowchart.AddNewVariableOfContentType<float>("result", 5f);
+            var command = new StringToFloat();
+            ((StringData)Get(command, "_input")).Value = "abc";
+            ((VariableReference)Get(command, "_output")).Variable = result;
+            Add(command);
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("abc"));
+
+            yield return Run();
+
+            Assert.AreEqual(5f, result.Value);
+        }
+
+        [UnityTest]
+        public IEnumerator TextToFloat_ReadsTheNumberFromAText()
+        {
+            var textHolder = new GameObject("TextHolder");
+            textHolder.AddComponent<UnityEngine.UI.Text>().text = "4.25";
+            var result = (IVariable<float>)_flowchart.AddNewVariableOfContentType<float>("result", 0f);
+            var command = new TextToFloat();
+            ((GameObjectData)Get(command, "_hasTextField")).Value = textHolder;
+            ((VariableReference)Get(command, "_output")).Variable = result;
+            Add(command);
+
+            yield return Run();
+
+            UnityObj.DestroyImmediate(textHolder);
+            Assert.AreEqual(4.25f, result.Value, 0.001f);
+        }
+
+        [UnityTest]
+        public IEnumerator ReadTextFile_StoresTheFileContents()
+        {
+            var text = (IVariable<string>)_flowchart.AddNewVariableOfContentType<string>("text", "");
+            var command = new ReadTextFile();
+            Set(command, "_textFile", new TextAsset("hello file"));
+            ((VariableReference)Get(command, "_stringVariable")).Variable = text;
+            Add(command);
+
+            yield return Run();
+
+            Assert.AreEqual("hello file", text.Value);
+        }
+
+        [UnityTest]
         public IEnumerator Reset_PutsVariablesBack()
         {
             var variable = (IVariable<int>)_flowchart.AddNewVariableOfContentType<int>("score", 2);

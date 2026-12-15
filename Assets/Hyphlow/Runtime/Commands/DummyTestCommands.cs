@@ -79,6 +79,16 @@ namespace AtMycelia.Hyphlow.RuntimeTesting
     }
 
     /// <summary>
+    /// A command that still points straight at a legacy Variable component, as old commands
+    /// without an upgrade path do.
+    /// </summary>
+    [CommandInfo("Test", "Legacy Direct Float User", "Holds a legacy variable directly", VisibleToUser = false)]
+    public class LegacyDirectFloatUser : Command
+    {
+        [UnityEngine.SerializeField] protected FloatVariable output;
+    }
+
+    /// <summary>
     /// A conditional that answers with a set value, for testing If/Else/loop structure without variables.
     /// </summary>
     [Serializable]

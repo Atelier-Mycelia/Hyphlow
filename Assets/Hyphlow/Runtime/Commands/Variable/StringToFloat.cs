@@ -1,61 +1,77 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
-    [CommandInfo("Variable", 
-        "StringToFloat",
-        "Converts a string into a float")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class StringToFloat : Command
+    /// <summary>
+    /// Converts a string into a float.
+    /// </summary>
+    [Serializable]
+    [CommandInfo("Variable",
+                 "StringToFloat",
+                 "Converts a string into a float",
+                 priority: 1)]
+    public class StringToFloat : Hyphommand
     {
-        [SerializeField] [FormerlySerializedAs("input")]
-protected StringData input;
-        [SerializeField] [VariableProperty(typeof(FloatVariable))]
-[FormerlySerializedAs("output")]
-        protected FloatVariable output;
+        [SerializeField] protected StringData _input = new StringData();
+
+        [Tooltip("Where the float gets stored.")]
+        [ContentTypeConstraint(typeof(float), typeof(double))]
+        [SerializeField] protected VariableReference _output = new VariableReference();
 
         protected override void RefreshVariableDataCache()
         {
             base.RefreshVariableDataCache();
-            _variableDataCache.Add(input);
+            _variableDataCache.Add(_input);
         }
-
 
         public override void OnEnter()
         {
             base.OnEnter();
 
-            float result;
-            string stringToWorkWith = input.Value;
+            if (_output.Variable == null)
+            {
+                _logMessage = $"{LocationIdentifier}: no output variable selected.";
+                Debug.LogWarning(_logMessage);
+                Continue();
+                return;
+            }
+
+            string stringToWorkWith = _input.Value;
 
             // Even InputFields that allow only numbers can have text that consists only of a period.
             if (stringToWorkWith == ".")
             {
-                result = 0;
-                output.Value = result;
+                _output.SetValue(0f);
+            }
+            else if (float.TryParse(stringToWorkWith, out float result))
+            {
+                _output.SetValue(result);
             }
             else
             {
-                
-                bool parseSuccess = float.TryParse(stringToWorkWith, out result);
-
-                if (parseSuccess)
-                {
-                    output.Value = result;
-                }
-                else
-                {
-                    string format = "StringToFloat Command in Block {0} of {1}'s Flowchart: input does not have a valid string to convert to a float.";
-                    string errorMessage = string.Format(format, this.ParentBlock.BlockName,
-                        this.gameObject.name);
-                    Debug.LogError(errorMessage);
-                }
+                _logMessage = $"{LocationIdentifier}: '{stringToWorkWith}' is not a valid " +
+                    "string to convert to a float.";
+                Debug.LogError(_logMessage);
             }
 
             Continue();
+        }
+
+        public override string GetSummary()
+        {
+            if (_output.Variable == null)
+            {
+                return "Error: Output variable not selected";
+            }
+
+            return $"{_output.VarKey} = float of {_input.Value}";
+        }
+
+        public override bool HasReference(IVariable variable)
+        {
+            return ReferenceEquals(_output.Variable, variable) ||
+                ReferenceEquals(_input.VarRef, variable);
         }
     }
 }

@@ -62,6 +62,12 @@ namespace VScriptingTests.Infrastructure
                 .SetValue(target, value);
         }
 
+        private static object GetPrivate(object target, string field)
+        {
+            return target.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)
+                .GetValue(target);
+        }
+
         private SerializedProperty PocoProperty(int index, string path)
         {
             var serialized = new SerializedObject(_block);
@@ -322,6 +328,38 @@ namespace VScriptingTests.Infrastructure
             Assert.IsInstanceOf<RandomInteger>(_block.CommandList[0]);
             Assert.AreEqual(before, _block.CommandList[0].GetSummary());
             StringAssert.Contains("between 2 and 9", before);
+        }
+
+        [Test]
+        public void StringCommandsKeepTheirVariablesAndText()
+        {
+            var text = _flowchart.AddNewVariableOfContentType<string>("text", "");
+            text.Key = "text";
+            var number = _flowchart.AddNewVariableOfContentType<float>("number", 0f);
+            number.Key = "number";
+
+            var parse = AddLegacy<Legacy.StringToFloat>();
+            SetPrivate(parse, "input", new StringData("1.5"));
+            var output = new VariableReference();
+            output.Variable = number;
+            SetPrivate(parse, "_output", output);
+
+            var toString = AddLegacy<Legacy.ToString>();
+            var target = new VariableReference();
+            target.Variable = number;
+            var out2 = new VariableReference();
+            out2.Variable = text;
+            SetPrivate(toString, "_targetVariable", target);
+            SetPrivate(toString, "_outValue", out2);
+            string before = toString.GetSummary();
+
+            Migrate();
+
+            var parsed = (StringToFloat)_block.CommandList[0];
+            Assert.AreEqual("1.5", ((StringData)GetPrivate(parsed, "_input")).Value);
+            Assert.AreSame(number, ((VariableReference)GetPrivate(parsed, "_output")).Variable);
+            Assert.IsInstanceOf<ToString>(_block.CommandList[1]);
+            Assert.AreEqual(before, _block.CommandList[1].GetSummary());
         }
 
         [Test]

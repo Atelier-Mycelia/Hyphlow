@@ -187,6 +187,52 @@ namespace AtMycelia.Hyphlow.EditorExt
                     Hyphommand = typeof(RandomFloat),
                     Fields = RandomFields
                 },
+                [typeof(Legacy.FromString)] = new Conversion
+                {
+                    Hyphommand = typeof(FromString),
+                    Fields = new[]
+                    {
+                        ("_sourceString", "_sourceString"),
+                        ("_outValue", "_outValue")
+                    }
+                },
+                [typeof(Legacy.ToString)] = new Conversion
+                {
+                    Hyphommand = typeof(ToString),
+                    Fields = new[]
+                    {
+                        ("_targetVariable", "_targetVariable"),
+                        ("_outValue", "_outValue"),
+                        ("_format", "_format")
+                    }
+                },
+                [typeof(Legacy.StringToFloat)] = new Conversion
+                {
+                    Hyphommand = typeof(StringToFloat),
+                    Fields = new[]
+                    {
+                        ("input", "_input"),
+                        ("_output", "_output")
+                    }
+                },
+                [typeof(Legacy.TextToFloat)] = new Conversion
+                {
+                    Hyphommand = typeof(TextToFloat),
+                    Fields = new[]
+                    {
+                        ("hasTextField", "_hasTextField"),
+                        ("_output", "_output")
+                    }
+                },
+                [typeof(Legacy.ReadTextFile)] = new Conversion
+                {
+                    Hyphommand = typeof(ReadTextFile),
+                    Fields = new[]
+                    {
+                        ("textFile", "_textFile"),
+                        ("_stringVariable", "_stringVariable")
+                    }
+                },
                 [typeof(Legacy.LoadScene)] = new Conversion
                 {
                     Hyphommand = typeof(LoadScene),

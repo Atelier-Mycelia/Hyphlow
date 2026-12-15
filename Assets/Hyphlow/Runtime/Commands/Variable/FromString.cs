@@ -1,7 +1,5 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
@@ -10,39 +8,35 @@ namespace AtMycelia.Hyphlow
     /// </summary>
     [CommandInfo("Variable",
                  "From String",
-                 "Attempts to parse a string into a given fungus variable type, such as integer or float")]
-    [AddComponentMenu("")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class FromString : Command
+                 "Attempts to parse a string into a given fungus variable type, such as integer or float",
+                 priority: 1)]
+    [Serializable]
+    public class FromString : Hyphommand
     {
         [Tooltip("Source of string data to parse into another variables value")]
-        [VariableProperty(typeof(StringVariable))]
-        [SerializeField] [FormerlySerializedAs("sourceString")]
-protected StringVariable sourceString;
+        [ContentTypeConstraint(typeof(string))]
+        [SerializeField] protected VariableReference _sourceString = new VariableReference();
 
         [Tooltip("The variable type to be parsed and value stored within")]
-        [VariableProperty(typeof(IntegerVariable), typeof(FloatVariable))]
-        [SerializeField] [FormerlySerializedAs("outValue")]
-protected Variable outValue;
+        [ContentTypeConstraint(typeof(int), typeof(float), typeof(double))]
+        [SerializeField] protected VariableReference _outValue = new VariableReference();
 
         public override void OnEnter()
         {
-            if (sourceString != null && outValue != null)
+            bool canParse = _sourceString.Variable != null && _outValue.Variable != null;
+            if (canParse)
             {
-                double asDouble = System.Convert.ToDouble(sourceString.Value, System.Globalization.CultureInfo.CurrentCulture);
+                string text = _sourceString.Variable.BoxedValue as string;
+                double asDouble = System.Convert.ToDouble(text,
+                    System.Globalization.CultureInfo.CurrentCulture);
 
-                IntegerVariable intOutVar = outValue as IntegerVariable;
-                if (intOutVar != null)
+                if (_outValue.VarContentType == typeof(int))
                 {
-                    intOutVar.Value = (int)asDouble;
+                    _outValue.SetValue((int)asDouble);
                 }
                 else
                 {
-                    FloatVariable floatOutVar = outValue as FloatVariable;
-                    if (floatOutVar != null)
-                    {
-                        floatOutVar.Value = (float)asDouble;
-                    }
+                    _outValue.SetValue(asDouble);
                 }
             }
 
@@ -51,22 +45,23 @@ protected Variable outValue;
 
         public override string GetSummary()
         {
-            if (sourceString == null)
+            if (_sourceString.Variable == null)
             {
                 return "Error: No source string selected";
             }
 
-            if (outValue == null)
+            if (_outValue.Variable == null)
             {
                 return "Error: No type and storage variable selected";
             }
 
-            return outValue.Key + ".Parse " + sourceString.Key;
+            return _outValue.VarKey + ".Parse " + _sourceString.VarKey;
         }
 
         public override bool HasReference(IVariable variable)
         {
-            return ReferenceEquals(variable, sourceString) || ReferenceEquals(variable,  outValue);
+            return ReferenceEquals(variable, _sourceString.Variable) ||
+                ReferenceEquals(variable, _outValue.Variable);
         }
 
         public override Color GetButtonColor()
