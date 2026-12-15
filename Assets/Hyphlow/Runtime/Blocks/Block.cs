@@ -1064,6 +1064,28 @@ namespace AtMycelia.Hyphlow
             return result;
         }
 
+        /// <summary>
+        /// Moves a command to a new place in the list. <paramref name="toIndex"/> is where it
+        /// ends up, counted as if it had been taken out first.
+        /// </summary>
+        public virtual bool MoveCommand(int fromIndex, int toIndex)
+        {
+            List<ICommand> allCommands = AllCommands;
+            bool inRange = fromIndex >= 0 && fromIndex < allCommands.Count &&
+                toIndex >= 0 && toIndex < allCommands.Count;
+            if (!inRange)
+            {
+                return false;
+            }
+
+            ICommand moving = allCommands[fromIndex];
+            allCommands.RemoveAt(fromIndex);
+            allCommands.Insert(toIndex, moving);
+            WriteBackCommands();
+            Refresh();
+            return true;
+        }
+
         public virtual void ReplaceCommandAtIndex(sbyte index, ICommand newCommand)
         {
             if (index >= AllCommands.Count)

@@ -52,6 +52,11 @@ namespace AtMycelia.Hyphlow
         string GetSearchableContent();
         string GetHelpText();
 
+        /// <summary>
+        /// The color of the command's entry in editor lists.
+        /// </summary>
+        UnityEngine.Color GetButtonColor();
+
         bool OpenBlock();
         bool CloseBlock();
 
