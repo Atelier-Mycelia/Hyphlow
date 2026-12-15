@@ -23,17 +23,39 @@ namespace AtMycelia.Hyphlow.EditorExt
         {
             Undo.IncrementCurrentGroup();
             _editGroup = Undo.GetCurrentGroup();
+            CaptureBaseline();
             SetPending(false);
         }
 
         /// <summary>
-        /// Whether there are edits that Apply hasn't written yet.
+        /// Whether the Block differs from how it was when the window opened on it or last applied.
         /// </summary>
         public bool HasPendingEdits => hasUnsavedChanges;
 
-        private void MarkPending()
+        // What the Block looked like when the window opened on it or last applied; "pending" means
+        // it differs from this
+        private BlockState _baseline;
+
+        private void CaptureBaseline()
         {
-            SetPending(true);
+            _baseline = _block != null ?
+                BlockState.Capture(_block) :
+                null;
+        }
+
+        /// <summary>
+        /// Looks at the Block itself: edits are pending only if it differs from the baseline, so
+        /// nothing that merely fired an event (or set a value to what it was) counts.
+        /// </summary>
+        internal void RefreshPending()
+        {
+            SetPending(_baseline != null && _baseline.DiffersFromSource());
+        }
+
+        // For bound fields, which write to the Block just after their events go out
+        private void RefreshPendingSoon()
+        {
+            _root?.schedule.Execute(RefreshPending);
         }
 
         private void SetPending(bool pending)
@@ -77,6 +99,7 @@ namespace AtMycelia.Hyphlow.EditorExt
 
             Undo.RevertAllDownToGroup(_editGroup);
             _serialized?.Update();
+            CaptureBaseline();
             SetPending(false);
             RefreshAll();
             BlockWindowSignals.EditsDiscarded(this, _block);
@@ -121,6 +144,7 @@ namespace AtMycelia.Hyphlow.EditorExt
 
             _serialized?.Update();
             RefreshAll();
+            RefreshPending();
         }
 
         #endregion Staging
@@ -183,7 +207,7 @@ namespace AtMycelia.Hyphlow.EditorExt
             EditorUtility.SetDirty(_block);
             PrefabUtility.RecordPrefabInstancePropertyModifications(_block);
             _serialized.Update();
-            MarkPending();
+            RefreshPending();
             RefreshRows();
         }
 
@@ -340,21 +364,59 @@ namespace AtMycelia.Hyphlow.EditorExt
         /// </summary>
         private List<KeyValuePair<Type, CommandInfoAttribute>> GetAddableCommands()
         {
-            var types = new List<Type>();
-            types.AddRange(TypeCache.GetTypesDerivedFrom<Command>().Where(t => !t.IsAbstract));
-            types.AddRange(TypeCache.GetTypesDerivedFrom<Hyphommand>().Where(t => !t.IsAbstract));
+            var types = AllInstantiatableCmdTypes();
+            
+            var cmdInfoAttrs = BlockEditor.GetFilteredCommandInfoAttribute(types);
+            
+            IReadOnlyList<string> hiddenByUserRequest = GetHiddenByUserReq();
 
             List<KeyValuePair<Type, CommandInfoAttribute>> filtered =
-                BlockEditor.GetFilteredCommandInfoAttribute(types).ToList();
+                cmdInfoAttrs.ToList();
             filtered.Sort(BlockEditor.CompareCommandAttributes);
+            filtered.RemoveAll(ShouldBeHiddenFromUser);
+            bool ShouldBeHiddenFromUser(KeyValuePair<Type, CommandInfoAttribute> pair)
+            {
+                var attr = pair.Value;
+                bool weWantItHidden = !attr.VisibleToUser;
+                bool userWantsItHidden = hiddenByUserRequest != null && 
+                hiddenByUserRequest.Contains(attr.CommandName);
+                return !attr.VisibleToUser || userWantsItHidden;
+            }
+            
+            return filtered;
+        }
 
-            Flowchart flowchart = _block != null ?
+        internal static List<Type> AllInstantiatableCmdTypes()
+        {
+            var allLegacyCmdTypes = TypeCache.GetTypesDerivedFrom<Command>();
+            var allHyphommandTypes = TypeCache.GetTypesDerivedFrom<Hyphommand>();
+
+            var allConcreteLegacyTypes = allLegacyCmdTypes.Where(t => !t.IsAbstract);
+            var allConcreteHyphommandTypes = allHyphommandTypes.Where(t => !t.IsAbstract);
+            
+            var result = new List<Type>();
+            result.AddRange(allConcreteLegacyTypes);
+            result.AddRange(allConcreteHyphommandTypes);
+
+            return result;
+        }
+
+        /// <summary>
+        /// The elements are the Command names.
+        /// </summary>
+        internal IReadOnlyList<string> GetHiddenByUserReq()
+        {
+            Flowchart fc = _block != null ?
                 _block.GetFlowchart() :
                 null;
-            IReadOnlyList<string> hidden = flowchart?.EditorQol?.CommandsToHide;
-            filtered.RemoveAll(pair => !pair.Value.VisibleToUser ||
-                (hidden != null && hidden.Contains(pair.Value.CommandName)));
-            return filtered;
+            IReadOnlyList<string> result = null;
+            if (fc != null && fc.EditorQol != null)
+            {
+                var edQol = fc.EditorQol;
+                result = edQol.CommandsToHide;
+            }
+            result ??= new List<string>();
+            return result;
         }
 
         #endregion Add menu

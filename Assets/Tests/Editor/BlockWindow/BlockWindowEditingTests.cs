@@ -212,5 +212,33 @@ namespace VScriptingTests.BlockWindowTests
             Assert.AreSame(other, _window.TargetBlock);
             Assert.AreEqual(2, _window.Rows.Count);
         }
+
+        [Test]
+        public void JustOpening_LeavesNoPendingEdits_NoMatterHowOftenItRechecks()
+        {
+            AddLegacy("a");
+            AddPoco("b");
+            OpenWindow();
+
+            _window.RefreshPending();
+            _window.RefreshPending();
+
+            Assert.IsFalse(_window.HasPendingEdits);
+        }
+
+        [Test]
+        public void ChangeToTheBlockMadeOutsideTheWindow_IsPending_UntilItIsPutBack()
+        {
+            AddPoco("a");
+            OpenWindow();
+
+            _block.BlockName = "Renamed";
+            _window.RefreshPending();
+            Assert.IsTrue(_window.HasPendingEdits);
+
+            _block.BlockName = "TestBlock";
+            _window.RefreshPending();
+            Assert.IsFalse(_window.HasPendingEdits);
+        }
     }
 }

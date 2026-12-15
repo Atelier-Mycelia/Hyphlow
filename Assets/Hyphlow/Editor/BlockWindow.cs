@@ -198,14 +198,15 @@ namespace AtMycelia.Hyphlow.EditorExt
             _descriptionField?.RegisterValueChangedCallback(evt =>
             {
                 RefreshDescriptionPreview(evt.newValue);
-                MarkPending();
+                RefreshPendingSoon();
             });
 
-            // The bound header fields change the Block directly, so the window only has to notice
-            _root.Q<TextField>("BlockNameField")?.RegisterValueChangedCallback(_ => MarkPending());
-            _scopeField?.RegisterValueChangedCallback(_ => MarkPending());
-            _root.Q<IntegerField>("LoadPriorityField")?.RegisterValueChangedCallback(_ => MarkPending());
-            _root.Q<Toggle>("IncludeInSavesToggle")?.RegisterValueChangedCallback(_ => MarkPending());
+            // The bound header fields change the Block directly, so the window only has to notice.
+            // Binding sets them too, which is why this compares values instead of trusting the event
+            _root.Q<TextField>("BlockNameField")?.RegisterValueChangedCallback(_ => RefreshPendingSoon());
+            _scopeField?.RegisterValueChangedCallback(_ => RefreshPendingSoon());
+            _root.Q<IntegerField>("LoadPriorityField")?.RegisterValueChangedCallback(_ => RefreshPendingSoon());
+            _root.Q<Toggle>("IncludeInSavesToggle")?.RegisterValueChangedCallback(_ => RefreshPendingSoon());
         }
 
         private void RefreshDescriptionPreview(string description)
@@ -608,7 +609,7 @@ namespace AtMycelia.Hyphlow.EditorExt
 
             if (EditorGUI.EndChangeCheck())
             {
-                MarkPending();
+                RefreshPending();
                 RefreshSelectedRow();
             }
         }
@@ -683,7 +684,7 @@ namespace AtMycelia.Hyphlow.EditorExt
             bool changed = _serialized.ApplyModifiedProperties();
             if (changed)
             {
-                MarkPending();
+                RefreshPending();
             }
 
             return changed;
