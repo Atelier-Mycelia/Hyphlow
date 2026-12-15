@@ -1,63 +1,58 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Stops executing the named Block.
     /// </summary>
-    [CommandInfo("Flow", 
-                 "Stop Block", 
-                 "Stops executing the named Block")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class StopBlock : Command, IBlockCaller
+    [Serializable]
+    [CommandInfo("Flow",
+                 "Stop Block",
+                 "Stops executing the named Block",
+                 priority: 1)]
+    public class StopBlock : Hyphommand, IBlockCaller
     {
         [Tooltip("Flowchart containing the Block. If none is specified, the parent Flowchart is used.")]
-        [SerializeField] [FormerlySerializedAs("flowchart")]
-protected Flowchart flowchart;
+        [SerializeField] protected Flowchart _flowchart;
 
         [Tooltip("Name of the Block to stop")]
-        [SerializeField] [FormerlySerializedAs("blockName")]
-protected StringData blockName = new StringData("");
+        [SerializeField] protected StringData _blockName = new StringData("");
 
-        public string GetLocationIdentifier()
+        protected override void RefreshVariableDataCache()
         {
-            return LocationIdentifier;
+            base.RefreshVariableDataCache();
+            _variableDataCache.Add(_blockName);
         }
-
-        #region Public members
 
         public override void OnEnter()
         {
-            if (blockName.Value == "")
+            base.OnEnter();
+            if (_blockName.Value == "")
             {
                 Continue();
+                return;
             }
 
-            if (flowchart == null)
+            Flowchart flowchart = _flowchart != null ?
+                _flowchart :
+                GetFlowchart();
+            IBlock block = flowchart != null ?
+                flowchart.GetBlock(_blockName.Value) :
+                null;
+
+            if (block != null && block.IsExecuting)
             {
-                flowchart = (Flowchart)GetFlowchart();
+                block.Stop();
             }
-
-            var block = flowchart.GetBlock(blockName.Value);
-            if (block == null ||
-                !block.IsExecuting)
-            {
-                Continue();
-            }
-
-            block.Stop();
-
             Continue();
         }
 
         public override string GetSummary()
         {
-            return blockName;
+            return _blockName.Value;
         }
-            
+
         public override Color GetButtonColor()
         {
             return new Color32(253, 253, 150, 255);
@@ -65,16 +60,17 @@ protected StringData blockName = new StringData("");
 
         public override bool HasReference(IVariable variable)
         {
-            return ReferenceEquals(blockName.VarRef, variable) || base.HasReference(variable);
+            return ReferenceEquals(_blockName.VarRef, variable) || base.HasReference(variable);
         }
 
         public bool MayCallBlock(IBlock block)
         {
-            if(flowchart != null)
-                return block == flowchart.GetBlock(blockName.Value);
-            return false;
-        }
+            if (_flowchart == null)
+            {
+                return false;
+            }
 
-        #endregion
+            return block == _flowchart.GetBlock(_blockName.Value);
+        }
     }
 }

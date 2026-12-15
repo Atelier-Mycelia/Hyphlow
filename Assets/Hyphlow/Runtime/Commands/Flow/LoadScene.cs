@@ -1,8 +1,6 @@
 using AtMycelia.Amanita;
+using System;
 using UnityEngine;
-using UnityEngine.Serialization;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
@@ -10,25 +8,23 @@ namespace AtMycelia.Hyphlow
     /// Loads a new Unity scene and displays an optional loading image. This is useful
     /// for splitting a large game across multiple scene files to reduce peak memory
     /// usage. Previously loaded assets will be released before loading the scene to free up memory.
-    /// The scene to be loaded must be added to the scene list in Build Settings.")]
+    /// The scene to be loaded must be added to the scene list in Build Settings.
     /// </summary>
-    [CommandInfo("Flow", 
-                 "Load Scene", 
+    [Serializable]
+    [CommandInfo("Flow",
+                 "Load Scene",
                  "Loads a new Unity scene and displays an optional loading image. This is useful " +
                  "for splitting a large game across multiple scene files to reduce peak memory " +
-                 "usage. Previously loaded assets will be released before loading the scene to free up memory." +
-                 "The scene to be loaded must be added to the scene list in Build Settings.")]
-    [AddComponentMenu("")]
-    [ExecuteInEditMode]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class LoadScene : Command
+                 "usage. Previously loaded assets will be released before loading the scene to free up memory. " +
+                 "The scene to be loaded must be added to the scene list in Build Settings.",
+                 priority: 1)]
+    public class LoadScene : Hyphommand
     {
         [Tooltip("Name of the scene to load. The scene must also be added to the build settings.")]
         [SerializeField] protected StringData _sceneName = new StringData("");
 
         [Tooltip("Image to display while loading the scene")]
-        [SerializeField] [FormerlySerializedAs("loadingImage")]
-protected Texture2D loadingImage;
+        [SerializeField] protected Texture2D _loadingImage;
 
         protected override void RefreshVariableDataCache()
         {
@@ -36,11 +32,11 @@ protected Texture2D loadingImage;
             _variableDataCache.Add(_sceneName);
         }
 
-        #region Public members
-
         public override void OnEnter()
         {
-            SceneLoader.LoadScene(_sceneName.Value, loadingImage);
+            base.OnEnter();
+            // No Continue: the scene load takes over from here
+            SceneLoader.LoadScene(_sceneName.Value, _loadingImage);
         }
 
         public override string GetSummary()
@@ -49,7 +45,6 @@ protected Texture2D loadingImage;
             {
                 return "Error: No scene name selected";
             }
-
             return _sceneName.Value;
         }
 
@@ -63,23 +58,5 @@ protected Texture2D loadingImage;
             return ReferenceEquals(_sceneName.VarRef, variable) ||
                 base.HasReference(variable);
         }
-
-        #endregion
-
-        #region Backwards compatibility
-
-        [HideInInspector] [FormerlySerializedAs("sceneName")] public string sceneNameOLD = "";
-
-        protected override void OnEnable()
-        {
-            base.OnEnable();
-            if (sceneNameOLD != "")
-            {
-                _sceneName.Value = sceneNameOLD;
-                sceneNameOLD = "";
-            }
-        }
-
-        #endregion
     }
 }
