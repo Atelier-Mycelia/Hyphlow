@@ -39,7 +39,7 @@ namespace AtMycelia.Hyphlow
             for (int i = 0; i < commandList.Count; i++)
             {
                 var command = commandList[i];
-                Label label = command as Label;
+                ILabel label = command as ILabel;
                 if (label != null && label.Key == _targetLabel.Value)
                 {
                     Continue(label.CommandIndex + 1);
@@ -83,7 +83,7 @@ namespace AtMycelia.Hyphlow
 
         #region Backwards compatibility
 
-        [HideInInspector] [FormerlySerializedAs("targetLabel")] public Label targetLabelOLD;
+        [HideInInspector] [FormerlySerializedAs("targetLabel")] public Legacy.Label targetLabelOLD;
 
         protected override void OnEnable()
         {

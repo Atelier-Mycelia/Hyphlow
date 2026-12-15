@@ -12,7 +12,7 @@ namespace AtMycelia.Hyphlow
     public abstract class Condition : Command
     {
         public override bool NonStandardPaste => true;
-        protected End _endCommand;
+        protected Legacy.End _endCommand;
      
         public override void OnEnter()
         {
@@ -90,7 +90,7 @@ namespace AtMycelia.Hyphlow
         }
 
                
-        protected End FindOurEndCommand()
+        protected Legacy.End FindOurEndCommand()
         {
             return FindMatchingEndCommand(this);
         }
@@ -100,7 +100,7 @@ namespace AtMycelia.Hyphlow
         /// </summary>
         /// <param name="startCommand"></param>
         /// <returns>Mathcing End Command or null if not found</returns>
-        public static End FindMatchingEndCommand(Command startCommand)
+        public static Legacy.End FindMatchingEndCommand(Command startCommand)
         {
             if (UnityNull.IsNullOrDestroyed(startCommand.ParentBlock))
                 return null;
@@ -112,9 +112,9 @@ namespace AtMycelia.Hyphlow
 
                 if (command.IndentLevel == indent)
                 {
-                    if (command is End)
+                    if (command is Legacy.End)
                     {
-                        return command as End;
+                        return command as Legacy.End;
                     }
                 }
                 else if (command.IndentLevel < indent)
@@ -207,16 +207,16 @@ namespace AtMycelia.Hyphlow
                 // Find next command at same indent level as this If command
                 // Skip disabled commands, comments & labels
                 if (!((Command)nextCommand).Enabled || 
-                    nextCommand.GetType() == typeof(Comment) ||
-                    nextCommand.GetType() == typeof(Label) ||
+                    nextCommand.GetType() == typeof(Legacy.Comment) ||
+                    nextCommand.GetType() == typeof(Legacy.Label) ||
                     nextCommand.IndentLevel != _indentLevel)
                 {
                     continue;
                 }
 
                 System.Type type = nextCommand.GetType();
-                if (type == typeof(Else) ||
-                    type == typeof(End))
+                if (type == typeof(Legacy.Else) ||
+                    type == typeof(Legacy.End))
                 {
                     if (i >= ParentBlock.CommandList.Count - 1)
                     {

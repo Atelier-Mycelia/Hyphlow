@@ -64,7 +64,7 @@ namespace VScriptingTests.Infrastructure
 			Assert.IsInstanceOf<NumberMuscariable>(flowchart.GetVariable("rate"));
 			Assert.IsInstanceOf<GameStarted>(flowchart.GetComponent<Block>().EventHandler);
 
-			var duration = new SerializedObject(flowchart.GetComponent<Wait>())
+			var duration = new SerializedObject(flowchart.GetComponent<AtMycelia.Hyphlow.Legacy.Wait>())
 				.FindProperty("_duration._backingVarRef");
 			Assert.AreEqual(flowchart.GetVariable(Key).ItemId,
 				duration.FindPropertyRelative("_itemId").intValue, "The link was lost.");
@@ -146,8 +146,8 @@ namespace VScriptingTests.Infrastructure
 				.GetValue(flowchart);
 			listed.Add(legacy);
 
-			var wait = holder.AddComponent<Wait>();
-			var duration = (FloatData)typeof(Wait)
+			var wait = holder.AddComponent<AtMycelia.Hyphlow.Legacy.Wait>();
+			var duration = (FloatData)typeof(AtMycelia.Hyphlow.Legacy.Wait)
 				.GetField("_duration", BindingFlags.Instance | BindingFlags.NonPublic)
 				.GetValue(wait);
 			duration.floatRef = legacy;

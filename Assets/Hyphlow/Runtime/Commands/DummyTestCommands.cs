@@ -69,4 +69,49 @@ namespace AtMycelia.Hyphlow.RuntimeTesting
             return label;
         }
     }
+
+    /// <summary>
+    /// A conditional that answers with a set value, for testing If/Else/loop structure without variables.
+    /// </summary>
+    [Serializable]
+    [CommandInfo("Test", "Scripted If", "Answers with a set value", VisibleToUser = false)]
+    public class ScriptedIfHyphommand : ConditionHyphommand
+    {
+        public bool result;
+
+        protected override bool EvaluateCondition()
+        {
+            return result;
+        }
+    }
+
+    [Serializable]
+    [CommandInfo("Test", "Scripted Else If", "Answers with a set value", VisibleToUser = false)]
+    public class ScriptedElseIfHyphommand : ScriptedIfHyphommand
+    {
+        public override bool IsElseIf => true;
+
+        public override bool CloseBlock()
+        {
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Loops the set number of times.
+    /// </summary>
+    [Serializable]
+    [CommandInfo("Test", "Scripted While", "Loops a set number of times", VisibleToUser = false)]
+    public class ScriptedWhileHyphommand : ConditionHyphommand
+    {
+        public int times = 1;
+        [NonSerialized] private int _passes;
+
+        public override bool IsLooping => true;
+
+        protected override bool EvaluateCondition()
+        {
+            return _passes++ < times;
+        }
+    }
 }

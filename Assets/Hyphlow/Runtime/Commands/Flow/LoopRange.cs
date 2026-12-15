@@ -1,65 +1,67 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Loop over a fixed integer range, similar to a common for loop.
     /// </summary>
+    [Serializable]
     [CommandInfo("Flow",
                  "Loop Range",
-                 "Loop over a fixed integer range, similar to a common for loop.")]
+                 "Loop over a fixed integer range, similar to a common for loop.",
+                 priority: 1)]
     [CommandInfo("Flow",
                  "For",
-                 "Loop over a fixed integer range, similar to a common for loop.")]
-    [AddComponentMenu("")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class LoopRange : Condition
+                 "Loop over a fixed integer range, similar to a common for loop.",
+                 priority: 1)]
+    public class LoopRange : ConditionHyphommand
     {
         [Tooltip("Starting value for the counter variable")]
-        [SerializeField]
-[FormerlySerializedAs("startingValue")]
-        protected IntegerData startingValue;
+        [SerializeField] protected IntegerData _startingValue = new IntegerData();
 
         [Tooltip("End value for the counter variable, exclusive")]
-        [SerializeField]
-[FormerlySerializedAs("endValue")]
-        protected IntegerData endValue;
+        [SerializeField] protected IntegerData _endValue = new IntegerData();
 
         [Tooltip("Optional int var to hold the current loop counter.")]
-        [SerializeField]
-[FormerlySerializedAs("counter")]
-        protected IntegerData counter;
+        [SerializeField] protected IntegerData _counter = new IntegerData();
 
         [Tooltip("Step size for the counter, how much does it go up by each loop. Default 1")]
-        [SerializeField]
-[FormerlySerializedAs("step")]
-        protected IntegerData step = new IntegerData(1);
+        [SerializeField] protected IntegerData _step = new IntegerData(1);
 
-        #region Public members
+        public override bool IsLooping => true;
 
-        public override bool IsLooping { get { return true; } }
+        protected override void RefreshVariableDataCache()
+        {
+            base.RefreshVariableDataCache();
+            _variableDataCache.Add(_startingValue);
+            _variableDataCache.Add(_endValue);
+            _variableDataCache.Add(_counter);
+            _variableDataCache.Add(_step);
+        }
 
         protected override void PreEvaluate()
         {
-            //if we came from the end then we are already looping, if not this is first loop so prep
+            // Coming from the End means we're already looping, else this is the first pass
             if (ParentBlock.PreviousActiveCommandIndex != _endCommand.CommandIndex)
             {
-                counter.Value = startingValue.Value;
+                _counter.Value = _startingValue.Value;
+                return;
             }
-            else
-            {
-                counter.Value += (startingValue.Value <= endValue.Value ? step.Value : -step.Value);
-            }
+
+            _counter.Value += CountsUp ? StepSize : -StepSize;
         }
+
+        private bool CountsUp => _startingValue.Value <= _endValue.Value;
+
+        // A step of 0 would loop forever, and the direction comes from the range, not the sign
+        private int StepSize => Mathf.Max(1, Mathf.Abs(_step.Value));
 
         protected override bool EvaluateCondition()
         {
-            return (startingValue.Value <= endValue.Value ?
-                   counter.Value < endValue.Value :
-                   counter.Value > endValue.Value);
+            return CountsUp ?
+                _counter.Value < _endValue.Value :
+                _counter.Value > _endValue.Value;
         }
 
         protected override void OnFalse()
@@ -67,23 +69,17 @@ namespace AtMycelia.Hyphlow
             MoveToEnd();
         }
 
-        protected override void OnValidate()
+        public override string GetSummary()
         {
-            // no infinite loops
-            if (step.Value == 0)
-                step.Value = 1;
-
-            //no negative steps, we do that automatically
-            step.Value = Mathf.Abs(step.Value);
+            return $"{_startingValue.Value} to {_endValue.Value}, step {StepSize}";
         }
 
         public override bool HasReference(IVariable variable)
         {
-            return ReferenceEquals(startingValue.integerRef, variable) || ReferenceEquals(endValue.integerRef, variable) ||
-                ReferenceEquals(counter.integerRef, variable) || ReferenceEquals(step.integerRef, variable) ||
-                base.HasReference(variable);
+            return ReferenceEquals(_startingValue.VarRef, variable) ||
+                ReferenceEquals(_endValue.VarRef, variable) ||
+                ReferenceEquals(_counter.VarRef, variable) ||
+                ReferenceEquals(_step.VarRef, variable);
         }
-
-        #endregion
     }
 }

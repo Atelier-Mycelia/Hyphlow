@@ -1,19 +1,18 @@
+using System;
+using System.Collections;
 using UnityEngine;
-using UnityEngine.Serialization;
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Waits for period of time before executing the next command in the block.
     /// </summary>
-    [CommandInfo("Flow", 
-                 "Wait", 
-                 "Waits for period of time before executing the next command in the block.")]
-    [AddComponentMenu("")]
-    [ExecuteInEditMode]
-    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Wait : Command
+    [Serializable]
+    [CommandInfo("Flow",
+                 "Wait",
+                 "Waits for period of time before executing the next command in the block.",
+                 priority: 1)]
+    public class Wait : Hyphommand
     {
         [Tooltip("Duration to wait for")]
         [SerializeField] protected FloatData _duration = new FloatData(1);
@@ -24,25 +23,38 @@ namespace AtMycelia.Hyphlow
             _variableDataCache.Add(_duration);
         }
 
-        protected virtual void OnWaitComplete()
+        public override void OnEnter()
         {
+            base.OnEnter();
+            _waiting = StartCoroutine(WaitThenContinue());
+
+            // No active Flowchart to run the wait on, so there's nothing to wait with
+            if (_waiting == null)
+            {
+                Continue();
+            }
+        }
+
+        [NonSerialized] private Coroutine _waiting;
+
+        private IEnumerator WaitThenContinue()
+        {
+            yield return new WaitForSeconds(_duration.Value);
+            _waiting = null;
             Continue();
         }
 
-        #region Public members
-
-        public override void OnEnter()
+        public override void OnStopExecuting()
         {
-            Invoke (nameof(OnWaitComplete), _duration.Value);
+            StopCoroutine(_waiting);
+            _waiting = null;
         }
 
         public override string GetSummary()
         {
             string result = $"{_duration.Value} second(s)";
             IVariable varRef = _duration.VarRef;
-            bool durationIsVar = varRef != null;
-            
-            if (durationIsVar)
+            if (varRef != null)
             {
                 result = $"{varRef.Key} ({_duration.Value}) second(s)";
             }
@@ -59,23 +71,5 @@ namespace AtMycelia.Hyphlow
         {
             return ReferenceEquals(_duration.VarRef, variable) || base.HasReference(variable);
         }
-
-        #endregion
-
-        #region Backwards compatibility
-
-        [HideInInspector] [FormerlySerializedAs("duration")] public float durationOLD;
-
-        protected override void OnEnable()
-        {
-            base.OnEnable();
-            if (durationOLD != default(float))
-            {
-                _duration.Value = durationOLD;
-                durationOLD = default(float);
-            }
-        }
-
-        #endregion
     }
 }

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace AtMycelia.Hyphlow.EditorExt
 {
-    [CustomEditor (typeof(Label))]
+    [CustomEditor (typeof(Legacy.Label))]
     public class LabelEditor : CommandEditor
     {
         protected SerializedProperty _keyProp;
@@ -14,19 +14,19 @@ namespace AtMycelia.Hyphlow.EditorExt
                                       Block block)
         {
             List<string> labelKeys = new List<string>();
-            List<Label> labelObjects = new List<Label>();
+            List<Legacy.Label> labelObjects = new List<Legacy.Label>();
             
             labelKeys.Add("<None>");
             labelObjects.Add(null);
             
-            Label selectedLabel = property.objectReferenceValue as Label;
+            Legacy.Label selectedLabel = property.objectReferenceValue as Legacy.Label;
 
             int index = 0;
             int selectedIndex = 0;
             var commandList = block.CommandList;
             foreach (var command in commandList)
             {
-                Label label = command as Label;
+                Legacy.Label label = command as Legacy.Label;
                 if (label == null)
                 {
                     continue;
@@ -57,7 +57,7 @@ namespace AtMycelia.Hyphlow.EditorExt
         
         public override void DrawCommandGUI()
         {
-            Label t = target as Label;
+            Legacy.Label t = target as Legacy.Label;
 
             var flowchart = t.GetFlowchart();
             if (flowchart == null)
@@ -72,7 +72,7 @@ namespace AtMycelia.Hyphlow.EditorExt
             //keyProp.stringValue = flowchart.GetUniqueLabelKey(keyProp.stringValue, t);
             // ^Not going to enforce a unique key here. The user is supposed to enforce
             // unique keys themselves by setting up a StringVar-holding Flowchart with all the
-            // label keys, and then assigning the Label Command one of those. With good usage
+            // label keys, and then assigning the Legacy.Label Command one of those. With good usage
             // of vars, the user shouldn't run into any duplicate key issues.
 
             serializedObject.ApplyModifiedProperties();

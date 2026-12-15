@@ -68,7 +68,7 @@ namespace AtMycelia.Hyphlow
 
         Type GetPreviousActiveCommandType();
         int GetPreviousActiveCommandIndent();
-        Command GetPreviousActiveCommand();
+        ICommand GetPreviousActiveCommand();
 
         void UpdateIndentLevels();
         int GetLabelIndex(string labelKey);

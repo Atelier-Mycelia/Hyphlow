@@ -60,8 +60,8 @@ namespace AtMycelia.Hyphlow
                     return;
                 }
 
-                string logMessage = $"ItemId must be of type byte, but was {value?.GetType().Name}.";
-                throw new InvalidCastException(logMessage);
+                _logMessage = $"ItemId must be of type byte, but was {value?.GetType().Name}.";
+                throw new InvalidCastException(_logMessage);
             }
         }
 
@@ -81,11 +81,13 @@ namespace AtMycelia.Hyphlow
             }
             set
             {
-                string logMessage = $"Command name is derived from the class name and " +
+                _logMessage = $"Command name is derived from the class name and " +
                     $"cannot be set directly. Attempted to set name to '{value}'.";
-                Debug.LogError(logMessage);
+                Debug.LogError(_logMessage);
             }
         }
+
+        protected string _logMessage = null; // For convenience in subclasses
 
         public virtual string LocationIdentifier
         {

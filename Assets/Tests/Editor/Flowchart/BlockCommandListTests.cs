@@ -49,20 +49,20 @@ namespace VScriptingTests.FlowchartStructure
             _block = null;
         }
 
-        private Label AddCommand(Block toBlock)
+        private AtMycelia.Hyphlow.Legacy.Label AddCommand(Block toBlock)
         {
-            Label cmd = _fcHolder.AddComponent<Label>();
+            AtMycelia.Hyphlow.Legacy.Label cmd = _fcHolder.AddComponent<AtMycelia.Hyphlow.Legacy.Label>();
             toBlock.Add(cmd, triggerSignals: false);
             return cmd;
         }
 
-        private Label AddCommand() => AddCommand(_block);
+        private AtMycelia.Hyphlow.Legacy.Label AddCommand() => AddCommand(_block);
 
         [Test]
         public void Remove_RegisteredCommand_ShrinksListAndReturnsTrue()
         {
-            Label first = AddCommand();
-            Label second = AddCommand();
+            AtMycelia.Hyphlow.Legacy.Label first = AddCommand();
+            AtMycelia.Hyphlow.Legacy.Label second = AddCommand();
 
             bool removed = _block.Remove(first);
 
@@ -77,7 +77,7 @@ namespace VScriptingTests.FlowchartStructure
         public void Remove_CommandNotInBlock_ReturnsFalseAndLeavesListAlone()
         {
             AddCommand();
-            Label stranger = _fcHolder.AddComponent<Label>();
+            AtMycelia.Hyphlow.Legacy.Label stranger = _fcHolder.AddComponent<AtMycelia.Hyphlow.Legacy.Label>();
 
             bool removed = _block.Remove(stranger);
 
@@ -97,7 +97,7 @@ namespace VScriptingTests.FlowchartStructure
         [Test]
         public void Remove_TriggerSignals_RaisesCommandRemovedOnce()
         {
-            Label cmd = AddCommand();
+            AtMycelia.Hyphlow.Legacy.Label cmd = AddCommand();
 
             _block.Remove(cmd, triggerSignals: true);
 
@@ -107,7 +107,7 @@ namespace VScriptingTests.FlowchartStructure
         [Test]
         public void Remove_NoSignals_DoesNotRaiseCommandRemoved()
         {
-            Label cmd = AddCommand();
+            AtMycelia.Hyphlow.Legacy.Label cmd = AddCommand();
 
             _block.Remove(cmd, triggerSignals: false);
 
@@ -119,9 +119,9 @@ namespace VScriptingTests.FlowchartStructure
         {
             // Unity treats every destroyed object as equal to null (and so to each other),
             // so a plain List.Remove would take out whichever destroyed Command came first
-            Label first = AddCommand();
-            Label second = AddCommand();
-            Label third = AddCommand();
+            AtMycelia.Hyphlow.Legacy.Label first = AddCommand();
+            AtMycelia.Hyphlow.Legacy.Label second = AddCommand();
+            AtMycelia.Hyphlow.Legacy.Label third = AddCommand();
             UnityObj.DestroyImmediate(first);
             UnityObj.DestroyImmediate(second);
 
@@ -149,7 +149,7 @@ namespace VScriptingTests.FlowchartStructure
         [Test]
         public void RemoveCommandWithId_KnownId_RemovesCommand()
         {
-            Label cmd = AddCommand();
+            AtMycelia.Hyphlow.Legacy.Label cmd = AddCommand();
 
             bool removed = _block.RemoveCommandWithId(cmd.ItemId);
 
@@ -170,7 +170,7 @@ namespace VScriptingTests.FlowchartStructure
         [Test]
         public void RemoveAllCommands_EmptiesListAndLookup()
         {
-            var added = new List<Label> { AddCommand(), AddCommand(), AddCommand() };
+            var added = new List<AtMycelia.Hyphlow.Legacy.Label> { AddCommand(), AddCommand(), AddCommand() };
 
             bool anyRemoved = _block.RemoveAllCommands(triggerSignals: false);
 
@@ -186,7 +186,7 @@ namespace VScriptingTests.FlowchartStructure
         public void RemoveAllCommands_WithDestroyedCommands_EmptiesList()
         {
             AddCommand();
-            Label destroyed = AddCommand();
+            AtMycelia.Hyphlow.Legacy.Label destroyed = AddCommand();
             AddCommand();
             UnityObj.DestroyImmediate(destroyed);
 
@@ -207,7 +207,7 @@ namespace VScriptingTests.FlowchartStructure
             // The BlockManager asks each Block in turn, so earlier Blocks missing the id
             // mustn't throw
             Block laterBlock = _flowchart.CreateBlock(new Vector2(200, 0)) as Block;
-            Label cmd = AddCommand(laterBlock);
+            AtMycelia.Hyphlow.Legacy.Label cmd = AddCommand(laterBlock);
 
             ICommand found = null;
             Assert.DoesNotThrow(() => found = _flowchart.GetCommandWithId(cmd.ItemId));
@@ -217,7 +217,7 @@ namespace VScriptingTests.FlowchartStructure
         [Test]
         public void FlowchartRemove_RegisteredCommand_RemovesItFromItsBlock()
         {
-            Label cmd = AddCommand();
+            AtMycelia.Hyphlow.Legacy.Label cmd = AddCommand();
 
             bool removed = _flowchart.Remove(cmd, triggerSignals: false);
 
@@ -230,7 +230,7 @@ namespace VScriptingTests.FlowchartStructure
         public void FlowchartRemove_CommandInNoBlock_ReturnsFalse()
         {
             AddCommand();
-            Label stranger = _fcHolder.AddComponent<Label>();
+            AtMycelia.Hyphlow.Legacy.Label stranger = _fcHolder.AddComponent<AtMycelia.Hyphlow.Legacy.Label>();
 
             Assert.IsFalse(_flowchart.Remove(stranger, triggerSignals: false));
         }
@@ -238,7 +238,7 @@ namespace VScriptingTests.FlowchartStructure
         [Test]
         public void FlowchartRemoveCommandWithId_NoSignals_DoesNotRaiseCommandRemoved()
         {
-            Label cmd = AddCommand();
+            AtMycelia.Hyphlow.Legacy.Label cmd = AddCommand();
 
             bool removed = _flowchart.RemoveCommandWithId(cmd.ItemId, triggerSignals: false);
 
@@ -249,7 +249,7 @@ namespace VScriptingTests.FlowchartStructure
         [Test]
         public void CommandToString_WithoutParentBlock_DoesNotThrow()
         {
-            Label orphan = _fcHolder.AddComponent<Label>();
+            AtMycelia.Hyphlow.Legacy.Label orphan = _fcHolder.AddComponent<AtMycelia.Hyphlow.Legacy.Label>();
             orphan.ParentBlock = null;
 
             string result = null;
@@ -261,7 +261,7 @@ namespace VScriptingTests.FlowchartStructure
         [Test]
         public void CommandToString_WithParentBlock_NamesBlockAndFlowchart()
         {
-            Label cmd = AddCommand();
+            AtMycelia.Hyphlow.Legacy.Label cmd = AddCommand();
 
             string result = cmd.ToString();
 
