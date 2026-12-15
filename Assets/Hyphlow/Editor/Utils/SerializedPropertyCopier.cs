@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
@@ -20,13 +21,13 @@ namespace AtMycelia.Hyphlow.EditorExt
         /// changes.
         /// </summary>
         public static bool Copy(SerializedProperty from, SerializedProperty to,
-            List<string> problems = null)
+            List<string> problems = null, Action flush = null)
         {
             if (IsComposite(from) && IsComposite(to))
             {
-                // A managed reference's fields are copied into the destination's, which has to
-                // hold an instance already
-                return CopyChildren(from, to, problems);
+                // A managed reference's fields are copied into the destination's
+                MatchManagedReference(from, to, flush);
+                return CopyChildren(from, to, problems, flush);
             }
 
             if (from.propertyType != to.propertyType)
@@ -38,7 +39,7 @@ namespace AtMycelia.Hyphlow.EditorExt
 
             if (from.isArray && from.propertyType != SerializedPropertyType.String)
             {
-                return CopyArray(from, to, problems);
+                return CopyArray(from, to, problems, flush);
             }
 
             switch (from.propertyType)
@@ -109,8 +110,37 @@ namespace AtMycelia.Hyphlow.EditorExt
                 property.propertyType == SerializedPropertyType.ManagedReference);
         }
 
+        // The destination's fields can't be reached until it holds an instance of the source's
+        // type, and Unity only shows that instance once the change has been applied
+        private static void MatchManagedReference(SerializedProperty from, SerializedProperty to,
+            Action flush)
+        {
+            bool bothManaged = from.propertyType == SerializedPropertyType.ManagedReference &&
+                to.propertyType == SerializedPropertyType.ManagedReference;
+            object source = bothManaged ? from.managedReferenceValue : null;
+            if (source == null)
+            {
+                return;
+            }
+
+            if (to.managedReferenceValue?.GetType() == source.GetType())
+            {
+                return;
+            }
+
+            to.managedReferenceValue = Activator.CreateInstance(source.GetType());
+            if (flush != null)
+            {
+                flush();
+                return;
+            }
+
+            to.serializedObject.ApplyModifiedPropertiesWithoutUndo();
+            to.serializedObject.Update();
+        }
+
         private static bool CopyChildren(SerializedProperty from, SerializedProperty to,
-            List<string> problems)
+            List<string> problems, Action flush)
         {
             bool allCopied = true;
             SerializedProperty child = from.Copy();
@@ -126,7 +156,7 @@ namespace AtMycelia.Hyphlow.EditorExt
                     SerializedProperty counterpart = to.FindPropertyRelative(child.name);
                     if (counterpart != null)
                     {
-                        allCopied &= Copy(child, counterpart, problems);
+                        allCopied &= Copy(child, counterpart, problems, flush);
                     }
                 }
 
@@ -137,14 +167,14 @@ namespace AtMycelia.Hyphlow.EditorExt
         }
 
         private static bool CopyArray(SerializedProperty from, SerializedProperty to,
-            List<string> problems)
+            List<string> problems, Action flush)
         {
             to.arraySize = from.arraySize;
             bool allCopied = true;
             for (int i = 0; i < from.arraySize; i++)
             {
                 allCopied &= Copy(from.GetArrayElementAtIndex(i), to.GetArrayElementAtIndex(i),
-                    problems);
+                    problems, flush);
             }
 
             return allCopied;

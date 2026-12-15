@@ -50,17 +50,17 @@ namespace VScriptingTests.FlowchartStructure
             AssertPointsAtReferenced(GetField<AnyVariableData>(pastedCommand, "_anyVariableData"));
         }
 
-        // SetVariable asks for a non-standard paste
+        // AtMycelia.Hyphlow.Legacy.SetVariable asks for a non-standard paste
         [TestCase(false)]
         [TestCase(true)]
         public void NonStandardPasteCommand_KeepsNestedReference(bool cut)
         {
-            var command = (SetVariable)_flowchart.AddCommand(typeof(SetVariable), _source);
+            var command = (AtMycelia.Hyphlow.Legacy.SetVariable)_flowchart.AddCommand(typeof(AtMycelia.Hyphlow.Legacy.SetVariable), _source);
             PointAtReferenced(GetField<AnyVariableAndDataPair>(command, "_anyVar").Data);
 
             Block pasted = CopyAndPaste(cut);
 
-            var pastedCommand = (SetVariable)pasted.CommandList[0];
+            var pastedCommand = (AtMycelia.Hyphlow.Legacy.SetVariable)pasted.CommandList[0];
             AssertPointsAtReferenced(GetField<AnyVariableAndDataPair>(pastedCommand, "_anyVar").Data);
         }
 
@@ -86,12 +86,12 @@ namespace VScriptingTests.FlowchartStructure
         public void NonStandardPasteCommand_KeepsNestedVariableReference(bool cut)
         {
             var variable = _flowchart.AddNewVariableOfContentType<GameObject>("go", _referenced);
-            var command = (SetVariable)_flowchart.AddCommand(typeof(SetVariable), _source);
+            var command = (AtMycelia.Hyphlow.Legacy.SetVariable)_flowchart.AddCommand(typeof(AtMycelia.Hyphlow.Legacy.SetVariable), _source);
             GetField<AnyVariableAndDataPair>(command, "_anyVar").Data.VarRef = variable;
 
             Block pasted = CopyAndPaste(cut);
 
-            var pastedCommand = (SetVariable)pasted.CommandList[0];
+            var pastedCommand = (AtMycelia.Hyphlow.Legacy.SetVariable)pasted.CommandList[0];
             Assert.AreSame(variable, GetField<AnyVariableAndDataPair>(pastedCommand, "_anyVar").Data.VarRef);
         }
 

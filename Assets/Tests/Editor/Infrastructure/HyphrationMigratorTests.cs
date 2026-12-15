@@ -103,7 +103,7 @@ namespace VScriptingTests.Infrastructure
 				var child = new GameObject("Child");
 				child.transform.SetParent(holder.transform);
 				child.AddComponent<Flowchart>();
-				var command = child.AddComponent<SetVariable>();
+				var command = child.AddComponent<AtMycelia.Hyphlow.Legacy.SetVariable>();
 				var serialized = new SerializedObject(command);
 				serialized.FindProperty("_anyVar._varRef._owningSource").objectReferenceValue = flowchart;
 				serialized.FindProperty("_anyVar._varRef._itemId").intValue = legacy.ItemId;

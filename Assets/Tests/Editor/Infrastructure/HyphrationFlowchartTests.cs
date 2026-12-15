@@ -49,7 +49,7 @@ namespace VScriptingTests.Infrastructure
         }
 
         [Test]
-        public void FlowchartMigrators_RunHandlersBeforeVariables()
+        public void FlowchartMigrators_RunHandlersAndCommandsBeforeVariables()
         {
             var types = HyphrationMigrators.Of<IFlowchartMigrator>()
                 .Select(migrator => migrator.GetType())
@@ -58,6 +58,7 @@ namespace VScriptingTests.Infrastructure
             CollectionAssert.AreEqual(new[]
             {
                 typeof(HandlerMigrator),
+                typeof(CommandMigrator),
                 typeof(LegacyVariableMigrator),
                 typeof(NumberMigrator),
                 typeof(VectorMigrator)

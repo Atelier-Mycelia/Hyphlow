@@ -7,12 +7,13 @@ using UnityEngine;
 namespace AtMycelia.Hyphlow.MyceliariumInt
 {
 	/// <summary>
-	/// Where each migration goes in the order. Handlers come before variables because their
+	/// Where each migration goes in the order. Handlers and Commands come before variables because their
 	/// settings can point at legacy Variable components, which the variable ones destroy.
 	/// </summary>
 	internal static class HyphrationOrder
 	{
 		public const int Handlers = 100;
+		public const int Commands = 150;
 		public const int LegacyVariables = 200;
 		public const int Numbers = 300;
 		public const int Vectors = 400;

@@ -71,6 +71,14 @@ namespace AtMycelia.Hyphlow.RuntimeTesting
     }
 
     /// <summary>
+    /// Stands in for a user's own subclass of a legacy If.
+    /// </summary>
+    [CommandInfo("Test", "Custom Legacy If", "A subclass of the old If", VisibleToUser = false)]
+    public class CustomLegacyIf : Legacy.If
+    {
+    }
+
+    /// <summary>
     /// A conditional that answers with a set value, for testing If/Else/loop structure without variables.
     /// </summary>
     [Serializable]

@@ -1,34 +1,27 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
-    /// Sets a numeric variable to a random value in the defined range.
+    /// Sets a numeric variable to a random integer in the defined range.
     /// </summary>
+    [Serializable]
     [CommandInfo("Variable",
                  "Random Integer",
-                 "Sets a numeric variable to a random integer value" +
-                 "in the defined range.")]
-    [AddComponentMenu("")]
-    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class RandomInteger : Command
+                 "Sets a numeric variable to a random integer value in the defined range.",
+                 priority: 1)]
+    public class RandomInteger : Hyphommand
     {
-        [Tooltip("The variable that will get its value set. Can be a float or a double.")]
+        [Tooltip("The variable that will get its value set. Can be an integer, a float or a double.")]
         [ContentTypeConstraint(typeof(float), typeof(double), typeof(int))]
-        [SerializeField]
-        protected VariableReference _variable;
+        [SerializeField] protected VariableReference _variable = new VariableReference();
 
         [Tooltip("Minimum value for random range")]
-        [SerializeField]
-        [FormerlySerializedAs("minValue")]
-        protected IntegerData _minValue;
+        [SerializeField] protected IntegerData _minValue = new IntegerData();
 
-        [Tooltip("Maximum value for random range")]
-        [SerializeField]
-        [FormerlySerializedAs("maxValue")]
-        protected IntegerData _maxValue;
+        [Tooltip("Maximum value for random range, exclusive")]
+        [SerializeField] protected IntegerData _maxValue = new IntegerData();
 
         protected override void RefreshVariableDataCache()
         {
@@ -39,51 +32,35 @@ namespace AtMycelia.Hyphlow
 
         public override void OnEnter()
         {
+            base.OnEnter();
             if (_variable != null && _variable.Variable != null)
             {
-                var valChosen = Random.Range(_minValue.Value, _maxValue.Value);
+                int valChosen = UnityEngine.Random.Range(_minValue.Value, _maxValue.Value);
                 _variable.SetValue(valChosen);
             }
-
             Continue();
         }
 
         public override string GetSummary()
         {
-            string result = _variable == null || _variable.Variable == null ?
-                "Error: Variable not selected" :
-                $"Set {_variable.Variable.Key} between {_minValue.Value} and {_maxValue.Value}";
-            
-            return result;
+            if (_variable == null || _variable.Variable == null)
+            {
+                return "Error: Variable not selected";
+            }
+
+            return $"Set {_variable.Variable.Key} between {_minValue.Value} and {_maxValue.Value}";
         }
 
         public override bool HasReference(IVariable variable)
         {
-            return ReferenceEquals(variable, this._variable) ||
-                ReferenceEquals(_minValue.integerRef, variable) ||
-                ReferenceEquals(_maxValue.integerRef, variable);
+            return ReferenceEquals(_variable?.Variable, variable) ||
+                ReferenceEquals(_minValue.VarRef, variable) ||
+                ReferenceEquals(_maxValue.VarRef, variable);
         }
 
         public override Color GetButtonColor()
         {
             return new Color32(253, 253, 150, 255);
         }
-
-        public override void UpgradeLegacyData()
-        {
-            base.UpgradeLegacyData();
-            if (Variable.CanBeLinkedTo(_oldVariable))
-            {
-                _variable.Variable = _oldVariable;
-                _oldVariable = null;
-            }
-        }
-
-        [Tooltip("The variable whos value will be set")]
-        [VariableProperty(typeof(IntegerVariable))]
-        [FormerlySerializedAs("variable")]
-        [HideInInspector]
-        [SerializeField] protected IntegerVariable _oldVariable;
-
     }
 }
