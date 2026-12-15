@@ -309,7 +309,7 @@ namespace VScriptingTests.Infrastructure
 			Flowchart flowchart = NewFlowchart("Owner");
 			FloatVariable used = AddLegacyFloat(flowchart);
 			AddWaitUsing(flowchart, used);
-			var parse = flowchart.gameObject.AddComponent<StringToFloat>();
+			var parse = flowchart.gameObject.AddComponent<AtMycelia.Hyphlow.RuntimeTesting.LegacyDirectFloatUser>();
 			SetField(parse, "output", used);
 			var unused = AddLegacy<IntegerVariable>(flowchart);
 			unused.Key = "lives";
@@ -317,7 +317,7 @@ namespace VScriptingTests.Infrastructure
 
 			Scene scene = SaveAndReopen();
 			var entry = new HyphrationLogEntry();
-			LogAssert.Expect(LogType.Warning, new Regex("StringToFloat"));
+			LogAssert.Expect(LogType.Warning, new Regex("LegacyDirectFloatUser"));
 			HyphrationMigrators.Migrate(FlowchartIn(scene, "Owner"), entry);
 			Assert.IsTrue(EditorSceneManager.SaveScene(scene));
 			scene = Reload(scene);
@@ -325,7 +325,7 @@ namespace VScriptingTests.Infrastructure
 			flowchart = FlowchartIn(scene, "Owner");
 			var kept = flowchart.GetComponent<FloatVariable>();
 			Assert.IsTrue(kept != null, "The variable that's in use was destroyed.");
-			Assert.AreSame(kept, GetField(flowchart.GetComponent<StringToFloat>(), "output"));
+			Assert.AreSame(kept, GetField(flowchart.GetComponent<AtMycelia.Hyphlow.RuntimeTesting.LegacyDirectFloatUser>(), "output"));
 			var duration = (FloatData)GetField(flowchart.GetComponent<AtMycelia.Hyphlow.Legacy.Wait>(), "_duration");
 			Assert.AreSame(kept, duration.VarRef, "The link by ID should still find it.");
 			Assert.IsInstanceOf<NumberMuscariable>(flowchart.GetVariable("lives"),
@@ -334,7 +334,7 @@ namespace VScriptingTests.Infrastructure
 			HyphrationMigration skipped = entry.Migrations.Find(migration => migration.WasSkipped);
 			Assert.IsNotNull(skipped, "Leaving it should be reported.");
 			Assert.AreEqual(Key, skipped.Key);
-			StringAssert.Contains("StringToFloat", skipped.SkipReason);
+			StringAssert.Contains("LegacyDirectFloatUser", skipped.SkipReason);
 		}
 
 		// Opening a Fungus scene shouldn't drop links to variables that have no ID yet (Fungus
