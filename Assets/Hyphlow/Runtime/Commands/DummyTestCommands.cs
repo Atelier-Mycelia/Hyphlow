@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace AtMycelia.Hyphlow.RuntimeTesting
@@ -21,5 +22,51 @@ namespace AtMycelia.Hyphlow.RuntimeTesting
     public class NoInfoCommand : Command
     {
         public int value = 1;
+    }
+
+    /// <summary>
+    /// Plain C# Command that records the order commands ran in and continues right away, for
+    /// testing how Blocks host and execute Hyphommands.
+    /// </summary>
+    [Serializable]
+    [CommandInfo("Test", "Recording", "Notes that it ran, then continues", VisibleToUser = false)]
+    public class RecordingHyphommand : Hyphommand
+    {
+        public string label = "";
+
+        public override void OnEnter()
+        {
+            base.OnEnter();
+            RecordingCommand.Log.Add(label);
+            Continue();
+        }
+
+        public override string GetSummary()
+        {
+            return label;
+        }
+    }
+
+    /// <summary>
+    /// The MonoBehaviour counterpart of <see cref="RecordingHyphommand"/>, writing to the same log.
+    /// </summary>
+    [CommandInfo("Test", "Recording Legacy", "Notes that it ran, then continues", VisibleToUser = false)]
+    public class RecordingCommand : Command
+    {
+        public string label = "";
+
+        public static readonly List<string> Log = new List<string>();
+
+        public override void OnEnter()
+        {
+            base.OnEnter();
+            Log.Add(label);
+            Continue();
+        }
+
+        public override string GetSummary()
+        {
+            return label;
+        }
     }
 }

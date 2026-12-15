@@ -38,6 +38,16 @@ namespace AtMycelia.Hyphlow
 
         void Execute();
 
+        /// <summary>
+        /// Called when the parent Block is stopped while this is the executing command.
+        /// </summary>
+        void OnStopExecuting();
+
+        /// <summary>
+        /// Called when the Reset command resets the Block's commands.
+        /// </summary>
+        void OnReset();
+
         string GetSummary();
         string GetSearchableContent();
         string GetHelpText();

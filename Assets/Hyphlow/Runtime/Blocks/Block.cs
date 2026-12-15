@@ -58,6 +58,12 @@ namespace AtMycelia.Hyphlow
         [FormerlySerializedAs("_commandList")]
         [SerializeField] protected List<Command> _legacyCommandList = new List<Command>();
 
+        [Tooltip("The plain C# commands. Their places among the legacy ones are in _hyphommandSlots.")]
+        [SerializeReference] protected List<Hyphommand> _hyphommands = new List<Hyphommand>();
+
+        [Tooltip("The indexes in the full command order that the _hyphommands occupy, ascending.")]
+        [SerializeField, HideInInspector] protected List<int> _hyphommandSlots = new List<int>();
+
         [Tooltip("If true, the save system will keep track of (and when appropriate, load) " +
             "this Block's execution state.")]
         [FormerlySerializedAs("includeInSaves")]
@@ -106,7 +112,7 @@ namespace AtMycelia.Hyphlow
 
         private ExecutionState _executionState;
 
-        private Command _activeCommand;
+        private ICommand _activeCommand;
 
         private Action _lastOnCompleteAction;
 
@@ -236,9 +242,9 @@ namespace AtMycelia.Hyphlow
             // Give each child command a reference back to its parent block
             // and tell each command its index in the list.
             sbyte index = 0;
-            for (sbyte i = 0; i < _legacyCommandList.Count; i++)
+            for (sbyte i = 0; i < AllCommands.Count; i++)
             {
-                var command = _legacyCommandList[i];
+                var command = AllCommands[i];
                 if (command == null)
                 {
                     continue;
@@ -330,9 +336,9 @@ namespace AtMycelia.Hyphlow
         private void RefreshCommandListDict()
         {
             _commandListDict.Clear();
-            for (int i = 0; i < _legacyCommandList.Count; i++)
+            for (int i = 0; i < AllCommands.Count; i++)
             {
-                var command = _legacyCommandList[i];
+                var command = AllCommands[i];
                 if (command != null)
                 {
                     _commandListDict[command.ItemId] = command;
@@ -346,13 +352,98 @@ namespace AtMycelia.Hyphlow
 
         private void RefreshCommands()
         {
-            _legacyCommandList.RemoveAll(cmd => cmd == null);
-            for (int i = 0; i < _legacyCommandList.Count; i++)
+            if (AllCommands.RemoveAll(UnityNull.IsNullOrDestroyed) > 0)
             {
-                var command = _legacyCommandList[i];
+                WriteBackCommands();
+            }
+
+            for (int i = 0; i < AllCommands.Count; i++)
+            {
+                var command = AllCommands[i];
                 command.Refresh();
             }
         }
+
+        #region Command storage
+
+        /// <summary>
+        /// Every command in execution order, legacy and POCO alike. Unity can't serialize both
+        /// kinds in one list (components can't be [SerializeReference]), so they're stored in two
+        /// lists plus <see cref="_hyphommandSlots"/>, and merged here. Mutate this, then call
+        /// <see cref="WriteBackCommands"/>.
+        /// </summary>
+        private List<ICommand> AllCommands
+        {
+            get
+            {
+                bool outOfSync = _commandsStale ||
+                    _mergedCommands.Count != _legacyCommandList.Count + _hyphommands.Count;
+                if (outOfSync)
+                {
+                    MergeCommands();
+                }
+
+                return _mergedCommands;
+            }
+        }
+
+        private readonly List<ICommand> _mergedCommands = new List<ICommand>();
+        private bool _commandsStale = true;
+
+        private void MergeCommands()
+        {
+            _mergedCommands.Clear();
+            int total = _legacyCommandList.Count + _hyphommands.Count;
+            int legacyCursor = 0;
+            int hyphommandCursor = 0;
+            int slotCursor = 0;
+            for (int i = 0; i < total; i++)
+            {
+                bool slotIsHyphommand = slotCursor < _hyphommandSlots.Count &&
+                    _hyphommandSlots[slotCursor] == i;
+                if (slotIsHyphommand)
+                {
+                    slotCursor++;
+                }
+
+                // Slots that don't match the lists (hand-edited data, say) fall back to
+                // whichever list still has something left
+                bool takeHyphommand = hyphommandCursor < _hyphommands.Count &&
+                    (slotIsHyphommand || legacyCursor >= _legacyCommandList.Count);
+                if (takeHyphommand)
+                {
+                    _mergedCommands.Add(_hyphommands[hyphommandCursor++]);
+                }
+                else
+                {
+                    _mergedCommands.Add(_legacyCommandList[legacyCursor++]);
+                }
+            }
+
+            _commandsStale = false;
+        }
+
+        private void WriteBackCommands()
+        {
+            _legacyCommandList.Clear();
+            _hyphommands.Clear();
+            _hyphommandSlots.Clear();
+            for (int i = 0; i < _mergedCommands.Count; i++)
+            {
+                if (_mergedCommands[i] is Hyphommand hyphommand)
+                {
+                    _hyphommands.Add(hyphommand);
+                    _hyphommandSlots.Add(i);
+                }
+                else
+                {
+                    // A null entry counts as legacy; Refresh drops those anyway
+                    _legacyCommandList.Add(_mergedCommands[i] as Command);
+                }
+            }
+        }
+
+        #endregion Command storage
 
 #if UNITY_EDITOR
         // The user can modify the command list order while playing in the editor,
@@ -361,9 +452,9 @@ namespace AtMycelia.Hyphlow
         protected virtual void Update()
         {
             sbyte index = 0;
-            for (sbyte i = 0; i < _legacyCommandList.Count; i++)
+            for (sbyte i = 0; i < AllCommands.Count; i++)
             {
-                var command = _legacyCommandList[i];
+                var command = AllCommands[i];
                 if (command == null) // Null entry will be deleted automatically later
                 {
                     continue;
@@ -455,7 +546,7 @@ namespace AtMycelia.Hyphlow
         public virtual ICommand ActiveCommand
         {
             get { return _activeCommand; }
-            set { _activeCommand = value as Command; }
+            set { _activeCommand = value; }
         }
 
         /// <summary>
@@ -466,7 +557,7 @@ namespace AtMycelia.Hyphlow
         /// <summary>
         /// The list of commands in the sequence.
         /// </summary>
-        public virtual IReadOnlyList<ICommand> CommandList => _legacyCommandList;
+        public virtual IReadOnlyList<ICommand> CommandList => AllCommands;
 
         /// <summary>
         /// Controls the next command to execute in the block execution coroutine.
@@ -477,7 +568,7 @@ namespace AtMycelia.Hyphlow
             set { _jumpToCommandIndex = value; }
         }
 
-        public virtual IReadOnlyList<ICommand> Commands => _legacyCommandList;
+        public virtual IReadOnlyList<ICommand> Commands => AllCommands;
 
         /// <summary>
         /// Returns the parent Flowchart for this Block.
@@ -569,13 +660,13 @@ namespace AtMycelia.Hyphlow
 
         public virtual void RefreshConnectedBlockCache(ref IList<IBlock> toRefresh)
         {
-            if (_legacyCommandList == null)
+            if (AllCommands == null)
             {
                 return;
             }
-            for (int i = 0; i < _legacyCommandList.Count; i++)
+            for (int i = 0; i < AllCommands.Count; i++)
             {
-                var command = _legacyCommandList[i];
+                var command = AllCommands[i];
                 if (command != null)
                 {
                     command.GetConnectedBlocks(ref toRefresh);
@@ -595,9 +686,9 @@ namespace AtMycelia.Hyphlow
         public virtual Type GetPreviousActiveCommandType()
         {
             if (_previousActiveCommandIndex >= 0 &&
-                _previousActiveCommandIndex < _legacyCommandList.Count)
+                _previousActiveCommandIndex < AllCommands.Count)
             {
-                return _legacyCommandList[_previousActiveCommandIndex].GetType();
+                return AllCommands[_previousActiveCommandIndex].GetType();
             }
 
             return null;
@@ -606,9 +697,9 @@ namespace AtMycelia.Hyphlow
         public virtual int GetPreviousActiveCommandIndent()
         {
             if (_previousActiveCommandIndex >= 0 &&
-                _previousActiveCommandIndex < _legacyCommandList.Count)
+                _previousActiveCommandIndex < AllCommands.Count)
             {
-                return _legacyCommandList[_previousActiveCommandIndex].IndentLevel;
+                return AllCommands[_previousActiveCommandIndex].IndentLevel;
             }
 
             return -1;
@@ -617,9 +708,9 @@ namespace AtMycelia.Hyphlow
         public virtual Command GetPreviousActiveCommand()
         {
             if (_previousActiveCommandIndex >= 0 &&
-                _previousActiveCommandIndex < _legacyCommandList.Count)
+                _previousActiveCommandIndex < AllCommands.Count)
             {
-                return _legacyCommandList[_previousActiveCommandIndex];
+                return AllCommands[_previousActiveCommandIndex] as Command;
             }
 
             return null;
@@ -631,9 +722,9 @@ namespace AtMycelia.Hyphlow
         public virtual void UpdateIndentLevels()
         {
             int indentLevel = 0;
-            for (int i = 0; i < _legacyCommandList.Count; i++)
+            for (int i = 0; i < AllCommands.Count; i++)
             {
-                var command = _legacyCommandList[i];
+                var command = AllCommands[i];
                 if (command == null)
                 {
                     continue;
@@ -662,9 +753,9 @@ namespace AtMycelia.Hyphlow
                 return -1;
             }
 
-            for (int i = 0; i < _legacyCommandList.Count; i++)
+            for (int i = 0; i < AllCommands.Count; i++)
             {
-                var command = _legacyCommandList[i];
+                var command = AllCommands[i];
                 var labelCommand = command as Label;
                 bool foundIt = labelCommand != null && String.Compare(labelCommand.Key, labelKey, true) == 0;
                 if (foundIt)
@@ -744,7 +835,7 @@ namespace AtMycelia.Hyphlow
         /// </summary>
         public virtual bool Add(ICommand cmd, bool triggerSignals = true)
         {
-            return Insert(cmd, (sbyte)_legacyCommandList.Count, triggerSignals);
+            return Insert(cmd, (sbyte)AllCommands.Count, triggerSignals);
         }
 
         public virtual bool Insert(ICommand cmd, sbyte index, bool triggerSignals)
@@ -766,11 +857,13 @@ namespace AtMycelia.Hyphlow
             }
             cmd.ParentBlock = this;
             _commandListDict[cmd.ItemId] = cmd;
-            Command legCommand = cmd as Command;
-            if (legCommand != null)
+            if (cmd is Command || cmd is Hyphommand)
             {
-                _legacyCommandList.Insert(index, legCommand);
-                legCommand.CommandIndex = index;
+                List<ICommand> allCommands = AllCommands;
+                int clampedIndex = Math.Clamp(index, 0, allCommands.Count);
+                allCommands.Insert(clampedIndex, cmd);
+                WriteBackCommands();
+                cmd.CommandIndex = (sbyte)clampedIndex;
             }
 
             if (triggerSignals)
@@ -837,7 +930,8 @@ namespace AtMycelia.Hyphlow
 
             if (listIndex >= 0)
             {
-                _legacyCommandList.RemoveAt(listIndex);
+                AllCommands.RemoveAt(listIndex);
+                WriteBackCommands();
             }
 
             if (inLookup)
@@ -860,9 +954,9 @@ namespace AtMycelia.Hyphlow
         /// </summary>
         private int IndexOfByReference(ICommand cmd)
         {
-            for (int i = 0; i < _legacyCommandList.Count; i++)
+            for (int i = 0; i < AllCommands.Count; i++)
             {
-                if (ReferenceEquals(_legacyCommandList[i], cmd))
+                if (ReferenceEquals(AllCommands[i], cmd))
                 {
                     return i;
                 }
@@ -873,14 +967,15 @@ namespace AtMycelia.Hyphlow
 
         public virtual bool RemoveAllCommands(bool triggerSignals = true)
         {
-            bool anyToRemove = _legacyCommandList.Count > 0;
+            bool anyToRemove = AllCommands.Count > 0;
             // Back to front, so removing doesn't shift what's left to go through
-            for (int i = _legacyCommandList.Count - 1; i >= 0; i--)
+            for (int i = AllCommands.Count - 1; i >= 0; i--)
             {
-                Command cmd = _legacyCommandList[i];
+                ICommand cmd = AllCommands[i];
                 if (ReferenceEquals(cmd, null))
                 {
-                    _legacyCommandList.RemoveAt(i);
+                    AllCommands.RemoveAt(i);
+                    WriteBackCommands();
                     continue;
                 }
 
@@ -893,9 +988,9 @@ namespace AtMycelia.Hyphlow
 
         public virtual void ResetCommands()
         {
-            for (int i = 0; i < _legacyCommandList.Count; i++)
+            for (int i = 0; i < AllCommands.Count; i++)
             {
-                var command = _legacyCommandList[i];
+                var command = AllCommands[i];
                 if (command != null)
                 {
                     command.OnReset();
@@ -934,6 +1029,15 @@ namespace AtMycelia.Hyphlow
                 _hyphandler.ParentBlock = this;
             }
 
+            _commandsStale = true;
+            for (int i = 0; i < _hyphommands.Count; i++)
+            {
+                if (_hyphommands[i] != null)
+                {
+                    _hyphommands[i].ParentBlock = this;
+                }
+            }
+
 #if UNITY_EDITOR
             EditorApplication.delayCall += () =>
             {
@@ -962,14 +1066,14 @@ namespace AtMycelia.Hyphlow
 
         public virtual void ReplaceCommandAtIndex(sbyte index, ICommand newCommand)
         {
-            if (index >= _legacyCommandList.Count)
+            if (index >= AllCommands.Count)
             {
                 string errorMessage = $"Cannot replace command at index {index} because " +
                     $"it is out of range for block {BlockName}.";
                 throw new IndexOutOfRangeException(errorMessage);
             }
-            Command oldCommand = _legacyCommandList[index];
-            if (oldCommand != null)
+            ICommand oldCommand = AllCommands[index];
+            if (!UnityNull.IsNullOrDestroyed(oldCommand))
             {
                 Remove(oldCommand);
             }
@@ -978,13 +1082,13 @@ namespace AtMycelia.Hyphlow
 
         public virtual ICommand GetCommandAtIndex(sbyte index)
         {
-            if (index >= _legacyCommandList.Count)
+            if (index >= AllCommands.Count)
             {
                 string errorMessage = $"Cannot get command at index {index} because " +
                     $"it is out of range for block {BlockName}.";
                 throw new IndexOutOfRangeException(errorMessage);
             }
-            ICommand result = _legacyCommandList[index];
+            ICommand result = AllCommands[index];
             return result;
         }
     }
