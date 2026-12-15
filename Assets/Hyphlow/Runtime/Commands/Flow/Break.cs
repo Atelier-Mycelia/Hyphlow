@@ -20,9 +20,9 @@ namespace AtMycelia.Hyphlow
             ConditionHyphommand loop = FindEnclosingLoop();
             if (loop == null)
             {
-                string logMessage = $"Break called but found no enclosing looping construct. " +
+                _logMessage = $"Break called but found no enclosing looping construct. " +
                 $"{LocationIdentifier}";
-                Debug.LogError(logMessage);
+                Debug.LogError(_logMessage);
                 Continue();
                 return;
             }
