@@ -18,7 +18,7 @@ namespace AtMycelia.Hyphlow
     [AddComponentMenu("")]
     [ExecuteInEditMode]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class WaitForInputAction : Wait
+    public class WaitForInputAction : Legacy.Wait
     {
         [Tooltip("Objects expected to be InputActionReference instances (directly or via ObjectVariables).")]
         [SerializeField] protected List<ObjectData> _inputActionRefs =

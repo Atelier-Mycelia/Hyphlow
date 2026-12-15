@@ -705,12 +705,12 @@ namespace AtMycelia.Hyphlow
             return -1;
         }
 
-        public virtual Command GetPreviousActiveCommand()
+        public virtual ICommand GetPreviousActiveCommand()
         {
             if (_previousActiveCommandIndex >= 0 &&
                 _previousActiveCommandIndex < AllCommands.Count)
             {
-                return AllCommands[_previousActiveCommandIndex] as Command;
+                return AllCommands[_previousActiveCommandIndex];
             }
 
             return null;
@@ -756,7 +756,7 @@ namespace AtMycelia.Hyphlow
             for (int i = 0; i < AllCommands.Count; i++)
             {
                 var command = AllCommands[i];
-                var labelCommand = command as Label;
+                var labelCommand = command as ILabel;
                 bool foundIt = labelCommand != null && String.Compare(labelCommand.Key, labelKey, true) == 0;
                 if (foundIt)
                 {

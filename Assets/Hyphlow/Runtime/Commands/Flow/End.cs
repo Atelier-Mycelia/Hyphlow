@@ -1,33 +1,21 @@
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Marks the end of a conditional block.
     /// </summary>
-    [CommandInfo("Flow", 
-                 "End", 
-                 "Marks the end of a conditional block.")]
-    [AddComponentMenu("")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class End : Command
+    [Serializable]
+    [CommandInfo("Flow",
+                 "End",
+                 "Marks the end of a conditional block.",
+                 priority: 1)]
+    public class End : Hyphommand
     {
-        #region Public members
-
-        /// <summary>
-        /// Set to true by looping constructs to allow for loops to occur
-        /// </summary>
-        public virtual bool Loop { get; set; }
-
-        /// <summary>
-        /// Set to the index of the owning looping construct
-        /// </summary>
-        public virtual int LoopBackIndex { get; set; }
-
         public override void OnEnter()
         {
+            base.OnEnter();
             if (Loop)
             {
                 Continue(LoopBackIndex);
@@ -36,6 +24,16 @@ namespace AtMycelia.Hyphlow
 
             Continue();
         }
+
+        /// <summary>
+        /// Set to true by looping constructs to allow for loops to occur.
+        /// </summary>
+        public virtual bool Loop { get; set; }
+
+        /// <summary>
+        /// Set to the index of the owning looping construct.
+        /// </summary>
+        public virtual int LoopBackIndex { get; set; }
 
         public override bool CloseBlock()
         {
@@ -46,7 +44,5 @@ namespace AtMycelia.Hyphlow
         {
             return CommandColors.ConditionalLogic;
         }
-
-        #endregion
     }
 }

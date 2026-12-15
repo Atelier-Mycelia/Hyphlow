@@ -60,12 +60,10 @@ namespace AtMycelia.Hyphlow
         bool OpenBlock();
         bool CloseBlock();
 
-#if UNITY_EDITOR
         /// <summary>
-        /// Editor-only.
+        /// Indent depth, which If/While/etc. pairs read at runtime to find their End.
         /// </summary>
         int IndentLevel { get; set; }
-#endif
     }
 
     /// <summary>
