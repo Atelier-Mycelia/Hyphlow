@@ -195,5 +195,22 @@ namespace VScriptingTests.BlockWindowTests
             _window.Discard();
             Assert.IsTrue(_block.CommandList[0].Enabled);
         }
+
+        [Test]
+        public void ClickingAnotherBlock_MakesAnOpenWindowFollowIt()
+        {
+            AddPoco("a");
+            var other = _flowchart.CreateBlock(Vector2.zero) as Block;
+            other.BlockName = "OtherBlock";
+            other.Add(new RecordingHyphommand { label = "x" }, false);
+            other.Add(new RecordingHyphommand { label = "y" }, false);
+            OpenWindow();
+            Assert.AreEqual(1, _window.Rows.Count);
+
+            BlockSignals.BlockLeftClicked(other, new Event());
+
+            Assert.AreSame(other, _window.TargetBlock);
+            Assert.AreEqual(2, _window.Rows.Count);
+        }
     }
 }

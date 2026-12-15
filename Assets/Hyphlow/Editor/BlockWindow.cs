@@ -91,13 +91,29 @@ namespace AtMycelia.Hyphlow.EditorExt
         protected virtual void SetSubs(bool wantsSubsActive)
         {
             Undo.undoRedoPerformed -= OnUndoRedo;
+            BlockSignals.BlockLeftClicked -= OnBlockLeftClicked;
 
             if (wantsSubsActive)
             {
                 Undo.undoRedoPerformed += OnUndoRedo;
+                BlockSignals.BlockLeftClicked += OnBlockLeftClicked;
             }
         }
 
+        /// <summary>
+        /// An open window follows the Block that was clicked, without grabbing focus or moving.
+        /// Opening one is up to <see cref="BlockWindowOpener"/>.
+        /// </summary>
+        protected virtual void OnBlockLeftClicked(IBlock block, Event evt)
+        {
+            // Not a cast: a Block that isn't the MonoBehaviour kind can't be shown yet
+            var clicked = block as Block;
+            if (clicked != null && _root != null)
+            {
+                SetTarget(clicked);
+            }
+        }
+//
         protected virtual void CreateGUI()
         {
             VisualTreeAsset shell = Resources.Load<VisualTreeAsset>(_shellPath);
