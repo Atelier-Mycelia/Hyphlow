@@ -5,7 +5,7 @@ using Type = System.Type;
 
 namespace AtMycelia.Hyphlow.EditorExt
 {
-    [CustomEditor(typeof(SetVariable))]
+    [CustomEditor(typeof(Legacy.SetVariable))]
     public class SetVariableEditor : CommandEditor
     {
         public override void OnEnable()
@@ -30,7 +30,7 @@ namespace AtMycelia.Hyphlow.EditorExt
         {
             serializedObject.Update();
 
-            _setVarCommand = (SetVariable)target;
+            _setVarCommand = (Legacy.SetVariable)target;
             _flowchart = _setVarCommand.GetFlowchart();
             if (_flowchart == null)
             {
@@ -58,7 +58,7 @@ namespace AtMycelia.Hyphlow.EditorExt
         }
 
         protected Flowchart _flowchart;
-        protected SetVariable _setVarCommand;
+        protected Legacy.SetVariable _setVarCommand;
 
         protected IVariable _selectedVariable;
         protected int _selectedOpIndex;
