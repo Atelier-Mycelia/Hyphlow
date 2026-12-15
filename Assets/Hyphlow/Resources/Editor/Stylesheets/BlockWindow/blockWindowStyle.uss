@@ -6,11 +6,14 @@
     --bw-pane-border: var(--unity-colors-default-border);
     --bw-subtle-text: var(--unity-colors-label-text-focus);
     --bw-header-height: 30px;
+    --bw-setting-height: 36px;
+    --bw-setting-font-size: 14px;
     --bw-gap: 4px;
     --bw-pane-padding: 6px;
     --bw-pane-radius: 3px;
-    --bw-title-font-size: 14px;
-    --bw-command-name-font-size: 16px;
+    /* One size for all the text in the window; the headings are told apart by being bold */
+    --bw-title-font-size: var(--bw-setting-font-size);
+    --bw-command-name-font-size: var(--bw-setting-font-size);
     --bw-danger-color: rgb(200, 70, 70);
     --bw-description-max-height: 90px;
     --bw-trigger-max-height: 260px;
@@ -34,36 +37,53 @@
 {
     flex-direction: row;
     align-items: center;
-    min-height: var(--bw-header-height);
+    min-height: var(--bw-setting-height);
 }
 
 .block-window__setting
 {
     flex-shrink: 0;
     margin: 0px 12px 0px var(--bw-gap);
+    min-height: var(--bw-setting-height);
+    font-size: var(--bw-setting-font-size);
+    align-items: center;
+}
+
+/* The inputs don't inherit the size from their field in every Unity version */
+.block-window__setting > Label,
+.block-window__setting .unity-base-field__input,
+.block-window__setting .unity-base-text-field__input,
+.block-window__setting .unity-base-popup-field__text,
+.block-window__setting .unity-text-element
+{
+    font-size: var(--bw-setting-font-size);
 }
 
 .block-window__setting > Label
 {
     min-width: 0px;
-    padding-right: 4px;
+    padding: 0px 4px 0px 0px;
+    margin-top: 0px;
+    margin-bottom: 0px;
+    align-self: center;
+    -unity-text-align: middle-left;
 }
 
 .block-window__name-field
 {
     flex-grow: 1;
     flex-shrink: 1;
-    max-width: 400px;
+    max-width: 480px;
 }
 
 .block-window__scope-field
 {
-    width: 150px;
+    width: 190px;
 }
 
 .block-window__load-priority-field
 {
-    width: 140px;
+    width: 180px;
 }
 
 .block-window__load-priority-field > .unity-base-field__input
@@ -75,8 +95,8 @@
 {
     flex-direction: row;
     flex-shrink: 0;
-    /* Settings are capped in width, so this soaks up the leftover space */
-    margin-left: auto;
+    /* Its own row, under the settings */
+    margin: var(--bw-gap) 0px var(--bw-gap) var(--bw-gap);
 }
 
 .block-window__toolbar-button
@@ -125,6 +145,13 @@
     margin: 2px 0px 0px 0px;
 }
 
+.block-window__description-field > .unity-text-field__input,
+.block-window__description-field .unity-text-element
+{
+    /* Same size as the Name field */
+    font-size: var(--bw-setting-font-size);
+}
+
 .block-window__description-field > .unity-text-field__input
 {
     min-height: 40px;
@@ -138,6 +165,7 @@
 .block-window__body
 {
     flex-grow: 1;
+    font-size: var(--bw-setting-font-size);
 }
 
 .block-window__pane

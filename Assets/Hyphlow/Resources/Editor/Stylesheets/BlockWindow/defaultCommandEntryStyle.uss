@@ -7,7 +7,7 @@
     --ce-name-text: rgb(20, 20, 20);
     --ce-summary-bg: rgba(0, 0, 0, 0.55);
     --ce-summary-text: rgb(225, 225, 225);
-    --ce-font-size: 12px;
+    --ce-font-size: var(--bw-setting-font-size, 14px);
     /* USS has no line-height, so 5 lines is approximated from the font size plus padding */
     --ce-summary-line-height: 15px;
     --ce-summary-max-height: 79px;
@@ -28,7 +28,7 @@
     flex-shrink: 0;
     -unity-text-align: upper-right;
     padding: 4px 4px 0px 0px;
-    font-size: 11px;
+    font-size: var(--ce-font-size);
     color: var(--ce-subtle-text);
 }
 
@@ -63,7 +63,7 @@
 {
     flex-shrink: 0;
     padding: 0px 3px 0px 0px;
-    font-size: 10px;
+    font-size: var(--ce-font-size);
     color: var(--ce-name-text);
 }
 
@@ -72,7 +72,7 @@
     flex-grow: 1;
     flex-shrink: 1;
     -unity-font-style: bold;
-    font-size: 13px;
+    font-size: var(--ce-font-size);
     padding: 1px 0px;
     color: var(--ce-name-text);
 }
