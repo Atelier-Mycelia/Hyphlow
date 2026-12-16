@@ -17,7 +17,7 @@
             DescriptionField     TextField      - bound to Block._description
           Inspector pane
             TriggerFoldout       Foldout        - text set in code to a summary, e.g. "Trigger: Key Pressed (Space)"
-            EventHandlerButton   Button         - shows the current handler's name; opens the event handler selector
+            EventHandlerButton   Button         - shows the current handler's name; opens EventHandlerDropdown
             TriggerHolderSlot    VisualElement  - the EventHandler's input holder gets cloned in here
             CommandNameLabel     Label          - selected Command's Name
             CommandHelpLabel     Label          - selected Command's help text / description
@@ -57,7 +57,9 @@
                 <ui:Foldout name="TriggerFoldout" text="Trigger" value="true" view-data-key="BlockWindow_TriggerFoldout" class="block-window__foldout block-window__trigger-foldout">
                     <ui:VisualElement name="EventHandlerRow" class="block-window__event-handler-row">
                         <ui:Label text="Event Handler" class="block-window__event-handler-label" />
-                        <ui:Button name="EventHandlerButton" text="&lt;None&gt;" tooltip="Choose what starts this Block" class="block-window__event-handler-button" />
+                        <ui:Button name="EventHandlerButton" text="&lt;None&gt;" tooltip="Choose what starts this Block" class="block-window__event-handler-button">
+                            <ui:Label text="&#9662;" picking-mode="Ignore" class="block-window__event-handler-arrow" />
+                        </ui:Button>
                     </ui:VisualElement>
                     <ui:ScrollView name="TriggerScroll" mode="Vertical" horizontal-scroller-visibility="Hidden" class="block-window__trigger-scroll">
                         <ui:VisualElement name="TriggerHolderSlot" class="block-window__holder-slot" />
