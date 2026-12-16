@@ -123,7 +123,9 @@ protected bool cachedIsTrigger;
 
         public override Collider Value
         {
-            get => colliderRef;
+            // Saved data can hold the reference in _value alone, which the start value
+            // recording would then overwrite with the empty field
+            get => colliderRef != null ? colliderRef : _value;
             set
             {
                 base.Value = colliderRef = value;
@@ -227,7 +229,9 @@ protected bool cachedIsTrigger;
 
         public override Collider2D Value
         {
-            get => colliderRef;
+            // Saved data can hold the reference in _value alone, which the start value
+            // recording would then overwrite with the empty field
+            get => colliderRef != null ? colliderRef : _value;
             set
             {
                 base.Value = colliderRef = value;
@@ -324,7 +328,9 @@ protected GameObject hostGO;
         public RigidbodyThreeDMuscariable() { }
         public override Rigidbody Value
         {
-            get => rigidbodyRef;
+            // Saved data can hold the reference in _value alone, which the start value
+            // recording would then overwrite with the empty field
+            get => rigidbodyRef != null ? rigidbodyRef : _value;
             set
             {
                 base.Value = rigidbodyRef = value;
@@ -398,7 +404,9 @@ protected GameObject hostGO;
         public RigidbodyTwoDMuscariable() { }
         public override Rigidbody2D Value
         {
-            get => rigidbodyRef;
+            // Saved data can hold the reference in _value alone, which the start value
+            // recording would then overwrite with the empty field
+            get => rigidbodyRef != null ? rigidbodyRef : _value;
             set
             {
                 base.Value = rigidbodyRef = value;
