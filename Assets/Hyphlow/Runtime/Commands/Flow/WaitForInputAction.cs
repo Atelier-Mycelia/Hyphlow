@@ -1,24 +1,22 @@
 #if ENABLE_INPUT_SYSTEM
 
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.Serialization;
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Waits for a duration, but continues early if any configured InputAction is performed.
     /// </summary>
+    [Serializable]
     [CommandInfo("Flow",
                  "Wait For Input Action",
                  "Waits for a period of time before executing the next command, or finishes early " +
-                 "if any specified Input Action is performed.")]
-    [AddComponentMenu("")]
-    [ExecuteInEditMode]
-    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class WaitForInputAction : Legacy.Wait
+                 "if any specified Input Action is performed.",
+                 priority: 1)]
+    public class WaitForInputAction : Wait
     {
         [Tooltip("Objects expected to be InputActionReference instances (directly or via ObjectVariables).")]
         [SerializeField] protected List<ObjectData> _inputActionRefs =
@@ -27,60 +25,22 @@ namespace AtMycelia.Hyphlow
         [Tooltip("If true, enables an action while waiting when it is currently disabled.")]
         [SerializeField] protected BooleanData _enableActionIfNeeded = new BooleanData(true);
 
-        [HideInInspector]
-        [FormerlySerializedAs("_inputActionRef")]
-        [SerializeField] protected ObjectData _oldInputActionRef;
+        [NonSerialized] protected readonly List<InputAction> _subscribedActions = new List<InputAction>();
+        [NonSerialized] protected readonly HashSet<InputAction> _actionsEnabledForWait = new HashSet<InputAction>();
 
-        protected readonly List<InputAction> _subscribedActions = new List<InputAction>();
-        protected readonly HashSet<InputAction> _actionsEnabledForWait = new HashSet<InputAction>();
+        [NonSerialized] protected bool _completed;
 
-        protected bool _completed;
-
-        protected override void OnEnable()
+        protected override void RefreshVariableDataCache()
         {
-            base.OnEnable();
-            TryMigrateOldInputActionField();
-        }
-
-        protected virtual void TryMigrateOldInputActionField()
-        {
-            if (_oldInputActionRef == null)
-            {
-                return;
-            }
-
+            base.RefreshVariableDataCache();
             EnsureInputActionRefList();
 
-            bool oldInputActionIsEmpty = IsInputActionRefEntryEmpty(_oldInputActionRef);
-            bool listAlreadyHasAtLeastOneItem = _inputActionRefs.Count > 0;
-
-            // Prevent play-mode/domain-reload noise from appending an empty legacy entry
-            // once the new list-based field is already in use.
-            if (oldInputActionIsEmpty && listAlreadyHasAtLeastOneItem)
-            {
-                _oldInputActionRef = null;
-                return;
-            }
-
-            bool replacedEmptyEntry = false;
             for (int i = 0; i < _inputActionRefs.Count; i++)
             {
-                if (!IsInputActionRefEntryEmpty(_inputActionRefs[i]))
-                {
-                    continue;
-                }
-
-                _inputActionRefs[i] = _oldInputActionRef;
-                replacedEmptyEntry = true;
-                break;
+                _variableDataCache.Add(_inputActionRefs[i]);
             }
 
-            if (!replacedEmptyEntry && !oldInputActionIsEmpty)
-            {
-                _inputActionRefs.Add(_oldInputActionRef);
-            }
-
-            _oldInputActionRef = null;//
+            _variableDataCache.Add(_enableActionIfNeeded);
         }
 
         protected virtual void EnsureInputActionRefList()
@@ -90,32 +50,11 @@ namespace AtMycelia.Hyphlow
             {
                 _inputActionRefs.Add(new ObjectData());
             }
-        }
-
-        protected virtual bool IsInputActionRefEntryEmpty(ObjectData inputActionRef)
-        {
-            return inputActionRef == null ||
-                   (inputActionRef.Value == null && inputActionRef.VarRef == null);
-        }
-
-        protected override void RefreshVariableDataCache()
-        {
-            base.RefreshVariableDataCache();
-            EnsureInputActionRefList();
 
             for (int i = 0; i < _inputActionRefs.Count; i++)
             {
-                ObjectData inputActionRef = _inputActionRefs[i];
-                if (inputActionRef == null)
-                {
-                    inputActionRef = new ObjectData();
-                    _inputActionRefs[i] = inputActionRef;
-                }
-
-                _variableDataCache.Add(inputActionRef);
+                _inputActionRefs[i] ??= new ObjectData();
             }
-
-            _variableDataCache.Add(_enableActionIfNeeded);
         }
 
         public override void OnEnter()
@@ -154,35 +93,8 @@ namespace AtMycelia.Hyphlow
 
             for (int i = 0; i < _inputActionRefs.Count; i++)
             {
-                ObjectData inputActionData = _inputActionRefs[i];
-                if (inputActionData == null)
-                {
-                    continue;
-                }
-
-                InputActionReference inputActionReference = inputActionData.Value as InputActionReference;
-                if (inputActionReference == null)
-                {
-                    if (inputActionData.Value != null)
-                    {
-                        string wrongTypeMessage = $"WaitForInputAction on {name} has an entry at index {i} " +
-                            $"that is not an InputActionReference.";
-                        Debug.LogError(wrongTypeMessage, this);
-                    }
-
-                    continue;
-                }
-
-                InputAction action = inputActionReference.action;
-                if (action == null)
-                {
-                    string noActionMessage = $"WaitForInputAction on {name} has an InputActionReference " +
-                        $"at index {i} with no action set.";
-                    Debug.LogWarning(noActionMessage, this);
-                    continue;
-                }
-
-                if (_subscribedActions.Contains(action))
+                InputAction action = FindAction(_inputActionRefs[i], i);
+                if (action == null || _subscribedActions.Contains(action))
                 {
                     continue;
                 }
@@ -198,16 +110,42 @@ namespace AtMycelia.Hyphlow
             }
         }
 
+        private InputAction FindAction(ObjectData inputActionData, int index)
+        {
+            if (inputActionData.Value == null)
+            {
+                return null;
+            }
+
+            var inputActionReference = inputActionData.Value as InputActionReference;
+            if (inputActionReference == null)
+            {
+                _logMessage = $"{LocationIdentifier}: the entry at index {index} is not an " +
+                    "InputActionReference.";
+                Debug.LogError(_logMessage);
+                return null;
+            }
+
+            if (inputActionReference.action == null)
+            {
+                _logMessage = $"{LocationIdentifier}: the InputActionReference at index {index} " +
+                    "has no action set.";
+                Debug.LogWarning(_logMessage);
+            }
+
+            return inputActionReference.action;
+        }
+
         protected virtual void OnInputActionPerformed(InputAction.CallbackContext callbackContext)
         {
-            string actionName = callbackContext.action != null ? 
-                callbackContext.action.name : 
+            string actionName = callbackContext.action != null ?
+                callbackContext.action.name :
                 "<unknown>";
-            string logMessage = $"WaitForInputAction on {name} received input from action {actionName}, " +
-                "finishing wait early.";
-            Debug.Log(logMessage, this);
+            _logMessage = $"{LocationIdentifier}: received input from action {actionName}, " +
+                "finishing the wait early.";
+            Debug.Log(_logMessage);
 
-            CancelInvoke(nameof(OnWaitComplete));
+            CancelWait();
             OnWaitComplete();
         }
 
@@ -226,7 +164,6 @@ namespace AtMycelia.Hyphlow
         public override void OnStopExecuting()
         {
             base.OnStopExecuting();
-            CancelInvoke(nameof(OnWaitComplete));
             CleanupInputActionSubs();
             _completed = false;
         }
@@ -239,16 +176,16 @@ namespace AtMycelia.Hyphlow
             EnsureInputActionRefList();
             for (int i = 0; i < _inputActionRefs.Count; i++)
             {
-                InputActionReference inputActionReference = _inputActionRefs[i]?.Value as InputActionReference;
+                var inputActionReference = _inputActionRefs[i].Value as InputActionReference;
                 if (inputActionReference?.action != null)
                 {
                     configuredActionCount++;
                 }
             }
 
-            return configuredActionCount > 0
-                ? $"{waitSummary} or any of {configuredActionCount} input action(s)"
-                : $"{waitSummary} (no input actions)";
+            return configuredActionCount > 0 ?
+                $"{waitSummary} or any of {configuredActionCount} input action(s)" :
+                $"{waitSummary} (no input actions)";
         }
 
         public override bool HasReference(IVariable variable)
@@ -261,16 +198,9 @@ namespace AtMycelia.Hyphlow
                 }
             }
 
-            bool result = ReferenceEquals(_enableActionIfNeeded.VarRef, variable) ||
-                          base.HasReference(variable);
-
-            return result;
+            return ReferenceEquals(_enableActionIfNeeded.VarRef, variable) ||
+                base.HasReference(variable);
         }
-
-        
-
-        
-
     }
 }
 

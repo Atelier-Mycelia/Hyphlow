@@ -1,6 +1,5 @@
+using System;
 using UnityEngine;
-using UnityEngine.Serialization;
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
@@ -20,20 +19,19 @@ namespace AtMycelia.Hyphlow
     }
 
     /// <summary>
-    /// Sends a message to either the owner Flowchart or all Flowcharts in the scene. Blocks can listen for this message using a Message Received event handler.
+    /// Sends a message to either the owner Flowchart or all Flowcharts in the scene. Blocks can
+    /// listen for this message using a Message Received event handler.
     /// </summary>
-    [CommandInfo("Flow", 
-                 "Send Message", 
-                 "Sends a message to either the owner Flowchart or all Flowcharts in the scene." +
-        "Blocks can listen for this message using a Message Received event handler.")]
-    [AddComponentMenu("")]
-    [ExecuteInEditMode]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class SendMessage : Command
+    [Serializable]
+    [CommandInfo("Flow",
+                 "Send Message",
+                 "Sends a message to either the owner Flowchart or all Flowcharts in the scene. " +
+                 "Blocks can listen for this message using a Message Received event handler.",
+                 priority: 1)]
+    public class SendMessage : Hyphommand
     {
         [Tooltip("Target flowchart(s) to send the message to")]
-        [SerializeField] [FormerlySerializedAs("messageTarget")]
-protected MessageTarget messageTarget;
+        [SerializeField] protected MessageTarget _messageTarget;
 
         [Tooltip("Name of the message to send")]
         [SerializeField] protected StringData _message = new StringData("");
@@ -44,55 +42,55 @@ protected MessageTarget messageTarget;
             _variableDataCache.Add(_message);
         }
 
-        #region Public members
-
         public override void OnEnter()
         {
-            if (_message.Value.Length == 0)
+            base.OnEnter();
+            if (string.IsNullOrEmpty(_message.Value))
             {
                 Continue();
                 return;
             }
 
-            Legacy.MessageReceived[] receivers = null;
-            if (messageTarget == MessageTarget.SameFlowchart)
-            {
-                receivers = GetComponents<Legacy.MessageReceived>();
-            }
-            else
-            {
-            #if UNITY_6000
-                receivers = GameObject.FindObjectsByType<Legacy.MessageReceived>(FindObjectsSortMode.None);
-            #else
-                receivers = GameObject.FindObjectsOfType<Legacy.MessageReceived>();
-            #endif
-            }
+            Flowchart flowchart = GetFlowchart();
 
-            if (receivers != null)
-            {
-                for (int i = 0; i < receivers.Length; i++)
-                {
-                    var receiver = receivers[i];
-                    receiver.OnSendFungusMessage(_message.Value);
-                }
-            }
+            // Message Received Hyphandlers listen to this signal
+            FlowchartSignals.MessageSent?.Invoke(flowchart, _messageTarget, _message.Value);
 
-            // Reaches the Message Received Hyphandlers; the loop above covers the legacy components
-            FlowchartSignals.MessageSent?.Invoke(GetFlowchart(), messageTarget, _message.Value);
+            // The old Message Received components still need calling directly
+            foreach (Legacy.MessageReceived receiver in FindLegacyReceivers(flowchart))
+            {
+                receiver.OnSendFungusMessage(_message.Value);
+            }
 
             Continue();
         }
 
+        private Legacy.MessageReceived[] FindLegacyReceivers(Flowchart flowchart)
+        {
+            if (_messageTarget == MessageTarget.SameFlowchart)
+            {
+                return flowchart != null ?
+                    flowchart.GetComponents<Legacy.MessageReceived>() :
+                    new Legacy.MessageReceived[0];
+            }
+
+#if UNITY_6000
+            return UnityEngine.Object.FindObjectsByType<Legacy.MessageReceived>(FindObjectsSortMode.None);
+#else
+            return UnityEngine.Object.FindObjectsOfType<Legacy.MessageReceived>();
+#endif
+        }
+
         public override string GetSummary()
         {
-            if (_message.Value.Length == 0)
+            if (string.IsNullOrEmpty(_message.Value))
             {
                 return "Error: No message specified";
             }
-            
+
             return _message.Value;
         }
-        
+
         public override Color GetButtonColor()
         {
             return CommandColors.Flow;
@@ -102,23 +100,5 @@ protected MessageTarget messageTarget;
         {
             return ReferenceEquals(_message.VarRef, variable) || base.HasReference(variable);
         }
-
-        #endregion
-
-        #region Backwards compatibility
-
-        [HideInInspector] [FormerlySerializedAs("message")] public string messageOLD = "";
-
-        protected override void OnEnable()
-        {
-            base.OnEnable();
-            if (messageOLD != "")
-            {
-                _message.Value = messageOLD;
-                messageOLD = "";
-            }
-        }
-
-        #endregion
     }
 }

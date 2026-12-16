@@ -363,6 +363,56 @@ namespace VScriptingTests.Infrastructure
         }
 
         [Test]
+        public void CallAndSendMessageKeepTheirSettings()
+        {
+            var target = _flowchart.CreateBlock(Vector2.zero) as Block;
+            target.BlockName = "Elsewhere";
+
+            var call = AddLegacy<Legacy.Call>();
+            var reference = new BlockReference();
+            reference.Block = target;
+            SetPrivate(call, "_targetBlockReference", reference);
+            SetPrivate(call, "_startLabel", new StringData("go"));
+            SetPrivate(call, "_startIndex", new IntegerData(3));
+            SetPrivate(call, "_callMode", CallMode.Continue);
+
+            var send = AddLegacy<Legacy.SendMessage>();
+            SetPrivate(send, "messageTarget", MessageTarget.AllFlowcharts);
+            SetPrivate(send, "_message", new StringData("Ping"));
+            string callSummary = call.GetSummary();
+
+            Migrate();
+
+            var converted = (Call)_block.CommandList[0];
+            Assert.AreSame(target, ((BlockReference)GetPrivate(converted, "_targetBlockReference")).Block);
+            Assert.AreEqual("go", ((StringData)GetPrivate(converted, "_startLabel")).Value);
+            Assert.AreEqual(3, ((IntegerData)GetPrivate(converted, "_startIndex")).Value);
+            Assert.AreEqual(CallMode.Continue, GetPrivate(converted, "_callMode"));
+            Assert.AreEqual(callSummary, converted.GetSummary());
+
+            var message = (SendMessage)_block.CommandList[1];
+            Assert.AreEqual(MessageTarget.AllFlowcharts, GetPrivate(message, "_messageTarget"));
+            Assert.AreEqual("Ping", ((StringData)GetPrivate(message, "_message")).Value);
+        }
+
+#if ENABLE_INPUT_SYSTEM
+        [Test]
+        public void WaitForInputActionKeepsItsDurationAndActions()
+        {
+            var legacy = AddLegacy<Legacy.WaitForInputAction>();
+            SetPrivate(legacy, "_duration", new FloatData(4f));
+            SetPrivate(legacy, "_enableActionIfNeeded", new BooleanData(false));
+
+            Migrate();
+
+            var converted = (WaitForInputAction)_block.CommandList[0];
+            Assert.AreEqual(4f, ((FloatData)GetPrivate(converted, "_duration")).Value);
+            Assert.IsFalse(((BooleanData)GetPrivate(converted, "_enableActionIfNeeded")).Value);
+            Assert.AreEqual(1, ((List<ObjectData>)GetPrivate(converted, "_inputActionRefs")).Count);
+        }
+#endif
+
+        [Test]
         public void CountMigratable_CountsWhatMigrateWouldConvert()
         {
             AddLegacy<Legacy.Stop>();
