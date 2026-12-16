@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Property",
                  "Material",
-                 "Get or Set a property of a Material component")]
+                 "Get or Set a property of a Material component", VisibleToUser = false)]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class MaterialProperty : BaseInOutProperty

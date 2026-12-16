@@ -9,7 +9,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Flow", 
                  "Else If", 
-                 "Marks the start of a command block to be executed when the preceding If statement is False and the test expression is true.")]
+                 "Marks the start of a command block to be executed when the preceding If statement is False and the test expression is true.", VisibleToUser = false)]
     [AddComponentMenu("")]
     [MovedFrom("AtMycelia.Mycorrhiza.EventHandlers")]
     public class ElseIf : VariableCondition

@@ -9,7 +9,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Flow",
                  "Stop All Flowcharts",
-                 "Stops execution of all Blocks in all Flowcharts in the scene.")]
+                 "Stops execution of all Blocks in all Flowcharts in the scene.", VisibleToUser = false)]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class StopAllFlowcharts : Command

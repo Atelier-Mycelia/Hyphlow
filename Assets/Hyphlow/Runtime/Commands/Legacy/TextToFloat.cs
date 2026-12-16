@@ -9,7 +9,7 @@ namespace AtMycelia.Hyphlow.Legacy
 {
     [CommandInfo("Variable",
         "Text To Float",
-        "Takes the value of a Text field and applies the float version of it to a Float Variable")]
+        "Takes the value of a Text field and applies the float version of it to a Float Variable", VisibleToUser = false)]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class TextToFloat : Command
     {

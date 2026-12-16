@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Property",
                  "Matrix4x4",
-                 "Get or Set a property of a Matrix4x4 component")]
+                 "Get or Set a property of a Matrix4x4 component", VisibleToUser = false)]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Matrix4x4Property : BaseInOutProperty

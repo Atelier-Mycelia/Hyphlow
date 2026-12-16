@@ -9,7 +9,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Flow",
                  "Break",
-                 "Force a loop to terminate immediately.")]
+                 "Force a loop to terminate immediately.", VisibleToUser = false)]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Break : Command

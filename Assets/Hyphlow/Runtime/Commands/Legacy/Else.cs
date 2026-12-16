@@ -9,7 +9,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Flow", 
                  "Else", 
-                 "Marks the start of a command block to be executed when the preceding If statement is False.")]
+                 "Marks the start of a command block to be executed when the preceding If statement is False.", VisibleToUser = false)]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Else : Command

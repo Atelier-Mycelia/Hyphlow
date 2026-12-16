@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Flow", 
                  "Stop Block", 
-                 "Stops executing the named Block")]
+                 "Stops executing the named Block", VisibleToUser = false)]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class StopBlock : Command, IBlockCaller
     {

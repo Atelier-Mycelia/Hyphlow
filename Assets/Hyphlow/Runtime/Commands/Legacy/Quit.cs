@@ -9,7 +9,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Flow", 
                  "Quit", 
-                 "Quits the application. Does not work in Editor or Webplayer builds. Shouldn't generally be used on iOS.")]
+                 "Quits the application. Does not work in Editor or Webplayer builds. Shouldn't generally be used on iOS.", VisibleToUser = false)]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Quit : Command 

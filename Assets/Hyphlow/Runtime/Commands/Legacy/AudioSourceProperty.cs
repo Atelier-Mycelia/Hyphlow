@@ -11,7 +11,7 @@ namespace AtMycelia.Hyphlow.Legacy
 	/// </summary>
 	[CommandInfo("Property",
 				 "AudioSource",
-				 "Get or Set a property of a AudioSource component")]
+				 "Get or Set a property of a AudioSource component", VisibleToUser = false)]
 	[AddComponentMenu("")]
 	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
 	public class AudioSourceProperty : BaseInOutProperty

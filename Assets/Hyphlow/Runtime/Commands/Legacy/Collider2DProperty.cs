@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Property",
                  "Collider2D",
-                 "Get or Set a property of a Collider2D component")]
+                 "Get or Set a property of a Collider2D component", VisibleToUser = false)]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Collider2DProperty : BaseInOutProperty

@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Variable",
                  "Read Text File",
-                 "Reads in a text file and stores the contents in a string variable")]
+                 "Reads in a text file and stores the contents in a string variable", VisibleToUser = false)]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class ReadTextFile : Command
     {

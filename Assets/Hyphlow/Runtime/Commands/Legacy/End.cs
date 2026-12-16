@@ -9,7 +9,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Flow", 
                  "End", 
-                 "Marks the end of a conditional block.")]
+                 "Marks the end of a conditional block.", VisibleToUser = false)]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class End : Command

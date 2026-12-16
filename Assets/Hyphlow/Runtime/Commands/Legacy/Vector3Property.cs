@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
 	/// </summary>
 	[CommandInfo("Property",
 				 "Vector3",
-				 "Get or Set a property of a Vector3 component")]
+				 "Get or Set a property of a Vector3 component", VisibleToUser = false)]
 	[AddComponentMenu("")]
 	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
 	public class Vector3Property : BaseInOutProperty
