@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Flow", 
                  "Label", 
-                 "Marks a position in the command list for execution to jump to.")]
+                 "Marks a position in the command list for execution to jump to.", VisibleToUser = false)]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Label : Command, ILabel

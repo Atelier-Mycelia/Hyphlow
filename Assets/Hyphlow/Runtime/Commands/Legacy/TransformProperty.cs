@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
 	/// </summary>
 	[CommandInfo("Property",
 				 "Transform",
-				 "Get or Set a property of a Transform component")]
+				 "Get or Set a property of a Transform component", VisibleToUser = false)]
 	[AddComponentMenu("")]
 	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
 	public class TransformProperty : BaseInOutProperty

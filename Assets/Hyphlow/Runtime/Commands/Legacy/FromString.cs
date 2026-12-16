@@ -9,7 +9,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Variable",
                  "From String",
-                 "Attempts to parse a string into a given fungus variable type, such as integer or float")]
+                 "Attempts to parse a string into a given fungus variable type, such as integer or float", VisibleToUser = false)]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class FromString : Command

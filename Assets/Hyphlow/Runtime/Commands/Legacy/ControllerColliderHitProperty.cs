@@ -11,7 +11,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Property",
                  "ControllerColliderHit",
-                 "Get or Set a property of a ControllerColliderHit component")]
+                 "Get or Set a property of a ControllerColliderHit component", VisibleToUser = false)]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class ControllerColliderHitProperty : BaseInOutProperty

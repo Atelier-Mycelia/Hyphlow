@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Variable", 
                  "Reset", 
-                 "Resets the state of all commands and variables in the Flowchart.")]
+                 "Resets the state of all commands and variables in the Flowchart.", VisibleToUser = false)]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Reset : Command

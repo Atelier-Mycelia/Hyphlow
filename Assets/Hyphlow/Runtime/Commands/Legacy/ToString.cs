@@ -9,7 +9,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Variable",
                  "To String",
-                 "Stores the result of a ToString on given variable in a string.")]
+                 "Stores the result of a ToString on given variable in a string.", VisibleToUser = false)]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class ToString : Command

@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Property",
                  "GameObject",
-                 "Get or Set a property of a GameObject component")]
+                 "Get or Set a property of a GameObject component", VisibleToUser = false)]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class GameObjectProperty : BaseInOutProperty

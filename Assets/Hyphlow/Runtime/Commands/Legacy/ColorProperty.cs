@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Property",
                  "Color",
-                 "Get or Set a property of a Color component")]
+                 "Get or Set a property of a Color component", VisibleToUser = false)]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class ColorProperty : BaseInOutProperty

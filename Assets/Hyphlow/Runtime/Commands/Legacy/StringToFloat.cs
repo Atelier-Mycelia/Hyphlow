@@ -7,7 +7,7 @@ namespace AtMycelia.Hyphlow.Legacy
 {
     [CommandInfo("Variable", 
         "StringToFloat",
-        "Converts a string into a float")]
+        "Converts a string into a float", VisibleToUser = false)]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class StringToFloat : Command
     {

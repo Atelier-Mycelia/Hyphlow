@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
 	/// </summary>
 	[CommandInfo("Property",
 				 "AudioClip",
-				 "Get or Set a property of a AudioClip component")]
+				 "Get or Set a property of a AudioClip component", VisibleToUser = false)]
 	[AddComponentMenu("")]
 	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
 	public class AudioClipProperty : BaseInOutProperty

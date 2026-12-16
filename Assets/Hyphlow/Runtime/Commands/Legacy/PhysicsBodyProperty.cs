@@ -8,7 +8,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Property",
                  "Physics Body",
-                 "Get or Set a property of a Rigidbody or Rigidbody2D component")]
+                 "Get or Set a property of a Rigidbody or Rigidbody2D component", VisibleToUser = false)]
     [AddComponentMenu("")]
     public class PhysicsBodyProperty : BaseRigidbodyProperty
     {

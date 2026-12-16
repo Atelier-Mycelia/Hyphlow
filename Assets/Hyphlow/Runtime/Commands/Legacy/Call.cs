@@ -15,7 +15,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Flow",
                  "Call",
-                 "Execute another block in the same Flowchart as the command, or in a different Flowchart.")]
+                 "Execute another block in the same Flowchart as the command, or in a different Flowchart.", VisibleToUser = false)]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Call : Command, IBlockCaller, ISerializationCallbackReceiver

@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [CommandInfo("Variable",
                  "Random Integer",
                  "Sets a numeric variable to a random integer value" +
-                 "in the defined range.")]
+                 "in the defined range.", VisibleToUser = false)]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class RandomInteger : Command

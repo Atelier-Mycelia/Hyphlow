@@ -13,7 +13,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Property",
                  "Collision",
-                 "Get or Set a property of a Collision component")]
+                 "Get or Set a property of a Collision component", VisibleToUser = false)]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class CollisionProperty : BaseInOutProperty

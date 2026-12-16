@@ -12,7 +12,7 @@ namespace AtMycelia.Hyphlow.Legacy
                  "Set Variable",
                  "Sets a Muscariable (or legacy Flowchart variable) to a new value using a " +
                 "simple arithmetic operation. The value can be a constant or reference another " +
-                "variable of the same type.")]
+                "variable of the same type.", VisibleToUser = false)]
     [AddComponentMenu("")]
     [ExecuteInEditMode]
     [MovedFrom("AtMycelia.Mycorrhiza.Commands")]

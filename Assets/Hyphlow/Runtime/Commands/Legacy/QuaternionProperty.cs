@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Property",
                  "Quaternion",
-                 "Get or Set a property of a Quaternion component")]
+                 "Get or Set a property of a Quaternion component", VisibleToUser = false)]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class QuaternionProperty : BaseInOutProperty

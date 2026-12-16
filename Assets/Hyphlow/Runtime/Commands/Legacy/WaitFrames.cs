@@ -11,7 +11,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Flow", 
                  "Wait Frames", 
-                 "Waits for a number of frames before executing the next command in the block.")]
+                 "Waits for a number of frames before executing the next command in the block.", VisibleToUser = false)]
     [AddComponentMenu("")]
     [ExecuteInEditMode]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]

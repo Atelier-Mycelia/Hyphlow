@@ -10,10 +10,10 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Flow",
                  "Loop Range",
-                 "Loop over a fixed integer range, similar to a common for loop.")]
+                 "Loop over a fixed integer range, similar to a common for loop.", VisibleToUser = false)]
     [CommandInfo("Flow",
                  "For",
-                 "Loop over a fixed integer range, similar to a common for loop.")]
+                 "Loop over a fixed integer range, similar to a common for loop.", VisibleToUser = false)]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class LoopRange : Condition

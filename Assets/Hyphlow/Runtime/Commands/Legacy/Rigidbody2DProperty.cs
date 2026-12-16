@@ -11,7 +11,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// </summary>
     [CommandInfo("Property",
                  "Rigidbody2D",
-                 "Get or Set a property of a Rigidbody2D component")]
+                 "Get or Set a property of a Rigidbody2D component", VisibleToUser = false)]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Rigidbody2DProperty : BaseRigidbodyProperty
