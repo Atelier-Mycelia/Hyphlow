@@ -8,6 +8,9 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityObj = UnityEngine.Object;
+using RigidbodyProperty = AtMycelia.Hyphlow.Legacy.RigidbodyProperty;
+using Rigidbody2DProperty = AtMycelia.Hyphlow.Legacy.Rigidbody2DProperty;
+using PhysicsBodyProperty = AtMycelia.Hyphlow.Legacy.PhysicsBodyProperty;
 
 namespace VScriptingTests.Commands
 {

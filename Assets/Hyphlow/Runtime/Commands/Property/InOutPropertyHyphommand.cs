@@ -1,3 +1,4 @@
+using AtMycelia.Amanita;
 using System;
 using UnityEngine;
 using GetSet = AtMycelia.Hyphlow.BaseVariableProperty.GetSet;
@@ -61,7 +62,7 @@ namespace AtMycelia.Hyphlow
         private string GetConfigError()
         {
             VariableData target = TargetData;
-            if (!target.RepresentingVar && target.BoxedValue == null)
+            if (!target.RepresentingVar && UnityNull.IsNullOrDestroyed(target.BoxedValue))
             {
                 return $"No {TargetTypeName} set";
             }
@@ -92,7 +93,7 @@ namespace AtMycelia.Hyphlow
         private string GetEmptyTargetError()
         {
             VariableData target = TargetData;
-            return target.BoxedValue == null ?
+            return UnityNull.IsNullOrDestroyed(target.BoxedValue) ?
                 $"{target.VarRef.Key} has no {TargetTypeName} in it" :
                 null;
         }

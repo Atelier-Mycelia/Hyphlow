@@ -5,6 +5,7 @@ using AtMycelia.Hyphlow.MyceliariumInt;
 using NUnit.Framework;
 using UnityEngine;
 using UnityObj = UnityEngine.Object;
+using Matrix4x4Property = AtMycelia.Hyphlow.Legacy.Matrix4x4Property;
 
 namespace VScriptingTests.Commands
 {

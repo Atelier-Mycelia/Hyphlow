@@ -1,19 +1,16 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
-using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Get or Set a property of a Material component
     /// </summary>
+    [Serializable]
     [CommandInfo("Property",
                  "Material",
-                 "Get or Set a property of a Material component")]
-    [AddComponentMenu("")]
-    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class MaterialProperty : BaseInOutProperty
+                 "Get or Set a property of a Material component", priority: 1)]
+    public class MaterialProperty : InOutPropertyHyphommand
     {
         // Serialized by value, in Fungus's order. Only append.
         public enum Property
@@ -29,7 +26,6 @@ namespace AtMycelia.Hyphlow
         }
 
         [SerializeField]
-        [FormerlySerializedAs("property")]
         protected Property _property;
 
         [SerializeField]
@@ -40,12 +36,6 @@ namespace AtMycelia.Hyphlow
         [ContentTypeConstraint(typeof(Color), typeof(Texture), typeof(Vector2), typeof(int),
             typeof(bool))]
         protected VariableReference _inOutRef = new VariableReference();
-
-        // Used to be the target, as a legacy Variable component
-        [SerializeField]
-        [HideInInspector]
-        [FormerlySerializedAs("materialVar")]
-        protected MaterialVariable _oldMaterialVar;
 
         protected override VariableReference InOutRef => _inOutRef;
         protected override VariableData TargetData => _materialData;
@@ -103,12 +93,6 @@ namespace AtMycelia.Hyphlow
                 case Property.DoubleSidedGI: target.doubleSidedGI = (bool)value; break;
                 case Property.EnableInstancing: target.enableInstancing = (bool)value; break;
             }
-        }
-
-        public override void UpgradeLegacyData()
-        {
-            base.UpgradeLegacyData();
-            CarryOldTarget(ref _oldMaterialVar);
         }
     }
 }

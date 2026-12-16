@@ -1,7 +1,5 @@
+using System;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
-using UnityEngine.Serialization;
-using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
@@ -9,12 +7,11 @@ namespace AtMycelia.Hyphlow
     /// Get or Set a property of a Rigidbody2D component.
     /// Enum-typed properties (constraints, interpolation, etc.) are exchanged as ints.
     /// </summary>
+    [Serializable]
     [CommandInfo("Property",
                  "Rigidbody2D",
-                 "Get or Set a property of a Rigidbody2D component")]
-    [AddComponentMenu("")]
-    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Rigidbody2DProperty : BaseRigidbodyProperty
+                 "Get or Set a property of a Rigidbody2D component", priority: 1)]
+    public class Rigidbody2DProperty : RigidbodyPropertyHyphommand
     {
         // Serialized by value, and the order up to AttachedColliderCount matches Fungus's. Only append.
         public enum Property
@@ -49,23 +46,14 @@ namespace AtMycelia.Hyphlow
         }
 
         [SerializeField]
-        [FormerlySerializedAs("property")]
         protected Property _property = Property.Position;
 
         [SerializeField]
-        [FormerlySerializedAs("rigidbody2DData")]
         protected RigidbodyTwoDData _rigidbody2DData = new RigidbodyTwoDData();
 
-        protected override void RefreshVariableDataCache()
-        {
-            base.RefreshVariableDataCache();
-            _variableDataCache.Add(_rigidbody2DData);
-        }
-
-        protected override Component Target => _rigidbody2DData.Value;
+        protected override VariableData TargetData => _rigidbody2DData;
         protected override string TargetTypeName => nameof(Rigidbody2D);
-        protected override IVariable TargetVar => _rigidbody2DData.VarRef;
-        protected override string PropertyName => _property.ToString();
+        protected override string RawPropertyName => _property.ToString();
         protected override Type PropertyType => TypeOf(_property);
         protected override bool IsReadOnly => IsReadOnlyProperty(_property);
         protected override object ReadProperty() => Read(_rigidbody2DData.Value, _property);
