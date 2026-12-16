@@ -12,6 +12,7 @@ using MonoScript = UnityEditor.MonoScript;
 using PrefabUtility = UnityEditor.PrefabUtility;
 using UnityObj = UnityEngine.Object;
 using GetSet = AtMycelia.Hyphlow.BaseVariableProperty.GetSet;
+using TransformProperty = AtMycelia.Hyphlow.Legacy.TransformProperty;
 
 namespace VScriptingTests.Commands
 {

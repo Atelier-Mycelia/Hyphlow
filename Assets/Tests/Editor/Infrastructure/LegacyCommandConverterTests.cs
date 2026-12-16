@@ -413,6 +413,32 @@ namespace VScriptingTests.Infrastructure
 #endif
 
         [Test]
+        public void TransformPropertyKeepsItsDirectionPropertyAndLinks()
+        {
+            var position = _flowchart.AddNewVariableOfContentType<Vector3>("position", Vector3.zero);
+            position.Key = "position";
+            var moved = new GameObject("Moved");
+            moved.transform.SetParent(_fcHolder.transform);
+
+            var legacy = AddLegacy<Legacy.TransformProperty>();
+            legacy.getOrSet = BaseVariableProperty.GetSet.Set;
+            SetPrivate(legacy, "_property", Legacy.TransformProperty.Property.LocalScale);
+            SetPrivate(legacy, "_transformData", new TransformData { Value = moved.transform });
+            var reference = new VariableReference();
+            reference.Variable = position;
+            SetPrivate(legacy, "_inOutVar", reference);
+            string before = legacy.GetSummary();
+
+            Migrate();
+
+            var converted = (TransformProperty)_block.CommandList[0];
+            Assert.AreEqual(before, converted.GetSummary());
+            Assert.AreEqual(TransformProperty.Property.LocalScale, GetPrivate(converted, "_property"));
+            Assert.AreSame(position, ((VariableReference)GetPrivate(converted, "_inOutVar")).Variable);
+            StringAssert.Contains("Set LocalScale", before);
+        }
+
+        [Test]
         public void CountMigratable_CountsWhatMigrateWouldConvert()
         {
             AddLegacy<Legacy.Stop>();
