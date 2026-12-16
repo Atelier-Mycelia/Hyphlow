@@ -1,19 +1,16 @@
+using System;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
-using UnityEngine.Serialization;
-using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Get or Set a property of a Quaternion
     /// </summary>
+    [Serializable]
     [CommandInfo("Property",
                  "Quaternion",
-                 "Get or Set a property of a Quaternion component")]
-    [AddComponentMenu("")]
-    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class QuaternionProperty : BaseInOutProperty
+                 "Get or Set a property of a Quaternion component", priority: 1)]
+    public class QuaternionProperty : InOutPropertyHyphommand
     {
         // Serialized by value, in Fungus's order. X to W are in the order of Quaternion's
         // indexer. Only append.
@@ -28,11 +25,9 @@ namespace AtMycelia.Hyphlow
         }
 
         [SerializeField]
-        [FormerlySerializedAs("property")]
         protected Property _property;
 
         [SerializeField]
-        [FormerlySerializedAs("quaternionData")]
         protected QuaternionData _quaternionData = new QuaternionData();
 
         [Tooltip("Variable to read the new value from (Set), or to put the current value into (Get)")]

@@ -105,5 +105,84 @@ namespace VScriptingTests.FlowchartLifecycle
 
             Assert.AreEqual("Error: ChildCount is read-only", command.GetSummary());
         }
+
+        private T Make<T>(GetSet getOrSet, object property, IVariable inOut)
+            where T : InOutPropertyHyphommand, new()
+        {
+            var command = new T();
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(InOutPropertyHyphommand).GetField("_getOrSet", flags).SetValue(command, getOrSet);
+            typeof(T).GetField("_property", flags).SetValue(command, property);
+            var reference = (VariableReference)typeof(T).GetProperty("InOutRef", flags).GetValue(command);
+            reference.Variable = inOut;
+            _block.Add(command, triggerSignals: false);
+            return command;
+        }
+
+        private static TData Data<TData>(object command, string field)
+        {
+            return (TData)Get(command, command.GetType(), field);
+        }
+
+        // A Color isn't an object, so the change has to be stored back
+        [UnityTest]
+        public IEnumerator Color_Set_ChangesTheTargetVariable()
+        {
+            var tint = _flowchart.AddNewVariableOfContentType<Color>("tint", Color.white);
+            var alpha = _flowchart.AddNewVariableOfContentType<float>("alpha", 0.5f);
+            ColorProperty command = Make<ColorProperty>(GetSet.Set, ColorProperty.Property.A, alpha);
+            Data<ColorData>(command, "_colorData").VarRef = tint;
+
+            yield return Run();
+
+            Assert.AreEqual(new Color(1f, 1f, 1f, 0.5f), (Color)tint.BoxedValue);
+        }
+
+        [UnityTest]
+        public IEnumerator Vector3_Get_ReadsAValueGivenDirectly()
+        {
+            var x = _flowchart.AddNewVariableOfContentType<float>("x", 0f);
+            Vector3Property command = Make<Vector3Property>(GetSet.Get, Vector3Property.Property.X, x);
+            Data<Vector3Data>(command, "_vector3Data").Value = new Vector3(7f, 0f, 0f);
+
+            yield return Run();
+
+            Assert.AreEqual(7f, (float)x.BoxedValue);
+        }
+
+        [UnityTest]
+        public IEnumerator Rigidbody_Set_ChangesTheBody()
+        {
+            var body = _targetGo.AddComponent<Rigidbody>();
+            var mass = _flowchart.AddNewVariableOfContentType<float>("mass", 5f);
+            RigidbodyProperty command = Make<RigidbodyProperty>(GetSet.Set,
+                RigidbodyProperty.Property.Mass, mass);
+            Data<RigidbodyThreeDData>(command, "_rigidbodyData").Value = body;
+
+            yield return Run();
+
+            Assert.AreEqual(5f, body.mass);
+        }
+
+        [UnityTest]
+        public IEnumerator PhysicsBody_TwoD_SetsTheTwoDimensionalBody()
+        {
+            var body = _targetGo.AddComponent<Rigidbody2D>();
+            var scale = _flowchart.AddNewVariableOfContentType<float>("scale", 3f);
+            var command = new PhysicsBodyProperty();
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(InOutPropertyHyphommand).GetField("_getOrSet", flags).SetValue(command, GetSet.Set);
+            typeof(PhysicsBodyProperty).GetField("_dimension", flags)
+                .SetValue(command, PhysicsBodyProperty.Dimension.TwoD);
+            typeof(PhysicsBodyProperty).GetField("_property2D", flags)
+                .SetValue(command, Rigidbody2DProperty.Property.GravityScale);
+            Data<RigidbodyTwoDData>(command, "_rigidbody2DData").Value = body;
+            ((VariableReference)Get(command, typeof(RigidbodyPropertyHyphommand), "_inOutRef")).Variable = scale;
+            _block.Add(command, triggerSignals: false);
+
+            yield return Run();
+
+            Assert.AreEqual(3f, body.gravityScale);
+        }
     }
 }

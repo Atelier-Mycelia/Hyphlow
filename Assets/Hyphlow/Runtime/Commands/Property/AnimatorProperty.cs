@@ -1,19 +1,16 @@
+using System;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
-using UnityEngine.Serialization;
-using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
 	/// <summary>
 	/// Get or Set a property of a Animator component
 	/// </summary>
+	[Serializable]
 	[CommandInfo("Property",
 				 "Animator",
-				 "Get or Set a property of a Animator component")]
-	[AddComponentMenu("")]
-	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-	public class AnimatorProperty : BaseInOutProperty
+				 "Get or Set a property of a Animator component", priority: 1)]
+	public class AnimatorProperty : InOutPropertyHyphommand
 	{
 		// Serialized by value, and the order up to KeepAnimatorControllerStateOnDisable matches
 		// Fungus's. Only append.
@@ -61,33 +58,18 @@ namespace AtMycelia.Hyphlow
 		}
 
 		[SerializeField]
-		[FormerlySerializedAs("property")]
 		protected Property _property;
 
 		[SerializeField]
 		protected AnimatorData _animatorData = new AnimatorData();
 
-		// Kept the name it had before BaseInOutProperty, so that scenes saved since then still
-		// load it
 		[Tooltip("Variable to read the new value from (Set), or to put the current value into (Get)")]
 		[SerializeField]
 		[ContentTypeConstraint(typeof(bool), typeof(float), typeof(int), typeof(Vector3),
 			typeof(Vector4), typeof(Quaternion))]
-		protected VariableReference _inOutVar = new VariableReference();
+		protected VariableReference _inOutRef = new VariableReference();
 
-		// Used to be the target, as a legacy Variable component
-		[SerializeField]
-		[HideInInspector]
-		[FormerlySerializedAs("animatorVar")]
-		protected AnimatorVariable _oldAnimatorVar;
-
-		// Used to be the target, before it could be given directly
-		[SerializeField]
-		[HideInInspector]
-		[FormerlySerializedAs("_animatorVar")]
-		protected VariableReference _oldAnimatorRef = new VariableReference();
-
-		protected override VariableReference InOutRef => _inOutVar;
+		protected override VariableReference InOutRef => _inOutRef;
 		protected override VariableData TargetData => _animatorData;
 		protected override string TargetTypeName => nameof(Animator);
 		protected override string PropertyName => _property.ToString();
@@ -235,20 +217,6 @@ namespace AtMycelia.Hyphlow
 				case Property.WriteDefaultValuesOnDisable:
 					target.writeDefaultValuesOnDisable = (bool)value;
 					break;
-			}
-		}
-
-		public override void UpgradeLegacyData()
-		{
-			base.UpgradeLegacyData();
-			CarryOldTarget(ref _oldAnimatorVar);
-
-			IVariable oldRefTarget = _oldAnimatorRef.Variable;
-			if (oldRefTarget != null)
-			{
-				_animatorData.VarRef = oldRefTarget;
-				_animatorData.VarOwner = _oldAnimatorRef.VarOwner;
-				_oldAnimatorRef = new VariableReference();
 			}
 		}
 	}

@@ -278,6 +278,42 @@ namespace AtMycelia.Hyphlow.EditorExt
                         ("_inOutVar", "_inOutVar")
                     }
                 },
+                [typeof(Legacy.AnimatorProperty)] = InOut(typeof(AnimatorProperty), "_animatorData", "_inOutVar"),
+                [typeof(Legacy.AudioClipProperty)] = InOut(typeof(AudioClipProperty), "_audioClipData"),
+                [typeof(Legacy.AudioSourceProperty)] = InOut(typeof(AudioSourceProperty), "_audioSourceData"),
+                [typeof(Legacy.Collider2DProperty)] = InOut(typeof(Collider2DProperty), "_collider2DData"),
+                [typeof(Legacy.ColliderProperty)] = InOut(typeof(ColliderProperty), "_colliderData"),
+                [typeof(Legacy.Collision2DProperty)] = InOut(typeof(Collision2DProperty), "_collision2DData"),
+                [typeof(Legacy.CollisionProperty)] = InOut(typeof(CollisionProperty), "_collisionData"),
+                [typeof(Legacy.ColorProperty)] = InOut(typeof(ColorProperty), "_colorData"),
+                [typeof(Legacy.ControllerColliderHitProperty)] = InOut(typeof(ControllerColliderHitProperty), "_hitData"),
+                [typeof(Legacy.GameObjectProperty)] = InOut(typeof(GameObjectProperty), "_gameObjectData"),
+                [typeof(Legacy.MaterialProperty)] = InOut(typeof(MaterialProperty), "_materialData"),
+                [typeof(Legacy.Matrix4x4Property)] = InOut(typeof(Matrix4x4Property), "_matrix4x4Data"),
+                [typeof(Legacy.QuaternionProperty)] = InOut(typeof(QuaternionProperty), "_quaternionData"),
+                [typeof(Legacy.SpriteProperty)] = InOut(typeof(SpriteProperty), "_spriteData"),
+                [typeof(Legacy.TextureProperty)] = InOut(typeof(TextureProperty), "_textureData"),
+                [typeof(Legacy.Vector2Property)] = InOut(typeof(Vector2Property), "_vector2Data"),
+                [typeof(Legacy.Vector3Property)] = InOut(typeof(Vector3Property), "_vector3Data"),
+                [typeof(Legacy.Vector4Property)] = InOut(typeof(Vector4Property), "_vector4Data"),
+                [typeof(Legacy.RigidbodyProperty)] = InOut(typeof(RigidbodyProperty), "_rigidbodyData",
+                    "_inOutVar"),
+                [typeof(Legacy.Rigidbody2DProperty)] = InOut(typeof(Rigidbody2DProperty),
+                    "_rigidbody2DData", "_inOutVar"),
+                [typeof(Legacy.PhysicsBodyProperty)] = new Conversion
+                {
+                    Hyphommand = typeof(PhysicsBodyProperty),
+                    Fields = new[]
+                    {
+                        ("getOrSet", "_getOrSet"),
+                        ("_dimension", "_dimension"),
+                        ("_property", "_property"),
+                        ("_property2D", "_property2D"),
+                        ("_rigidbodyData", "_rigidbodyData"),
+                        ("_rigidbody2DData", "_rigidbody2DData"),
+                        ("_inOutVar", "_inOutRef")
+                    }
+                },
                 [typeof(Legacy.LoadScene)] = new Conversion
                 {
                     Hyphommand = typeof(LoadScene),
@@ -289,6 +325,23 @@ namespace AtMycelia.Hyphlow.EditorExt
                     Adjust = OldLiteral("sceneNameOLD", "_sceneName", "stringVal")
                 },
             };
+
+        // Most Property Commands only differ in what their target's data is called
+        private static Conversion InOut(Type hyphommand, string dataField,
+            string legacyInOutField = "_inOutRef")
+        {
+            return new Conversion
+            {
+                Hyphommand = hyphommand,
+                Fields = new[]
+                {
+                    ("getOrSet", "_getOrSet"),
+                    ("_property", "_property"),
+                    (dataField, dataField),
+                    (legacyInOutField, "_inOutRef")
+                }
+            };
+        }
 
         // What every Command has, whatever its type
         private static readonly (string from, string to)[] CommonFields =

@@ -1,16 +1,16 @@
+using System;
 using UnityEngine;
-using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Get or Set a property of either a Rigidbody or a Rigidbody2D component.
     /// </summary>
+    [Serializable]
     [CommandInfo("Property",
                  "Physics Body",
-                 "Get or Set a property of a Rigidbody or Rigidbody2D component")]
-    [AddComponentMenu("")]
-    public class PhysicsBodyProperty : BaseRigidbodyProperty
+                 "Get or Set a property of a Rigidbody or Rigidbody2D component", priority: 1)]
+    public class PhysicsBodyProperty : RigidbodyPropertyHyphommand
     {
         public enum Dimension
         {
@@ -36,25 +36,21 @@ namespace AtMycelia.Hyphlow
         protected override void RefreshVariableDataCache()
         {
             base.RefreshVariableDataCache();
-            _variableDataCache.Add(_rigidbodyData);
-            _variableDataCache.Add(_rigidbody2DData);
+            // The base adds the one in use
+            _variableDataCache.Add(Is3D ? (VariableData)_rigidbody2DData : _rigidbodyData);
         }
 
         private bool Is3D => _dimension == Dimension.ThreeD;
 
-        protected override Component Target => Is3D ?
-            (Component)_rigidbodyData.Value :
-            _rigidbody2DData.Value;
+        protected override VariableData TargetData => Is3D ?
+            (VariableData)_rigidbodyData :
+            _rigidbody2DData;
 
         protected override string TargetTypeName => Is3D ?
             nameof(Rigidbody) :
             nameof(Rigidbody2D);
 
-        protected override IVariable TargetVar => Is3D ?
-            _rigidbodyData.VarRef :
-            _rigidbody2DData.VarRef;
-
-        protected override string PropertyName => Is3D ?
+        protected override string RawPropertyName => Is3D ?
             _property.ToString() :
             _property2D.ToString();
 
