@@ -40,11 +40,21 @@ namespace AtMycelia.Hyphlow
         private IEnumerator WaitThenContinue()
         {
             yield return new WaitForSeconds(_duration.Value);
+            OnWaitComplete();
+        }
+
+        protected virtual void OnWaitComplete()
+        {
             _waiting = null;
             Continue();
         }
 
         public override void OnStopExecuting()
+        {
+            CancelWait();
+        }
+
+        protected void CancelWait()
         {
             StopCoroutine(_waiting);
             _waiting = null;

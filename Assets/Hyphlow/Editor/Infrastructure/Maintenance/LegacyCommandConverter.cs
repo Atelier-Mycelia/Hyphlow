@@ -233,6 +233,40 @@ namespace AtMycelia.Hyphlow.EditorExt
                         ("_stringVariable", "_stringVariable")
                     }
                 },
+                [typeof(Legacy.Call)] = new Conversion
+                {
+                    Hyphommand = typeof(Call),
+                    Fields = new[]
+                    {
+                        ("_targetBlockReference", "_targetBlockReference"),
+                        ("_startLabel", "_startLabel"),
+                        ("_startIndex", "_startIndex"),
+                        ("_callMode", "_callMode")
+                    }
+                },
+                [typeof(Legacy.SendMessage)] = new Conversion
+                {
+                    Hyphommand = typeof(SendMessage),
+                    Fields = new[]
+                    {
+                        ("messageTarget", "_messageTarget"),
+                        ("_message", "_message")
+                    },
+                    Adjust = OldLiteral("messageOLD", "_message", "stringVal")
+                },
+#if ENABLE_INPUT_SYSTEM
+                [typeof(Legacy.WaitForInputAction)] = new Conversion
+                {
+                    Hyphommand = typeof(WaitForInputAction),
+                    Fields = new[]
+                    {
+                        ("_duration", "_duration"),
+                        ("_inputActionRefs", "_inputActionRefs"),
+                        ("_enableActionIfNeeded", "_enableActionIfNeeded")
+                    },
+                    Adjust = OldLiteral("durationOLD", "_duration", "floatVal")
+                },
+#endif
                 [typeof(Legacy.LoadScene)] = new Conversion
                 {
                     Hyphommand = typeof(LoadScene),

@@ -157,9 +157,9 @@ namespace VScriptingTests.FlowchartStructure
             var handler = new CountingMessageReceived();
             handler.Message.Value = "Ping";
             _block.EventHandler = handler;
-            var sender = _fcHolder.AddComponent<SendMessage>();
+            var sender = _fcHolder.AddComponent<AtMycelia.Hyphlow.Legacy.SendMessage>();
             sender.ParentBlock = _block;
-            typeof(SendMessage).GetField("_message", System.Reflection.BindingFlags.Instance |
+            typeof(AtMycelia.Hyphlow.Legacy.SendMessage).GetField("_message", System.Reflection.BindingFlags.Instance |
                 System.Reflection.BindingFlags.NonPublic)
                 .SetValue(sender, new StringData("Ping"));
 
