@@ -267,6 +267,17 @@ namespace AtMycelia.Hyphlow.EditorExt
                     Adjust = OldLiteral("durationOLD", "_duration", "floatVal")
                 },
 #endif
+                [typeof(Legacy.TransformProperty)] = new Conversion
+                {
+                    Hyphommand = typeof(TransformProperty),
+                    Fields = new[]
+                    {
+                        ("getOrSet", "_getOrSet"),
+                        ("_property", "_property"),
+                        ("_transformData", "_transformData"),
+                        ("_inOutVar", "_inOutVar")
+                    }
+                },
                 [typeof(Legacy.LoadScene)] = new Conversion
                 {
                     Hyphommand = typeof(LoadScene),
