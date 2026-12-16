@@ -16,7 +16,7 @@ namespace AtMycelia.Hyphlow.EditorExt
         /// <summary>
         /// One selectable handler type, whichever kind it is.
         /// </summary>
-        protected class HandlerEntry
+        public class HandlerEntry
         {
             public Type Type;
             public string Category;
@@ -31,7 +31,7 @@ namespace AtMycelia.Hyphlow.EditorExt
         }
 
         static readonly List<HandlerEntry> _entries = new List<HandlerEntry>();
-        protected static IReadOnlyList<HandlerEntry> Entries
+        public static IReadOnlyList<HandlerEntry> Entries
         {
             get
             {
@@ -191,6 +191,19 @@ namespace AtMycelia.Hyphlow.EditorExt
             }
 
             eventHandlerMenu.ShowAsContext();
+        }
+
+        /// <summary>
+        /// Gives the Block a new handler of the given type, or none when it's null, getting
+        /// rid of the one it had. Recorded with Undo.
+        /// </summary>
+        public static void SetHandler(IBlock block, Type handlerType)
+        {
+            OnSelectEventHandler(new SetEventHandlerOperation
+            {
+                block = block,
+                eventHandlerType = handlerType
+            });
         }
 
         static protected void OnSelectEventHandler(object obj)

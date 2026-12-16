@@ -78,6 +78,72 @@ namespace VScriptingTests.BlockWindowTests
         }
 
         [Test]
+        public void SetEventHandler_AddsChangesAndRemovesTheHandler()
+        {
+            OpenWindow();
+
+            _window.SetEventHandler(typeof(GameStarted));
+            Assert.IsInstanceOf<GameStarted>(_block.EventHandler);
+            Assert.IsTrue(_window.HasPendingEdits);
+
+            _window.SetEventHandler(typeof(KeyPressed));
+            Assert.IsInstanceOf<KeyPressed>(_block.EventHandler);
+
+            _window.SetEventHandler(null);
+            Assert.IsNull(_block.EventHandler);
+        }
+
+        [Test]
+        public void SetEventHandler_WithTheSameType_KeepsTheHandler()
+        {
+            var handler = new KeyPressed();
+            _block.EventHandler = handler;
+            OpenWindow();
+
+            _window.SetEventHandler(typeof(KeyPressed));
+
+            Assert.AreSame(handler, _block.EventHandler);
+            Assert.IsFalse(_window.HasPendingEdits);
+        }
+
+        [Test]
+        public void Discard_PutsTheOldHandlerBack()
+        {
+            _block.EventHandler = new KeyPressed();
+            OpenWindow();
+            _window.SetEventHandler(typeof(GameStarted));
+
+            _window.Discard();
+
+            Assert.IsInstanceOf<KeyPressed>(_block.EventHandler);
+            Assert.IsFalse(_window.HasPendingEdits);
+        }
+
+        [Test]
+        public void EventHandlerDropdown_ListsNoneThenHandlersByCategory()
+        {
+            var rows = EventHandlerDropdown.BuildRows(EventSelectorPopupWindowContent.Entries, "");
+
+            Assert.AreEqual(EventHandlerDropdown.NoneText, rows[0].Text);
+            Assert.IsTrue(rows.Exists(row => row.Type == typeof(GameStarted)));
+            int heading = rows.FindIndex(row => row.IsHeading && row.Text == "Input");
+            int keyPressed = rows.FindIndex(row => row.Type == typeof(KeyPressed));
+            Assert.That(heading, Is.GreaterThan(0).And.LessThan(keyPressed));
+            var headings = rows.FindAll(row => row.IsHeading).ConvertAll(row => row.Text);
+            CollectionAssert.AllItemsAreUnique(headings);
+        }
+
+        [Test]
+        public void EventHandlerDropdown_SearchKeepsOnlyMatches()
+        {
+            var rows = EventHandlerDropdown.BuildRows(EventSelectorPopupWindowContent.Entries,
+                "key press");
+
+            Assert.AreEqual(2, rows.Count, "A heading and the one match");
+            Assert.AreEqual(typeof(KeyPressed), rows[1].Type);
+        }
+
+        [Test]
         public void ShowFor_ListsLegacyAndPocoCommandsInOrder()
         {
             AddLegacy("a");

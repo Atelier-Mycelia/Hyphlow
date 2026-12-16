@@ -1,0 +1,7 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="True">
+    <Style src="../../Stylesheets/BlockWindow/blockWindowStyle.uss" />
+    <ui:VisualElement name="EventHandlerDropdownRoot" class="handler-dropdown">
+        <ui:TextField name="SearchField" class="handler-dropdown__search" />
+        <ui:ListView name="HandlerList" fixed-item-height="20" selection-type="Single" class="handler-dropdown__list" />
+    </ui:VisualElement>
+</ui:UXML>

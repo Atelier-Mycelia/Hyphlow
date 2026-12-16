@@ -229,7 +229,21 @@
 {
     flex-grow: 1;
     margin: 0px;
+    /* Set outright: with the arrow as its child, the button no longer sizes itself to its text */
+    height: 22px;
+    padding-top: 0px;
+    padding-bottom: 0px;
+    padding-right: 20px;
     -unity-text-align: middle-left;
+}
+
+.block-window__event-handler-arrow
+{
+    position: absolute;
+    right: 6px;
+    top: 0px;
+    bottom: 0px;
+    -unity-text-align: middle-center;
 }
 
 /* Capped so a long handler can't push the Command inputs off-screen */
@@ -341,4 +355,39 @@
 .block-window--debug .block-window__item-id
 {
     display: flex;
+}
+
+/* The Event Handler dropdown */
+.handler-dropdown
+{
+    flex-grow: 1;
+    padding: 4px;
+}
+
+.handler-dropdown__search
+{
+    margin: 0px 0px 4px 0px;
+}
+
+.handler-dropdown__list
+{
+    flex-grow: 1;
+}
+
+.handler-dropdown__row
+{
+    padding-left: 16px;
+    -unity-text-align: middle-left;
+}
+
+.handler-dropdown__row--heading
+{
+    padding-left: 4px;
+    -unity-font-style: bold;
+    opacity: 0.6;
+}
+
+.handler-dropdown__row--current
+{
+    -unity-font-style: bold;
 }

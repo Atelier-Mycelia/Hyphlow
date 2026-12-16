@@ -155,6 +155,7 @@ namespace AtMycelia.Hyphlow.EditorExt
         {
             Wire(_addButton, ShowAddMenu);
             Wire(_deleteButton, DeleteSelected);
+            Wire(_eventHandlerButton, ShowEventHandlerDropdown);
             Wire(_okButton, () =>
             {
                 Apply();
@@ -170,7 +171,6 @@ namespace AtMycelia.Hyphlow.EditorExt
             // Command copying comes later; the clipboard doesn't know POCO commands yet
             _copyButton?.SetEnabled(false);
             _pasteButton?.SetEnabled(false);
-            _eventHandlerButton?.SetEnabled(false);
 
             void Wire(Button button, Action onClick)
             {
@@ -189,6 +189,48 @@ namespace AtMycelia.Hyphlow.EditorExt
         }
 
         #endregion Buttons
+
+        #region Event handler
+
+        private void ShowEventHandlerDropdown()
+        {
+            if (_block == null)
+            {
+                return;
+            }
+
+            // The window may have moved on to another Block by the time something's picked
+            Block openedFor = _block;
+            var dropdown = new EventHandlerDropdown(openedFor.EventHandler?.GetType(),
+                _eventHandlerButton.worldBound.width, handlerType =>
+                {
+                    if (openedFor == _block)
+                    {
+                        SetEventHandler(handlerType);
+                    }
+                });
+            UnityEditor.PopupWindow.Show(_eventHandlerButton.worldBound, dropdown);
+        }
+
+        /// <summary>
+        /// Swaps the Block's handler for one of the given type, or removes it when the type is
+        /// null. Picking the type it already has keeps the handler and its settings.
+        /// </summary>
+        internal void SetEventHandler(Type handlerType)
+        {
+            if (_block == null || _block.EventHandler?.GetType() == handlerType)
+            {
+                return;
+            }
+
+            _serialized.ApplyModifiedProperties();
+            EventSelectorPopupWindowContent.SetHandler(_block, handlerType);
+            _serialized.Update();
+            ShowTrigger();
+            RefreshPending();
+        }
+
+        #endregion Event handler
 
         #region Editing commands
 
