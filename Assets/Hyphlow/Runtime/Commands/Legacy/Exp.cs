@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.Exp))]
     [CommandInfo("Math",
                  "Exp",
-                 "Command to execute and store the result of a Exp", VisibleToUser = false)]
+                 "Command to execute and store the result of a Exp")]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Exp : BaseUnaryMathCommand

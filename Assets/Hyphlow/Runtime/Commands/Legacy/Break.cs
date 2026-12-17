@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.Break))]
     [CommandInfo("Flow",
                  "Break",
-                 "Force a loop to terminate immediately.", VisibleToUser = false)]
+                 "Force a loop to terminate immediately.")]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Break : Command

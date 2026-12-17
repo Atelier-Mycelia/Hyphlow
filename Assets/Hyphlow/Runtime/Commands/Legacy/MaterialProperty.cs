@@ -8,9 +8,10 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Get or Set a property of a Material component
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.MaterialProperty))]
     [CommandInfo("Property",
                  "Material",
-                 "Get or Set a property of a Material component", VisibleToUser = false)]
+                 "Get or Set a property of a Material component")]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class MaterialProperty : BaseInOutProperty
@@ -110,5 +111,16 @@ namespace AtMycelia.Hyphlow.Legacy
             base.UpgradeLegacyData();
             CarryOldTarget(ref _oldMaterialVar);
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.MaterialProperty)successor;
+            next._property = (AtMycelia.Hyphlow.MaterialProperty.Property)(int)_property;
+            next._materialData = _materialData;
+            next._inOutRef = _inOutRef;
+        }
+#endif
     }
 }

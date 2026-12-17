@@ -11,7 +11,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.Comment))]
     [CommandInfo("", 
                  "Comment", 
-                 "Use comments to record design notes and reminders about your game.", VisibleToUser = false)]
+                 "Use comments to record design notes and reminders about your game.")]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Comment : Command

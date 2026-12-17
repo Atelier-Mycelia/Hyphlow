@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.Sqrt))]
     [CommandInfo("Math",
                  "Sqrt",
-                 "Command to execute and store the result of a Sqrt", VisibleToUser = false)]
+                 "Command to execute and store the result of a Sqrt")]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Sqrt : BaseUnaryMathCommand

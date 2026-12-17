@@ -12,7 +12,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.WaitFrames))]
     [CommandInfo("Flow", 
                  "Wait Frames", 
-                 "Waits for a number of frames before executing the next command in the block.", VisibleToUser = false)]
+                 "Waits for a number of frames before executing the next command in the block.")]
     [AddComponentMenu("")]
     [ExecuteInEditMode]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]

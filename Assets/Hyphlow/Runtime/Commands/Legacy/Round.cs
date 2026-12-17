@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.Round))]
     [CommandInfo("Math",
                  "Round",
-                 "Command to execute and store the result of a Round.", VisibleToUser = false)]
+                 "Command to execute and store the result of a Round.")]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Round : BaseUnaryMathCommand

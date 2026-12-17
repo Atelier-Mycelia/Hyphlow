@@ -8,9 +8,10 @@ namespace AtMycelia.Hyphlow.Legacy
 	/// <summary>
 	/// Get or Set a property of a Vector3 component
 	/// </summary>
+	[PassesTorchTo(typeof(AtMycelia.Hyphlow.Vector3Property))]
 	[CommandInfo("Property",
 				 "Vector3",
-				 "Get or Set a property of a Vector3 component", VisibleToUser = false)]
+				 "Get or Set a property of a Vector3 component")]
 	[AddComponentMenu("")]
 	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
 	public class Vector3Property : BaseInOutProperty
@@ -82,5 +83,16 @@ namespace AtMycelia.Hyphlow.Legacy
 			base.UpgradeLegacyData();
 			CarryOldTarget(ref _oldVector3Var);
 		}
+
+#if UNITY_EDITOR
+		protected override void FillSuccessor(Hyphommand successor)
+		{
+			base.FillSuccessor(successor);
+			var next = (AtMycelia.Hyphlow.Vector3Property)successor;
+			next._property = (AtMycelia.Hyphlow.Vector3Property.Property)(int)_property;
+			next._vector3Data = _vector3Data;
+			next._inOutRef = _inOutRef;
+		}
+#endif
 	}
 }

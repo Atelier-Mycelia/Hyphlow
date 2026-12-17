@@ -11,7 +11,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.ReadTextFile))]
     [CommandInfo("Variable",
                  "Read Text File",
-                 "Reads in a text file and stores the contents in a string variable", VisibleToUser = false)]
+                 "Reads in a text file and stores the contents in a string variable")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class ReadTextFile : Command
     {

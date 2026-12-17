@@ -163,5 +163,13 @@ namespace AtMycelia.Hyphlow
             }
             oldTarget = null;
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            ((AtMycelia.Hyphlow.InOutPropertyHyphommand)successor)._getOrSet = getOrSet;
+        }
+#endif
     }
 }

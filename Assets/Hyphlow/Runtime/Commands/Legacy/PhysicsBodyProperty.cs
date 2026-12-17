@@ -6,9 +6,10 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Get or Set a property of either a Rigidbody or a Rigidbody2D component.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.PhysicsBodyProperty))]
     [CommandInfo("Property",
                  "Physics Body",
-                 "Get or Set a property of a Rigidbody or Rigidbody2D component", VisibleToUser = false)]
+                 "Get or Set a property of a Rigidbody or Rigidbody2D component")]
     [AddComponentMenu("")]
     public class PhysicsBodyProperty : BaseRigidbodyProperty
     {
@@ -96,5 +97,18 @@ namespace AtMycelia.Hyphlow.Legacy
                     return true;
             }
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.PhysicsBodyProperty)successor;
+            next._dimension = (AtMycelia.Hyphlow.PhysicsBodyProperty.Dimension)(int)_dimension;
+            next._property = (AtMycelia.Hyphlow.RigidbodyProperty.Property)(int)_property;
+            next._property2D = (AtMycelia.Hyphlow.Rigidbody2DProperty.Property)(int)_property2D;
+            next._rigidbodyData = _rigidbodyData;
+            next._rigidbody2DData = _rigidbody2DData;
+        }
+#endif
     }
 }

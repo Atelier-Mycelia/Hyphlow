@@ -9,9 +9,10 @@ namespace AtMycelia.Hyphlow.Legacy
     /// Get or Set a property of a Rigidbody component.
     /// Enum-typed properties (constraints, interpolation, etc.) are exchanged as ints.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.RigidbodyProperty))]
     [CommandInfo("Property",
                  "Rigidbody",
-                 "Get or Set a property of a Rigidbody component", VisibleToUser = false)]
+                 "Get or Set a property of a Rigidbody component")]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class RigidbodyProperty : BaseRigidbodyProperty
@@ -186,5 +187,15 @@ namespace AtMycelia.Hyphlow.Legacy
                     break;
             }
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.RigidbodyProperty)successor;
+            next._property = (AtMycelia.Hyphlow.RigidbodyProperty.Property)(int)_property;
+            next._rigidbodyData = _rigidbodyData;
+        }
+#endif
     }
 }

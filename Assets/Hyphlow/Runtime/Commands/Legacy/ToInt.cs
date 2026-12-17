@@ -11,7 +11,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.ToInt))]
     [CommandInfo("Math",
                  "ToInt",
-                 "Command to execute and store the result of a float to int conversion", VisibleToUser = false)]
+                 "Command to execute and store the result of a float to int conversion")]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class ToInt : Command

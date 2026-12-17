@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -23,7 +22,8 @@ namespace VScriptingTests.Commands
             {
                 foreach (CommandInfoAttribute info in InfosOf(legacy))
                 {
-                    Assert.IsFalse(info.VisibleToUser, $"{legacy.FullName} as {info.CommandName}");
+                    Assert.IsFalse(BlockEditor.IsListedForUser(legacy, info),
+                        $"{legacy.FullName} as {info.CommandName}");
                 }
             }
         }
@@ -42,7 +42,7 @@ namespace VScriptingTests.Commands
                     string path = MenuPathOf(info);
                     Assert.IsTrue(menu.ContainsKey(path), $"Nothing is listed as {path}");
                     Assert.AreEqual(replacement.Value, menu[path].Key, path);
-                    Assert.IsTrue(menu[path].Value.VisibleToUser, path);
+                    Assert.IsTrue(BlockEditor.IsListedForUser(menu[path].Key, menu[path].Value), path);
                 }
             }
         }
@@ -60,7 +60,7 @@ namespace VScriptingTests.Commands
             {
                 foreach (CommandInfoAttribute info in InfosOf(type))
                 {
-                    Assert.IsTrue(info.VisibleToUser, type.FullName);
+                    Assert.IsTrue(BlockEditor.IsListedForUser(type, info), type.FullName);
                 }
             }
         }
@@ -78,17 +78,7 @@ namespace VScriptingTests.Commands
         // What Hyphration converts is what counts as having a successor
         private static IDictionary<Type, Type> SuccessorsByLegacyType()
         {
-            var conversions = (IDictionary)typeof(LegacyCommandConverter)
-                .GetField("Conversions", BindingFlags.Static | BindingFlags.NonPublic)
-                .GetValue(null);
-
             var result = new Dictionary<Type, Type>();
-            foreach (DictionaryEntry entry in conversions)
-            {
-                FieldInfo successor = entry.Value.GetType().GetField("Hyphommand");
-                result.Add((Type)entry.Key, (Type)successor.GetValue(entry.Value));
-            }
-
             foreach (Type type in TypeCache.GetTypesWithAttribute<PassesTorchToAttribute>())
             {
                 result[type] = type.GetCustomAttribute<PassesTorchToAttribute>(false).Successor;

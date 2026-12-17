@@ -9,9 +9,10 @@ namespace AtMycelia.Hyphlow.Legacy
 	/// <summary>
 	/// Get or Set a property of a AudioSource component
 	/// </summary>
+	[PassesTorchTo(typeof(AtMycelia.Hyphlow.AudioSourceProperty))]
 	[CommandInfo("Property",
 				 "AudioSource",
-				 "Get or Set a property of a AudioSource component", VisibleToUser = false)]
+				 "Get or Set a property of a AudioSource component")]
 	[AddComponentMenu("")]
 	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
 	public class AudioSourceProperty : BaseInOutProperty
@@ -175,5 +176,16 @@ namespace AtMycelia.Hyphlow.Legacy
 			base.UpgradeLegacyData();
 			CarryOldTarget(ref _oldAudioSourceVar);
 		}
+
+#if UNITY_EDITOR
+		protected override void FillSuccessor(Hyphommand successor)
+		{
+			base.FillSuccessor(successor);
+			var next = (AtMycelia.Hyphlow.AudioSourceProperty)successor;
+			next._property = (AtMycelia.Hyphlow.AudioSourceProperty.Property)(int)_property;
+			next._audioSourceData = _audioSourceData;
+			next._inOutRef = _inOutRef;
+		}
+#endif
 	}
 }

@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.Neg))]
     [CommandInfo("Math",
                  "Negate",
-                 "Negate a float", VisibleToUser = false)]
+                 "Negate a float")]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Neg : BaseUnaryMathCommand

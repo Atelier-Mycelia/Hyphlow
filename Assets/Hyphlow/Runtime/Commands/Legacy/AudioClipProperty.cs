@@ -8,9 +8,10 @@ namespace AtMycelia.Hyphlow.Legacy
 	/// <summary>
 	/// Get or Set a property of a AudioClip component
 	/// </summary>
+	[PassesTorchTo(typeof(AtMycelia.Hyphlow.AudioClipProperty))]
 	[CommandInfo("Property",
 				 "AudioClip",
-				 "Get or Set a property of a AudioClip component", VisibleToUser = false)]
+				 "Get or Set a property of a AudioClip component")]
 	[AddComponentMenu("")]
 	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
 	public class AudioClipProperty : BaseInOutProperty
@@ -83,5 +84,16 @@ namespace AtMycelia.Hyphlow.Legacy
 		protected override void WriteProperty(object value)
 		{
 		}
+
+#if UNITY_EDITOR
+		protected override void FillSuccessor(Hyphommand successor)
+		{
+			base.FillSuccessor(successor);
+			var next = (AtMycelia.Hyphlow.AudioClipProperty)successor;
+			next._property = (AtMycelia.Hyphlow.AudioClipProperty.Property)(int)_property;
+			next._audioClipData = _audioClipData;
+			next._inOutRef = _inOutRef;
+		}
+#endif
 	}
 }

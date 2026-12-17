@@ -14,7 +14,7 @@ namespace AtMycelia.Hyphlow
         [SerializeField]
         [ContentTypeConstraint(typeof(float), typeof(int), typeof(bool),
             typeof(Vector2), typeof(Vector3), typeof(Quaternion))]
-        protected VariableReference _inOutRef = new VariableReference();
+        protected internal VariableReference _inOutRef = new VariableReference();
 
         protected abstract string RawPropertyName { get; }
 

@@ -11,7 +11,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.MinMax))]
     [CommandInfo("Math",
                  "MinMax",
-                 "Command to store the min or max of 2 values", VisibleToUser = false)]
+                 "Command to store the min or max of 2 values")]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class MinMax : Command

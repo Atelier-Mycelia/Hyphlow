@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.Vector3Normalise))]
     [CommandInfo("Vector3",
                  "Normalise",
-                 "Normalise a Vector3", VisibleToUser = false)]
+                 "Normalise a Vector3")]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Vector3Normalise : Command

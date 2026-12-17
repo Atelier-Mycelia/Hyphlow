@@ -11,7 +11,7 @@ namespace AtMycelia.Hyphlow.EditorExt
     /// Replaces the legacy (MonoBehaviour) Commands in Blocks with their Hyphommand successors,
     /// carrying over their saved settings, their place in the Block, indent and enabled state.
     ///
-    /// Only Commands whose successor is listed in <see cref="Conversions"/> get converted. A
+    /// Only Commands that pass the torch (see <see cref="PassesTorchToAttribute"/>) get converted. A
     /// user's own subclass of a legacy Command is never touched, since it may rely on things
     /// the successor doesn't have.
     ///
@@ -30,112 +30,23 @@ namespace AtMycelia.Hyphlow.EditorExt
         private const string HyphommandsField = "_hyphommands";
         private const string SlotsField = "_hyphommandSlots";
 
-        /// <summary>
-        /// One legacy Command type, its successor, and which saved fields move where. Paths
-        /// are legacy field name to Hyphommand field name.
-        /// </summary>
         private sealed class Conversion
         {
             public Type Hyphommand;
-            public (string from, string to)[] Fields = Array.Empty<(string, string)>();
-
-            /// <summary>
-            /// For Commands that make their own successor (see <see cref="Command.PassTheTorch"/>),
-            /// which has no use for <see cref="Fields"/>.
-            /// </summary>
-            public bool PassesTorch;
         }
 
-        private static readonly Dictionary<Type, Conversion> Conversions =
-            new Dictionary<Type, Conversion>
-            {
-                [typeof(Legacy.TransformProperty)] = new Conversion
-                {
-                    Hyphommand = typeof(TransformProperty),
-                    Fields = new[]
-                    {
-                        ("getOrSet", "_getOrSet"),
-                        ("_property", "_property"),
-                        ("_transformData", "_transformData"),
-                        ("_inOutVar", "_inOutVar")
-                    }
-                },
-                [typeof(Legacy.AnimatorProperty)] = InOut(typeof(AnimatorProperty), "_animatorData", "_inOutVar"),
-                [typeof(Legacy.AudioClipProperty)] = InOut(typeof(AudioClipProperty), "_audioClipData"),
-                [typeof(Legacy.AudioSourceProperty)] = InOut(typeof(AudioSourceProperty), "_audioSourceData"),
-                [typeof(Legacy.Collider2DProperty)] = InOut(typeof(Collider2DProperty), "_collider2DData"),
-                [typeof(Legacy.ColliderProperty)] = InOut(typeof(ColliderProperty), "_colliderData"),
-                [typeof(Legacy.Collision2DProperty)] = InOut(typeof(Collision2DProperty), "_collision2DData"),
-                [typeof(Legacy.CollisionProperty)] = InOut(typeof(CollisionProperty), "_collisionData"),
-                [typeof(Legacy.ColorProperty)] = InOut(typeof(ColorProperty), "_colorData"),
-                [typeof(Legacy.ControllerColliderHitProperty)] = InOut(typeof(ControllerColliderHitProperty), "_hitData"),
-                [typeof(Legacy.GameObjectProperty)] = InOut(typeof(GameObjectProperty), "_gameObjectData"),
-                [typeof(Legacy.MaterialProperty)] = InOut(typeof(MaterialProperty), "_materialData"),
-                [typeof(Legacy.Matrix4x4Property)] = InOut(typeof(Matrix4x4Property), "_matrix4x4Data"),
-                [typeof(Legacy.QuaternionProperty)] = InOut(typeof(QuaternionProperty), "_quaternionData"),
-                [typeof(Legacy.SpriteProperty)] = InOut(typeof(SpriteProperty), "_spriteData"),
-                [typeof(Legacy.TextureProperty)] = InOut(typeof(TextureProperty), "_textureData"),
-                [typeof(Legacy.Vector2Property)] = InOut(typeof(Vector2Property), "_vector2Data"),
-                [typeof(Legacy.Vector3Property)] = InOut(typeof(Vector3Property), "_vector3Data"),
-                [typeof(Legacy.Vector4Property)] = InOut(typeof(Vector4Property), "_vector4Data"),
-                [typeof(Legacy.RigidbodyProperty)] = InOut(typeof(RigidbodyProperty), "_rigidbodyData",
-                    "_inOutVar"),
-                [typeof(Legacy.Rigidbody2DProperty)] = InOut(typeof(Rigidbody2DProperty),
-                    "_rigidbody2DData", "_inOutVar"),
-                [typeof(Legacy.PhysicsBodyProperty)] = new Conversion
-                {
-                    Hyphommand = typeof(PhysicsBodyProperty),
-                    Fields = new[]
-                    {
-                        ("getOrSet", "_getOrSet"),
-                        ("_dimension", "_dimension"),
-                        ("_property", "_property"),
-                        ("_property2D", "_property2D"),
-                        ("_rigidbodyData", "_rigidbodyData"),
-                        ("_rigidbody2DData", "_rigidbody2DData"),
-                        ("_inOutVar", "_inOutRef")
-                    }
-                },
-            };
-
-        // A Command that passes the torch makes its own successor. The rest are in the table.
+        // Only a Command that passes the torch has a successor (see PassesTorchToAttribute)
         private static Conversion ConversionFor(Command legacy)
         {
             if (legacy.HasTorchToPass)
             {
                 var attribute = (PassesTorchToAttribute)Attribute.GetCustomAttribute(
                     legacy.GetType(), typeof(PassesTorchToAttribute), inherit: false);
-                return new Conversion { Hyphommand = attribute.Successor, PassesTorch = true };
+                return new Conversion { Hyphommand = attribute.Successor };
             }
 
-            return Conversions.TryGetValue(legacy.GetType(), out Conversion conversion) ?
-                conversion :
-                null;
+            return null;
         }
-
-        // Most Property Commands only differ in what their target's data is called
-        private static Conversion InOut(Type hyphommand, string dataField,
-            string legacyInOutField = "_inOutRef")
-        {
-            return new Conversion
-            {
-                Hyphommand = hyphommand,
-                Fields = new[]
-                {
-                    ("getOrSet", "_getOrSet"),
-                    ("_property", "_property"),
-                    (dataField, dataField),
-                    (legacyInOutField, "_inOutRef")
-                }
-            };
-        }
-
-        // What every Command has, whatever its type
-        private static readonly (string from, string to)[] CommonFields =
-        {
-            ("_itemId", "_itemId"),
-            ("_indentLevel", "_indentLevel")
-        };
 
         /// <summary>
         /// How many Commands <see cref="MigrateFlowchart"/> would convert.
@@ -335,33 +246,13 @@ namespace AtMycelia.Hyphlow.EditorExt
             }
 
             var blockObject = new SerializedObject(block);
-            var legacyObject = new SerializedObject(legacy);
 
             // Made before anything changes, as it reads the legacy Command
-            Hyphommand successor = conversion.PassesTorch ?
-                legacy.PassTheTorch() :
-                (Hyphommand)Activator.CreateInstance(conversion.Hyphommand);
+            Hyphommand successor = legacy.PassTheTorch();
 
             RemoveFromLegacyList(blockObject, legacy);
-            int position = InsertHyphommand(blockObject, successor, index);
+            InsertHyphommand(blockObject, successor, index);
             Apply(blockObject, recordUndo);
-
-            // The managed reference has to exist in the data before its fields can be reached
-            blockObject.Update();
-            SerializedProperty hyphommand = blockObject.FindProperty(HyphommandsField)
-                .GetArrayElementAtIndex(position);
-
-            if (!conversion.PassesTorch)
-            {
-                CopyFromLegacy(legacy, legacyObject, hyphommand, conversion, ApplyThenUpdateBlock);
-            }
-
-            Apply(blockObject, recordUndo);
-            void ApplyThenUpdateBlock()
-            {
-                Apply(blockObject, recordUndo);
-                blockObject.Update();
-            }
 
             if (recordUndo)
             {
@@ -373,22 +264,6 @@ namespace AtMycelia.Hyphlow.EditorExt
             }
 
             EditorUtility.SetDirty(block);
-        }
-
-        // For the Commands that are in the table, which the legacy Command doesn't convert itself
-        private static void CopyFromLegacy(Command legacy, SerializedObject legacyObject,
-            SerializedProperty hyphommand, Conversion conversion, Action flush)
-        {
-            hyphommand.FindPropertyRelative("_enabled").boolValue = legacy.enabled;
-            for (int i = 0; i < CommonFields.Length; i++)
-            {
-                CopyField(legacyObject, CommonFields[i].from, hyphommand, CommonFields[i].to, flush);
-            }
-            for (int i = 0; i < conversion.Fields.Length; i++)
-            {
-                CopyField(legacyObject, conversion.Fields[i].from, hyphommand,
-                    conversion.Fields[i].to, flush);
-            }
         }
 
         private static void RemoveFromLegacyList(SerializedObject blockObject, Command legacy)
@@ -442,29 +317,5 @@ namespace AtMycelia.Hyphlow.EditorExt
             }
         }
 
-        private static void CopyField(SerializedObject from, string fromName,
-            SerializedProperty hyphommand, string toName, Action flush)
-        {
-            SerializedProperty source = from.FindProperty(fromName);
-            SerializedProperty destination = hyphommand.FindPropertyRelative(toName);
-            UnityObj context = from.targetObject;
-            string fromTargetType = context.GetType().Name;
-            if (source == null || destination == null)
-            {
-                string notFound = $"Couldn't carry over '{fromName}' from " +
-                    $"{fromTargetType}: field not found.";
-                Debug.LogWarning(notFound, context);
-                return;
-            }
-
-            var problems = new List<string>();
-            if (!SerializedPropertyCopier.Copy(source, destination, problems, flush))
-            {
-                string problemsToLog = string.Join("\n  - ", problems);
-                string notCopied = $"Couldn't fully carry over '{fromName}' from " +
-                    $"{fromTargetType}:\n  - {problemsToLog}";
-                Debug.LogWarning(notCopied, context);
-            }
-        }
     }
 }

@@ -36,7 +36,7 @@ namespace AtMycelia.Hyphlow
         [SerializeField]
         [ContentTypeConstraint(typeof(Vector3), typeof(Vector4), typeof(Rigidbody), typeof(Collider),
             typeof(Transform), typeof(GameObject))]
-        protected VariableReference _inOutRef = new VariableReference();
+        protected internal VariableReference _inOutRef = new VariableReference();
 
         protected override VariableReference InOutRef => _inOutRef;
         protected override VariableData TargetData => _collisionData;

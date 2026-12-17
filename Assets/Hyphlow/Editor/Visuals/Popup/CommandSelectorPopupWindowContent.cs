@@ -96,7 +96,7 @@ namespace AtMycelia.Hyphlow.EditorExt
             filteredAttributes.Sort(BlockEditor.CompareCommandAttributes);
 
             FlowchartEditorQol fcQol = flowchart.EditorQol;
-            filteredAttributes.RemoveAll(pair => !pair.Value.VisibleToUser ||
+            filteredAttributes.RemoveAll(pair => !BlockEditor.IsListedForUser(pair.Key, pair.Value) ||
                 (fcQol != null && fcQol.CommandsToHide.Contains(pair.Value.CommandName)));
 
             return filteredAttributes;

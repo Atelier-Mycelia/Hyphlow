@@ -11,7 +11,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.Lerp))]
     [CommandInfo("Math",
                  "Lerp",
-                 "Linearly Interpolate from A to B", VisibleToUser = false)]
+                 "Linearly Interpolate from A to B")]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Lerp : Command

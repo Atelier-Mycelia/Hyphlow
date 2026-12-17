@@ -11,7 +11,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.InvLerp))]
     [CommandInfo("Math",
                  "InvLerp",
-                 "Calculates the inverse lerp, the percentage a value is between two others.", VisibleToUser = false)]
+                 "Calculates the inverse lerp, the percentage a value is between two others.")]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class InvLerp : Command

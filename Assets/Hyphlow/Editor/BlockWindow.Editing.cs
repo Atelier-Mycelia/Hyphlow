@@ -419,10 +419,9 @@ namespace AtMycelia.Hyphlow.EditorExt
             bool ShouldBeHiddenFromUser(KeyValuePair<Type, CommandInfoAttribute> pair)
             {
                 var attr = pair.Value;
-                bool weWantItHidden = !attr.VisibleToUser;
                 bool userWantsItHidden = hiddenByUserRequest != null && 
                 hiddenByUserRequest.Contains(attr.CommandName);
-                return !attr.VisibleToUser || userWantsItHidden;
+                return !BlockEditor.IsListedForUser(pair.Key, attr) || userWantsItHidden;
             }
             
             return filtered;

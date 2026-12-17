@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.Inv))]
     [CommandInfo("Math",
                  "Inverse",
-                 "Multiplicative Inverse of a float (1/f)", VisibleToUser = false)]
+                 "Multiplicative Inverse of a float (1/f)")]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Inv : BaseUnaryMathCommand

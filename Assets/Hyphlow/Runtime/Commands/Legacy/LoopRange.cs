@@ -11,10 +11,10 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.LoopRange))]
     [CommandInfo("Flow",
                  "Loop Range",
-                 "Loop over a fixed integer range, similar to a common for loop.", VisibleToUser = false)]
+                 "Loop over a fixed integer range, similar to a common for loop.")]
     [CommandInfo("Flow",
                  "For",
-                 "Loop over a fixed integer range, similar to a common for loop.", VisibleToUser = false)]
+                 "Loop over a fixed integer range, similar to a common for loop.")]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class LoopRange : Condition

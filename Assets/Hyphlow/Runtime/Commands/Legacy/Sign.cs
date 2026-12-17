@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.Sign))]
     [CommandInfo("Math",
                  "Sign",
-                 "Command to execute and store the result of a Sign", VisibleToUser = false)]
+                 "Command to execute and store the result of a Sign")]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Sign : BaseUnaryMathCommand

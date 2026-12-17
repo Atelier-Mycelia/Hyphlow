@@ -35,7 +35,7 @@ namespace AtMycelia.Hyphlow
         [SerializeField]
         [ContentTypeConstraint(typeof(Color), typeof(Texture), typeof(Vector2), typeof(int),
             typeof(bool))]
-        protected VariableReference _inOutRef = new VariableReference();
+        protected internal VariableReference _inOutRef = new VariableReference();
 
         protected override VariableReference InOutRef => _inOutRef;
         protected override VariableData TargetData => _materialData;

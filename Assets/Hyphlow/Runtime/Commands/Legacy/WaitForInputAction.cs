@@ -15,7 +15,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [CommandInfo("Flow",
                  "Wait For Input Action",
                  "Waits for a period of time before executing the next command, or finishes early " +
-                 "if any specified Input Action is performed.", VisibleToUser = false)]
+                 "if any specified Input Action is performed.")]
     [AddComponentMenu("")]
     [ExecuteInEditMode]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]

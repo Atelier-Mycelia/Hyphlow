@@ -8,9 +8,10 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Get or Set a property of a Color component
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.ColorProperty))]
     [CommandInfo("Property",
                  "Color",
-                 "Get or Set a property of a Color component", VisibleToUser = false)]
+                 "Get or Set a property of a Color component")]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class ColorProperty : BaseInOutProperty
@@ -93,5 +94,16 @@ namespace AtMycelia.Hyphlow.Legacy
             base.UpgradeLegacyData();
             CarryOldTarget(ref _oldColorVar);
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.ColorProperty)successor;
+            next._property = (AtMycelia.Hyphlow.ColorProperty.Property)(int)_property;
+            next._colorData = _colorData;
+            next._inOutRef = _inOutRef;
+        }
+#endif
     }
 }

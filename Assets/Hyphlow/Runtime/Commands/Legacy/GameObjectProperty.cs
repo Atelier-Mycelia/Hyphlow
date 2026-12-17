@@ -8,9 +8,10 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Get or Set a property of a GameObject component
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.GameObjectProperty))]
     [CommandInfo("Property",
                  "GameObject",
-                 "Get or Set a property of a GameObject component", VisibleToUser = false)]
+                 "Get or Set a property of a GameObject component")]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class GameObjectProperty : BaseInOutProperty
@@ -102,5 +103,16 @@ namespace AtMycelia.Hyphlow.Legacy
             base.UpgradeLegacyData();
             CarryOldTarget(ref _oldGameObjectVar);
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.GameObjectProperty)successor;
+            next._property = (AtMycelia.Hyphlow.GameObjectProperty.Property)(int)_property;
+            next._gameObjectData = _gameObjectData;
+            next._inOutRef = _inOutRef;
+        }
+#endif
     }
 }

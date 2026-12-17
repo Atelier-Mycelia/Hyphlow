@@ -11,7 +11,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.Log))]
     [CommandInfo("Math",
                  "Log",
-                 "Command to execute and store the result of a Log", VisibleToUser = false)]
+                 "Command to execute and store the result of a Log")]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Log : BaseUnaryMathCommand

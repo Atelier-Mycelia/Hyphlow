@@ -11,7 +11,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.Curve))]
     [CommandInfo("Math",
                  "Curve",
-                 "Pass a value through an AnimationCurve", VisibleToUser = false)]
+                 "Pass a value through an AnimationCurve")]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Curve : BaseUnaryMathCommand

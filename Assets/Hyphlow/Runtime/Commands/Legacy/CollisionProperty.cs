@@ -11,9 +11,10 @@ namespace AtMycelia.Hyphlow.Legacy
     /// Get a property of a Collision, such as the one a Collision event handler puts into a
     /// variable
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.CollisionProperty))]
     [CommandInfo("Property",
                  "Collision",
-                 "Get or Set a property of a Collision component", VisibleToUser = false)]
+                 "Get or Set a property of a Collision component")]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class CollisionProperty : BaseInOutProperty
@@ -100,5 +101,16 @@ namespace AtMycelia.Hyphlow.Legacy
             base.UpgradeLegacyData();
             CarryOldTarget(ref _oldCollisionVar);
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.CollisionProperty)successor;
+            next._property = (AtMycelia.Hyphlow.CollisionProperty.Property)(int)_property;
+            next._collisionData = _collisionData;
+            next._inOutRef = _inOutRef;
+        }
+#endif
     }
 }

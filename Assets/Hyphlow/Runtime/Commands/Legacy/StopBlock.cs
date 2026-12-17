@@ -11,7 +11,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.StopBlock))]
     [CommandInfo("Flow", 
                  "Stop Block", 
-                 "Stops executing the named Block", VisibleToUser = false)]
+                 "Stops executing the named Block")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class StopBlock : Command, IBlockCaller
     {

@@ -11,7 +11,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.Jump))]
     [CommandInfo("Flow", 
                  "Jump", 
-                 "Move execution to a specific Label command in the same block", VisibleToUser = false)]
+                 "Move execution to a specific Label command in the same block")]
     [AddComponentMenu("")]
     [ExecuteInEditMode]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]

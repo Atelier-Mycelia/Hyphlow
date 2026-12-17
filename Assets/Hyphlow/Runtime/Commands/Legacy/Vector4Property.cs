@@ -8,9 +8,10 @@ namespace AtMycelia.Hyphlow.Legacy
 	/// <summary>
 	/// Get or Set a property of a Vector4 component
 	/// </summary>
+	[PassesTorchTo(typeof(AtMycelia.Hyphlow.Vector4Property))]
 	[CommandInfo("Property",
 				 "Vector4",
-				 "Get or Set a property of a Vector4 component", VisibleToUser = false)]
+				 "Get or Set a property of a Vector4 component")]
 	[AddComponentMenu("")]
 	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
 	public class Vector4Property : BaseInOutProperty
@@ -73,5 +74,16 @@ namespace AtMycelia.Hyphlow.Legacy
 			target[(int)_property] = (float)value;
 			_vector4Data.Value = target;
 		}
+
+#if UNITY_EDITOR
+		protected override void FillSuccessor(Hyphommand successor)
+		{
+			base.FillSuccessor(successor);
+			var next = (AtMycelia.Hyphlow.Vector4Property)successor;
+			next._property = (AtMycelia.Hyphlow.Vector4Property.Property)(int)_property;
+			next._vector4Data = _vector4Data;
+			next._inOutRef = _inOutRef;
+		}
+#endif
 	}
 }

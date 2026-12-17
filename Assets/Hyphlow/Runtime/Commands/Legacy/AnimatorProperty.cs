@@ -8,9 +8,10 @@ namespace AtMycelia.Hyphlow.Legacy
 	/// <summary>
 	/// Get or Set a property of a Animator component
 	/// </summary>
+	[PassesTorchTo(typeof(AtMycelia.Hyphlow.AnimatorProperty))]
 	[CommandInfo("Property",
 				 "Animator",
-				 "Get or Set a property of a Animator component", VisibleToUser = false)]
+				 "Get or Set a property of a Animator component")]
 	[AddComponentMenu("")]
 	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
 	public class AnimatorProperty : BaseInOutProperty
@@ -251,5 +252,16 @@ namespace AtMycelia.Hyphlow.Legacy
 				_oldAnimatorRef = new VariableReference();
 			}
 		}
+
+#if UNITY_EDITOR
+		protected override void FillSuccessor(Hyphommand successor)
+		{
+			base.FillSuccessor(successor);
+			var next = (AtMycelia.Hyphlow.AnimatorProperty)successor;
+			next._property = (AtMycelia.Hyphlow.AnimatorProperty.Property)(int)_property;
+			next._animatorData = _animatorData;
+			next._inOutRef = _inOutVar;
+		}
+#endif
 	}
 }

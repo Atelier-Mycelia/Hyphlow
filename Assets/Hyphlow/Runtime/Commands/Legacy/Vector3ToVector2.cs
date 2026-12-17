@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.Vector3ToVector2))]
     [CommandInfo("Vector3",
                  "ToVector2",
-                 "Convert Hyphlow Vector3 to Hyphlow Vector2", VisibleToUser = false)]
+                 "Convert Hyphlow Vector3 to Hyphlow Vector2")]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Vector3ToVector2 : Command

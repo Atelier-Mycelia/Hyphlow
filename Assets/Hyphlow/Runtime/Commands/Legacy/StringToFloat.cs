@@ -8,7 +8,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.StringToFloat))]
     [CommandInfo("Variable", 
         "StringToFloat",
-        "Converts a string into a float", VisibleToUser = false)]
+        "Converts a string into a float")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class StringToFloat : Command
     {

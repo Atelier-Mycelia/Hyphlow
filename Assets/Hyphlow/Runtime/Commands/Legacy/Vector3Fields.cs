@@ -11,7 +11,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.Vector3Fields))]
     [CommandInfo("Vector3",
                  "Fields",
-                 "Get or Set the x,y,z fields of a vector3 via floatvars", VisibleToUser = false)]
+                 "Get or Set the x,y,z fields of a vector3 via floatvars")]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Vector3Fields : Command

@@ -18,7 +18,7 @@ namespace AtMycelia.Hyphlow.Legacy
                  "Loads a new Unity scene and displays an optional loading image. This is useful " +
                  "for splitting a large game across multiple scene files to reduce peak memory " +
                  "usage. Previously loaded assets will be released before loading the scene to free up memory." +
-                 "The scene to be loaded must be added to the scene list in Build Settings.", VisibleToUser = false)]
+                 "The scene to be loaded must be added to the scene list in Build Settings.")]
     [AddComponentMenu("")]
     [ExecuteInEditMode]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]

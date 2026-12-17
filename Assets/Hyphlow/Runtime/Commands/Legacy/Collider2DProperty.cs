@@ -8,9 +8,10 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Get or Set a property of a Collider2D component
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Collider2DProperty))]
     [CommandInfo("Property",
                  "Collider2D",
-                 "Get or Set a property of a Collider2D component", VisibleToUser = false)]
+                 "Get or Set a property of a Collider2D component")]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Collider2DProperty : BaseInOutProperty
@@ -122,5 +123,16 @@ namespace AtMycelia.Hyphlow.Legacy
         {
             return CommandColors.Physics;
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Collider2DProperty)successor;
+            next._property = (AtMycelia.Hyphlow.Collider2DProperty.Property)(int)_property;
+            next._collider2DData = _collider2DData;
+            next._inOutRef = _inOutRef;
+        }
+#endif
     }
 }

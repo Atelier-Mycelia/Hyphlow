@@ -11,7 +11,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.Pow))]
     [CommandInfo("Math",
                  "Pow",
-                 "Raise a value to the power of another.", VisibleToUser = false)]
+                 "Raise a value to the power of another.")]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Pow : Command

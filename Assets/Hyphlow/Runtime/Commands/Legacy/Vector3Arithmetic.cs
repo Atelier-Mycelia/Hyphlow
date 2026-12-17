@@ -11,7 +11,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.Vector3Arithmetic))]
     [CommandInfo("Vector3",
                  "Arithmetic",
-                 "Vector3 add, sub, mul, div arithmetic", VisibleToUser = false)]
+                 "Vector3 add, sub, mul, div arithmetic")]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Vector3Arithmetic : Command

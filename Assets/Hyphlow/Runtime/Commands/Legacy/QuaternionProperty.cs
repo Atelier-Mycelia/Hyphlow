@@ -8,9 +8,10 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Get or Set a property of a Quaternion
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.QuaternionProperty))]
     [CommandInfo("Property",
                  "Quaternion",
-                 "Get or Set a property of a Quaternion component", VisibleToUser = false)]
+                 "Get or Set a property of a Quaternion component")]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class QuaternionProperty : BaseInOutProperty
@@ -84,5 +85,16 @@ namespace AtMycelia.Hyphlow.Legacy
             }
             _quaternionData.Value = target;
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.QuaternionProperty)successor;
+            next._property = (AtMycelia.Hyphlow.QuaternionProperty.Property)(int)_property;
+            next._quaternionData = _quaternionData;
+            next._inOutRef = _inOutRef;
+        }
+#endif
     }
 }

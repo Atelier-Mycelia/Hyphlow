@@ -9,9 +9,10 @@ namespace AtMycelia.Hyphlow.Legacy
     /// Get a property of a ControllerColliderHit, what a CharacterController reports when it
     /// bumps into something
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.ControllerColliderHitProperty))]
     [CommandInfo("Property",
                  "ControllerColliderHit",
-                 "Get or Set a property of a ControllerColliderHit component", VisibleToUser = false)]
+                 "Get or Set a property of a ControllerColliderHit component")]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class ControllerColliderHitProperty : BaseInOutProperty
@@ -103,5 +104,16 @@ namespace AtMycelia.Hyphlow.Legacy
             base.UpgradeLegacyData();
             CarryOldTarget(ref _oldHitVar);
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.ControllerColliderHitProperty)successor;
+            next._property = (AtMycelia.Hyphlow.ControllerColliderHitProperty.Property)(int)_property;
+            next._hitData = _hitData;
+            next._inOutRef = _inOutRef;
+        }
+#endif
     }
 }

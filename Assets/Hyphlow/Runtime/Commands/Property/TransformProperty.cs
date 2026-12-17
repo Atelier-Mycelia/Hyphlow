@@ -47,7 +47,7 @@ namespace AtMycelia.Hyphlow
 		[SerializeField]
 		[ContentTypeConstraint(typeof(Vector3), typeof(Vector4), typeof(Quaternion), typeof(Transform),
 			typeof(Matrix4x4), typeof(int), typeof(bool))]
-		protected VariableReference _inOutVar = new VariableReference();
+		protected internal VariableReference _inOutVar = new VariableReference();
 
 		protected override VariableReference InOutRef => _inOutVar;
 		protected override VariableData TargetData => _transformData;

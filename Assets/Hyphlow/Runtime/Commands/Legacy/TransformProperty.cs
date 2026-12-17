@@ -8,9 +8,10 @@ namespace AtMycelia.Hyphlow.Legacy
 	/// <summary>
 	/// Get or Set a property of a Transform component
 	/// </summary>
+	[PassesTorchTo(typeof(AtMycelia.Hyphlow.TransformProperty))]
 	[CommandInfo("Property",
 				 "Transform",
-				 "Get or Set a property of a Transform component", VisibleToUser = false)]
+				 "Get or Set a property of a Transform component")]
 	[AddComponentMenu("")]
 	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
 	public class TransformProperty : BaseInOutProperty
@@ -174,5 +175,16 @@ namespace AtMycelia.Hyphlow.Legacy
 
 			base.UpgradeLegacyData();
 		}
+
+#if UNITY_EDITOR
+		protected override void FillSuccessor(Hyphommand successor)
+		{
+			base.FillSuccessor(successor);
+			var next = (AtMycelia.Hyphlow.TransformProperty)successor;
+			next._property = (AtMycelia.Hyphlow.TransformProperty.Property)(int)_property;
+			next._transformData = _transformData;
+			next._inOutVar = _inOutVar;
+		}
+#endif
 	}
 }

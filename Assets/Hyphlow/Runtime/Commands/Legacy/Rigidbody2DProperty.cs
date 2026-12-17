@@ -9,9 +9,10 @@ namespace AtMycelia.Hyphlow.Legacy
     /// Get or Set a property of a Rigidbody2D component.
     /// Enum-typed properties (constraints, interpolation, etc.) are exchanged as ints.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Rigidbody2DProperty))]
     [CommandInfo("Property",
                  "Rigidbody2D",
-                 "Get or Set a property of a Rigidbody2D component", VisibleToUser = false)]
+                 "Get or Set a property of a Rigidbody2D component")]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Rigidbody2DProperty : BaseRigidbodyProperty
@@ -178,5 +179,15 @@ namespace AtMycelia.Hyphlow.Legacy
                     break;
             }
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Rigidbody2DProperty)successor;
+            next._property = (AtMycelia.Hyphlow.Rigidbody2DProperty.Property)(int)_property;
+            next._rigidbody2DData = _rigidbody2DData;
+        }
+#endif
     }
 }

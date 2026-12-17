@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.FromString))]
     [CommandInfo("Variable",
                  "From String",
-                 "Attempts to parse a string into a given fungus variable type, such as integer or float", VisibleToUser = false)]
+                 "Attempts to parse a string into a given fungus variable type, such as integer or float")]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class FromString : Command

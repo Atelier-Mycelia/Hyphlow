@@ -11,7 +11,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.Map))]
     [CommandInfo("Math",
                  "Map",
-                 "Map a value that exists in 1 range of numbers to another.", VisibleToUser = false)]
+                 "Map a value that exists in 1 range of numbers to another.")]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Map : Command

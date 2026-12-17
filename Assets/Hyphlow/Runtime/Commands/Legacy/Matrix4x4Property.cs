@@ -8,9 +8,10 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Get or Set a property of a Matrix4x4 component
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Matrix4x4Property))]
     [CommandInfo("Property",
                  "Matrix4x4",
-                 "Get or Set a property of a Matrix4x4 component", VisibleToUser = false)]
+                 "Get or Set a property of a Matrix4x4 component")]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Matrix4x4Property : BaseInOutProperty
@@ -107,5 +108,16 @@ namespace AtMycelia.Hyphlow.Legacy
             target[(int)_property] = (float)value;
             _matrix4x4Data.Value = target;
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Matrix4x4Property)successor;
+            next._property = (AtMycelia.Hyphlow.Matrix4x4Property.Property)(int)_property;
+            next._matrix4x4Data = _matrix4x4Data;
+            next._inOutRef = _inOutRef;
+        }
+#endif
     }
 }

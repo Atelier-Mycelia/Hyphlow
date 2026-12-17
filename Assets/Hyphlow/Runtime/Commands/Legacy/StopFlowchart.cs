@@ -12,7 +12,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.StopFlowchart))]
     [CommandInfo("Flow", 
                  "Stop Flowchart", 
-                 "Stops execution of all Blocks in a Flowchart", VisibleToUser = false)]
+                 "Stops execution of all Blocks in a Flowchart")]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class StopFlowchart : Command

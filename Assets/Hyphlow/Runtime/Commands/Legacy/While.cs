@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.While))]
     [CommandInfo("Flow", 
                  "While", 
-                 "Continuously loop through a block of commands while the condition is true. Use the Break command to force the loop to terminate immediately.", VisibleToUser = false)]
+                 "Continuously loop through a block of commands while the condition is true. Use the Break command to force the loop to terminate immediately.")]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class While : If

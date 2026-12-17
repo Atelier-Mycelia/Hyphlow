@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.Stop))]
     [CommandInfo("Flow", 
                  "Stop", 
-                 "Stop executing the Block that contains this command.", VisibleToUser = false)]
+                 "Stop executing the Block that contains this command.")]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Stop : Command

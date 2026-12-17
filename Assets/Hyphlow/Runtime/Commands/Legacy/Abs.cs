@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.Abs))]
     [CommandInfo("Math",
                  "Abs",
-                 "Command to execute and store the result of a Abs", VisibleToUser = false)]
+                 "Command to execute and store the result of a Abs")]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Abs : BaseUnaryMathCommand

@@ -11,7 +11,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.Clamp))]
     [CommandInfo("Math",
                  "Clamp",
-                 "Command to contain a value between a lower and upper bound, with optional wrapping modes", VisibleToUser = false)]
+                 "Command to contain a value between a lower and upper bound, with optional wrapping modes")]
     [AddComponentMenu("")]
 [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class Clamp : Command

@@ -1065,6 +1065,16 @@ namespace AtMycelia.Hyphlow.EditorExt
 			return string.Compare(left.BlockName, right.BlockName, StringComparison.Ordinal);
 		}
 
+		/// <summary>
+		/// False for what the Add Command menus leave out: whatever says it's not for users, and
+		/// legacy Commands that pass the torch to a Hyphommand, which is offered under the same name.
+		/// </summary>
+		public static bool IsListedForUser(Type commandType, CommandInfoAttribute info)
+		{
+			return info.VisibleToUser &&
+				!Attribute.IsDefined(commandType, typeof(PassesTorchToAttribute), inherit: false);
+		}
+
 		public static IList<KeyValuePair<Type, CommandInfoAttribute>> GetFilteredCommandInfoAttribute(IList<Type> menuTypes)
 		{
 			Dictionary<string, KeyValuePair<Type, CommandInfoAttribute>> filteredAttributes = new Dictionary<string, KeyValuePair<Type, CommandInfoAttribute>>();

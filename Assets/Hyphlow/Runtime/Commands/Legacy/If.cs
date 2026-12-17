@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.If))]
     [CommandInfo("Flow", 
                  "If", 
-                 "If the test expression is true, execute the following command block.", VisibleToUser = false)]
+                 "If the test expression is true, execute the following command block.")]
     [AddComponentMenu("")]
     [MovedFrom("AtMycelia.Mycorrhiza.Commands")]
     public class If : VariableCondition

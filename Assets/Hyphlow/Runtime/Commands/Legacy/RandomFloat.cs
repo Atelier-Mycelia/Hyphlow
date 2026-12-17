@@ -10,7 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
     [PassesTorchTo(typeof(AtMycelia.Hyphlow.RandomFloat))]
     [CommandInfo("Variable", 
                  "Random Float", 
-                 "Sets an float or double variable to a random value in the defined range.", VisibleToUser = false)]
+                 "Sets an float or double variable to a random value in the defined range.")]
     [AddComponentMenu("")]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public class RandomFloat : Command 

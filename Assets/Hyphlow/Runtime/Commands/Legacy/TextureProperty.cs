@@ -8,9 +8,10 @@ namespace AtMycelia.Hyphlow.Legacy
 	/// <summary>
 	/// Get or Set a property of a Texture component
 	/// </summary>
+	[PassesTorchTo(typeof(AtMycelia.Hyphlow.TextureProperty))]
 	[CommandInfo("Property",
 				 "Texture",
-				 "Get or Set a property of a Texture component", VisibleToUser = false)]
+				 "Get or Set a property of a Texture component")]
 	[AddComponentMenu("")]
 	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
 	public class TextureProperty : BaseInOutProperty
@@ -102,5 +103,16 @@ namespace AtMycelia.Hyphlow.Legacy
 			base.UpgradeLegacyData();
 			CarryOldTarget(ref _oldTextureVar);
 		}
+
+#if UNITY_EDITOR
+		protected override void FillSuccessor(Hyphommand successor)
+		{
+			base.FillSuccessor(successor);
+			var next = (AtMycelia.Hyphlow.TextureProperty)successor;
+			next._property = (AtMycelia.Hyphlow.TextureProperty.Property)(int)_property;
+			next._textureData = _textureData;
+			next._inOutRef = _inOutRef;
+		}
+#endif
 	}
 }

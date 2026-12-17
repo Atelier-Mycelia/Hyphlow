@@ -8,9 +8,10 @@ namespace AtMycelia.Hyphlow.Legacy
 	/// <summary>
 	/// Get or Set a property of a Sprite component
 	/// </summary>
+	[PassesTorchTo(typeof(AtMycelia.Hyphlow.SpriteProperty))]
 	[CommandInfo("Property",
 				 "Sprite",
-				 "Get or Set a property of a Sprite component", VisibleToUser = false)]
+				 "Get or Set a property of a Sprite component")]
 	[AddComponentMenu("")]
 	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
 	public class SpriteProperty : BaseInOutProperty
@@ -89,5 +90,16 @@ namespace AtMycelia.Hyphlow.Legacy
 			base.UpgradeLegacyData();
 			CarryOldTarget(ref _oldSpriteVar);
 		}
+
+#if UNITY_EDITOR
+		protected override void FillSuccessor(Hyphommand successor)
+		{
+			base.FillSuccessor(successor);
+			var next = (AtMycelia.Hyphlow.SpriteProperty)successor;
+			next._property = (AtMycelia.Hyphlow.SpriteProperty.Property)(int)_property;
+			next._spriteData = _spriteData;
+			next._inOutRef = _inOutRef;
+		}
+#endif
 	}
 }
