@@ -43,5 +43,15 @@ namespace AtMycelia.Hyphlow
             return ReferenceEquals(variable, _inValue.VarRef) || 
                 ReferenceEquals(variable, _outValue.VarRef);
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var unary = (UnaryMathHyphommand)successor;
+            unary._inValue = _inValue;
+            unary._outValue = _outValue;
+        }
+#endif
     }
 }

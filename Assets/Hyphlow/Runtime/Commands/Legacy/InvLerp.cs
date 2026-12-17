@@ -8,6 +8,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Calculates the inverse lerp, the percentage a value is between two others.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.InvLerp))]
     [CommandInfo("Math",
                  "InvLerp",
                  "Calculates the inverse lerp, the percentage a value is between two others.", VisibleToUser = false)]
@@ -71,5 +72,18 @@ namespace AtMycelia.Hyphlow.Legacy
         {
             return CommandColors.Flow;
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.InvLerp)successor;
+            next._clampResult = clampResult;
+            next._a = a;
+            next._b = b;
+            next._value = value;
+            next._outValue = outValue;
+        }
+#endif
     }
 }

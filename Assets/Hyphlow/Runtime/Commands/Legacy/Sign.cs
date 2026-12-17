@@ -7,6 +7,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Command to execute and store the result of a Sign
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Sign))]
     [CommandInfo("Math",
                  "Sign",
                  "Command to execute and store the result of a Sign", VisibleToUser = false)]

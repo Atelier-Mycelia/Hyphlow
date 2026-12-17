@@ -8,6 +8,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Command to execute and store the result of a Log
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Log))]
     [CommandInfo("Math",
                  "Log",
                  "Command to execute and store the result of a Log", VisibleToUser = false)]
@@ -47,5 +48,14 @@ namespace AtMycelia.Hyphlow.Legacy
         {
             return mode.ToString() + " " + base.GetSummary();
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Log)successor;
+            next._mode = (AtMycelia.Hyphlow.Log.Mode)(int)mode;
+        }
+#endif
     }
 }

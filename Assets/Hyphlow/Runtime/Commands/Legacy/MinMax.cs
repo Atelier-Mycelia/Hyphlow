@@ -8,6 +8,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Command to store the min or max of 2 values
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.MinMax))]
     [CommandInfo("Math",
                  "MinMax",
                  "Command to store the min or max of 2 values", VisibleToUser = false)]
@@ -80,5 +81,17 @@ namespace AtMycelia.Hyphlow.Legacy
         {
             return CommandColors.Flow;
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.MinMax)successor;
+            next._inLhsValue = inLHSValue;
+            next._inRhsValue = inRHSValue;
+            next._outValue = outValue;
+            next._function = (AtMycelia.Hyphlow.MinMax.Function)(int)function;
+        }
+#endif
     }
 }

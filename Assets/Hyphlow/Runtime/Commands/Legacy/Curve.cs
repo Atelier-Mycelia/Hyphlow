@@ -8,6 +8,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Pass a value through an AnimationCurve
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Curve))]
     [CommandInfo("Math",
                  "Curve",
                  "Pass a value through an AnimationCurve", VisibleToUser = false)]
@@ -25,5 +26,14 @@ namespace AtMycelia.Hyphlow.Legacy
 
             Continue();
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Curve)successor;
+            next._curve = curve;
+        }
+#endif
     }
 }

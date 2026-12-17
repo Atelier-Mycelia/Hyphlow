@@ -7,6 +7,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Command to execute and store the result of a Abs
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Abs))]
     [CommandInfo("Math",
                  "Abs",
                  "Command to execute and store the result of a Abs", VisibleToUser = false)]

@@ -8,6 +8,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Map a value that exists in 1 range of numbers to another.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Map))]
     [CommandInfo("Math",
                  "Map",
                  "Map a value that exists in 1 range of numbers to another.", VisibleToUser = false)]
@@ -75,5 +76,19 @@ namespace AtMycelia.Hyphlow.Legacy
         {
             return CommandColors.Flow;
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Map)successor;
+            next._initialRangeLower = initialRangeLower;
+            next._initialRangeUpper = initialRangeUpper;
+            next._value = value;
+            next._newRangeLower = newRangeLower;
+            next._newRangeUpper = newRangeUpper;
+            next._outValue = outValue;
+        }
+#endif
     }
 }

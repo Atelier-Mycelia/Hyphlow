@@ -8,6 +8,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Command to contain a value between a lower and upper bound, with optional wrapping modes
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Clamp))]
     [CommandInfo("Math",
                  "Clamp",
                  "Command to contain a value between a lower and upper bound, with optional wrapping modes", VisibleToUser = false)]
@@ -91,5 +92,18 @@ namespace AtMycelia.Hyphlow.Legacy
         {
             return CommandColors.Flow;
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Clamp)successor;
+            next._lower = lower;
+            next._upper = upper;
+            next._value = value;
+            next._outValue = outValue;
+            next._mode = (AtMycelia.Hyphlow.Clamp.Mode)(int)mode;
+        }
+#endif
     }
 }

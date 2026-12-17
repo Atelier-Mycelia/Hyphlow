@@ -50,6 +50,12 @@ namespace AtMycelia.Hyphlow.EditorExt
             /// still be there.
             /// </summary>
             public bool ConvertFirst;
+
+            /// <summary>
+            /// For Commands that make their own successor (see <see cref="Command.PassTheTorch"/>),
+            /// which has no use for <see cref="Fields"/> and <see cref="Adjust"/>.
+            /// </summary>
+            public bool PassesTorch;
         }
 
         private static readonly (string from, string to)[] ConditionFields =
@@ -63,13 +69,6 @@ namespace AtMycelia.Hyphlow.EditorExt
             ("_variable", "_variable"),
             ("_minValue", "_minValue"),
             ("_maxValue", "_maxValue")
-        };
-
-        // What the Math Commands that turn one float into another have in common
-        private static readonly (string from, string to)[] UnaryFields =
-        {
-            ("_inValue", "_inValue"),
-            ("_outValue", "_outValue")
         };
 
         private static readonly Dictionary<Type, Conversion> Conversions =
@@ -331,160 +330,22 @@ namespace AtMycelia.Hyphlow.EditorExt
                     },
                     Adjust = OldLiteral("sceneNameOLD", "_sceneName", "stringVal")
                 },
-                [typeof(Legacy.Abs)] = new Conversion { Hyphommand = typeof(Abs), Fields = UnaryFields },
-                [typeof(Legacy.Exp)] = new Conversion { Hyphommand = typeof(Exp), Fields = UnaryFields },
-                [typeof(Legacy.Inv)] = new Conversion { Hyphommand = typeof(Inv), Fields = UnaryFields },
-                [typeof(Legacy.Neg)] = new Conversion { Hyphommand = typeof(Neg), Fields = UnaryFields },
-                [typeof(Legacy.Sign)] = new Conversion { Hyphommand = typeof(Sign), Fields = UnaryFields },
-                [typeof(Legacy.Sqrt)] = new Conversion { Hyphommand = typeof(Sqrt), Fields = UnaryFields },
-                [typeof(Legacy.Curve)] = new Conversion
-                {
-                    Hyphommand = typeof(Curve),
-                    Fields = UnaryFields.Append(("curve", "_curve")).ToArray()
-                },
-                [typeof(Legacy.Log)] = new Conversion
-                {
-                    Hyphommand = typeof(Log),
-                    Fields = UnaryFields.Append(("mode", "_mode")).ToArray()
-                },
-                [typeof(Legacy.Trig)] = new Conversion
-                {
-                    Hyphommand = typeof(Trig),
-                    Fields = UnaryFields.Append(("function", "_function")).ToArray()
-                },
-                [typeof(Legacy.Round)] = new Conversion
-                {
-                    Hyphommand = typeof(Round),
-                    Fields = UnaryFields.Concat(new[]
-                    {
-                        ("_function", "_function"),
-                        ("_decimalPlaces", "_decimalPlaces"),
-                        ("_fixedDecimalPlaces", "_fixedDecimalPlaces"),
-                        ("_stringOutValue", "_stringOutValue")
-                    }).ToArray()
-                },
-                [typeof(Legacy.Clamp)] = new Conversion
-                {
-                    Hyphommand = typeof(Clamp),
-                    Fields = new[]
-                    {
-                        ("mode", "_mode"),
-                        ("lower", "_lower"),
-                        ("upper", "_upper"),
-                        ("value", "_value"),
-                        ("outValue", "_outValue")
-                    }
-                },
-                [typeof(Legacy.Lerp)] = new Conversion
-                {
-                    Hyphommand = typeof(Lerp),
-                    Fields = new[]
-                    {
-                        ("mode", "_mode"),
-                        ("a", "_a"),
-                        ("b", "_b"),
-                        ("percentage", "_percentage"),
-                        ("outValue", "_outValue")
-                    }
-                },
-                [typeof(Legacy.InvLerp)] = new Conversion
-                {
-                    Hyphommand = typeof(InvLerp),
-                    Fields = new[]
-                    {
-                        ("clampResult", "_clampResult"),
-                        ("a", "_a"),
-                        ("b", "_b"),
-                        ("value", "_value"),
-                        ("outValue", "_outValue")
-                    }
-                },
-                [typeof(Legacy.Map)] = new Conversion
-                {
-                    Hyphommand = typeof(Map),
-                    Fields = new[]
-                    {
-                        ("initialRangeLower", "_initialRangeLower"),
-                        ("initialRangeUpper", "_initialRangeUpper"),
-                        ("value", "_value"),
-                        ("newRangeLower", "_newRangeLower"),
-                        ("newRangeUpper", "_newRangeUpper"),
-                        ("outValue", "_outValue")
-                    }
-                },
-                [typeof(Legacy.MinMax)] = new Conversion
-                {
-                    Hyphommand = typeof(MinMax),
-                    Fields = new[]
-                    {
-                        ("function", "_function"),
-                        ("inLHSValue", "_inLhsValue"),
-                        ("inRHSValue", "_inRhsValue"),
-                        ("outValue", "_outValue")
-                    }
-                },
-                [typeof(Legacy.Pow)] = new Conversion
-                {
-                    Hyphommand = typeof(Pow),
-                    Fields = new[]
-                    {
-                        ("baseValue", "_baseValue"),
-                        ("exponentValue", "_exponentValue"),
-                        ("outValue", "_outValue")
-                    }
-                },
-                [typeof(Legacy.ToInt)] = new Conversion
-                {
-                    Hyphommand = typeof(ToInt),
-                    Fields = new[]
-                    {
-                        ("function", "_function"),
-                        ("inValue", "_inValue"),
-                        ("outValue", "_outValue")
-                    }
-                },
-                [typeof(Legacy.Vector3Arithmetic)] = new Conversion
-                {
-                    Hyphommand = typeof(Vector3Arithmetic),
-                    Fields = new[]
-                    {
-                        ("_lhs", "_lhs"),
-                        ("_rhs", "_rhs"),
-                        ("_outputVar", "_outputVar"),
-                        ("_operation", "_operation")
-                    }
-                },
-                [typeof(Legacy.Vector3Fields)] = new Conversion
-                {
-                    Hyphommand = typeof(Vector3Fields),
-                    Fields = new[]
-                    {
-                        ("_getOrSet", "_getOrSet"),
-                        ("_vec3Var", "_vec3Var"),
-                        ("_x", "_x"),
-                        ("_y", "_y"),
-                        ("_z", "_z")
-                    }
-                },
-                [typeof(Legacy.Vector3Normalise)] = new Conversion
-                {
-                    Hyphommand = typeof(Vector3Normalise),
-                    Fields = new[]
-                    {
-                        ("vecThreeIn", "_vecThreeIn"),
-                        ("_vecThreeOut", "_vecThreeOut")
-                    }
-                },
-                [typeof(Legacy.Vector3ToVector2)] = new Conversion
-                {
-                    Hyphommand = typeof(Vector3ToVector2),
-                    Fields = new[]
-                    {
-                        ("_vecThree", "_vecThree"),
-                        ("_vecTwo", "_vecTwo")
-                    }
-                },
             };
+
+        // A Command that passes the torch makes its own successor. The rest are in the table.
+        private static Conversion ConversionFor(Command legacy)
+        {
+            if (legacy.HasTorchToPass)
+            {
+                var attribute = (PassesTorchToAttribute)Attribute.GetCustomAttribute(
+                    legacy.GetType(), typeof(PassesTorchToAttribute), inherit: false);
+                return new Conversion { Hyphommand = attribute.Successor, PassesTorch = true };
+            }
+
+            return Conversions.TryGetValue(legacy.GetType(), out Conversion conversion) ?
+                conversion :
+                null;
+        }
 
         // Most Property Commands only differ in what their target's data is called
         private static Conversion InOut(Type hyphommand, string dataField,
@@ -649,7 +510,8 @@ namespace AtMycelia.Hyphlow.EditorExt
                 legacy => IsFlowStructure(legacy) && !CanConvert(legacy));
             foreach (Command legacy in legacyCommands)
             {
-                if (!Conversions.TryGetValue(legacy.GetType(), out Conversion conversion))
+                Conversion conversion = ConversionFor(legacy);
+                if (conversion == null)
                 {
                     continue;
                 }
@@ -689,7 +551,7 @@ namespace AtMycelia.Hyphlow.EditorExt
         // Whether it's a Command that gets converted, and one that's possible to
         private static bool CanConvert(Command command)
         {
-            return Conversions.ContainsKey(command.GetType()) && !IsInherited(command);
+            return ConversionFor(command) != null && !IsInherited(command);
         }
 
         // A Command the instance (or variant) added itself can be replaced right there. One
@@ -749,8 +611,13 @@ namespace AtMycelia.Hyphlow.EditorExt
             var blockObject = new SerializedObject(block);
             var legacyObject = new SerializedObject(legacy);
 
+            // Made before anything changes, as it reads the legacy Command
+            Hyphommand successor = conversion.PassesTorch ?
+                legacy.PassTheTorch() :
+                (Hyphommand)Activator.CreateInstance(conversion.Hyphommand);
+
             RemoveFromLegacyList(blockObject, legacy);
-            int position = InsertHyphommand(blockObject, conversion.Hyphommand, index);
+            int position = InsertHyphommand(blockObject, successor, index);
             Apply(blockObject, recordUndo);
 
             // The managed reference has to exist in the data before its fields can be reached
@@ -758,18 +625,10 @@ namespace AtMycelia.Hyphlow.EditorExt
             SerializedProperty hyphommand = blockObject.FindProperty(HyphommandsField)
                 .GetArrayElementAtIndex(position);
 
-            hyphommand.FindPropertyRelative("_enabled").boolValue = legacy.enabled;
-            for (int i = 0; i < CommonFields.Length; i++)
+            if (!conversion.PassesTorch)
             {
-                CopyField(legacyObject, CommonFields[i].from, hyphommand, CommonFields[i].to,
-                    ApplyThenUpdateBlock);
+                CopyFromLegacy(legacy, legacyObject, hyphommand, conversion, ApplyThenUpdateBlock);
             }
-            for (int i = 0; i < conversion.Fields.Length; i++)
-            {
-                CopyField(legacyObject, conversion.Fields[i].from, hyphommand,
-                    conversion.Fields[i].to, ApplyThenUpdateBlock);
-            }
-            conversion.Adjust?.Invoke(legacyObject, hyphommand);
 
             Apply(blockObject, recordUndo);
             void ApplyThenUpdateBlock()
@@ -788,6 +647,23 @@ namespace AtMycelia.Hyphlow.EditorExt
             }
 
             EditorUtility.SetDirty(block);
+        }
+
+        // For the Commands that are in the table, which the legacy Command doesn't convert itself
+        private static void CopyFromLegacy(Command legacy, SerializedObject legacyObject,
+            SerializedProperty hyphommand, Conversion conversion, Action flush)
+        {
+            hyphommand.FindPropertyRelative("_enabled").boolValue = legacy.enabled;
+            for (int i = 0; i < CommonFields.Length; i++)
+            {
+                CopyField(legacyObject, CommonFields[i].from, hyphommand, CommonFields[i].to, flush);
+            }
+            for (int i = 0; i < conversion.Fields.Length; i++)
+            {
+                CopyField(legacyObject, conversion.Fields[i].from, hyphommand,
+                    conversion.Fields[i].to, flush);
+            }
+            conversion.Adjust?.Invoke(legacyObject, hyphommand);
         }
 
         private static void RemoveFromLegacyList(SerializedObject blockObject, Command legacy)
@@ -809,7 +685,8 @@ namespace AtMycelia.Hyphlow.EditorExt
 
         // The slots are the indexes the Hyphommands take in the full order, ascending, so the
         // new one goes in front of every Hyphommand that comes later. Returns where it went.
-        private static int InsertHyphommand(SerializedObject blockObject, Type type, int index)
+        private static int InsertHyphommand(SerializedObject blockObject, Hyphommand successor,
+            int index)
         {
             SerializedProperty hyphommands = blockObject.FindProperty(HyphommandsField);
             SerializedProperty slots = blockObject.FindProperty(SlotsField);
@@ -822,8 +699,7 @@ namespace AtMycelia.Hyphlow.EditorExt
             }
 
             hyphommands.InsertArrayElementAtIndex(position);
-            hyphommands.GetArrayElementAtIndex(position).managedReferenceValue =
-                Activator.CreateInstance(type);
+            hyphommands.GetArrayElementAtIndex(position).managedReferenceValue = successor;
             slots.InsertArrayElementAtIndex(position);
             slots.GetArrayElementAtIndex(position).intValue = index;
             return position;

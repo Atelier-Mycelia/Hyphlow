@@ -8,6 +8,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Linearly Interpolate from A to B
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Lerp))]
     [CommandInfo("Math",
                  "Lerp",
                  "Linearly Interpolate from A to B", VisibleToUser = false)]
@@ -85,5 +86,18 @@ namespace AtMycelia.Hyphlow.Legacy
             return CommandColors.Flow;
         }
 
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Lerp)successor;
+            next._a = a;
+            next._b = b;
+            next._percentage = percentage;
+            next._outValue = outValue;
+            next._mode = (AtMycelia.Hyphlow.Lerp.Mode)(int)mode;
+        }
+#endif
     }
 }

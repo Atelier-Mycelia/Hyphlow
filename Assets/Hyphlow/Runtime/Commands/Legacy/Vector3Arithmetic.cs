@@ -8,6 +8,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Vector3 add, sub, mul, div arithmetic
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Vector3Arithmetic))]
     [CommandInfo("Vector3",
                  "Arithmetic",
                  "Vector3 add, sub, mul, div arithmetic", VisibleToUser = false)]
@@ -126,5 +127,17 @@ namespace AtMycelia.Hyphlow.Legacy
         [HideInInspector]
 [FormerlySerializedAs("output")]
         protected Vector3Data output;
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Vector3Arithmetic)successor;
+            next._lhs = _lhs;
+            next._rhs = _rhs;
+            next._outputVar = _outputVar;
+            next._operation = (AtMycelia.Hyphlow.Vector3Arithmetic.Operation)(int)_operation;
+        }
+#endif
     }
 }

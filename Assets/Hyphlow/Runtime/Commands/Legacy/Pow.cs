@@ -8,6 +8,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Raise a value to the power of another
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Pow))]
     [CommandInfo("Math",
                  "Pow",
                  "Raise a value to the power of another.", VisibleToUser = false)]
@@ -59,5 +60,16 @@ namespace AtMycelia.Hyphlow.Legacy
                 ReferenceEquals(exponentValue.VarRef, variable) ||
                    ReferenceEquals(outValue.VarRef, variable);
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Pow)successor;
+            next._baseValue = baseValue;
+            next._exponentValue = exponentValue;
+            next._outValue = outValue;
+        }
+#endif
     }
 }

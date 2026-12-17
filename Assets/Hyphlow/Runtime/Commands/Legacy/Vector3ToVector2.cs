@@ -7,6 +7,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Convert fungus vec3 to vec2
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Vector3ToVector2))]
     [CommandInfo("Vector3",
                  "ToVector2",
                  "Convert Hyphlow Vector3 to Hyphlow Vector2", VisibleToUser = false)]
@@ -96,5 +97,15 @@ namespace AtMycelia.Hyphlow.Legacy
         [FormerlySerializedAs("_vec2")]
         [HideInInspector]
         protected Vector2Data _oldVecTwo;
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Vector3ToVector2)successor;
+            next._vecThree = _vecThree;
+            next._vecTwo = _vecTwo;
+        }
+#endif
     }
 }

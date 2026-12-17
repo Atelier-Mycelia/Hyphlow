@@ -547,6 +547,49 @@ namespace AtMycelia.Hyphlow
             EnsureLegacyVarIdsAreValid();
         }
 
+#if UNITY_EDITOR
+        /// <summary>
+        /// Whether Hyphration can replace this Command with its Hyphommand successor. That's
+        /// when its own class carries <see cref="PassesTorchToAttribute"/>, never because it
+        /// inherits from one that does. Override it for a Command that can't always be
+        /// replaced, depending on how it's set up.
+        /// </summary>
+        public virtual bool HasTorchToPass =>
+            GetType().IsDefined(typeof(PassesTorchToAttribute), inherit: false);
+
+        /// <summary>
+        /// Makes this Command's Hyphommand successor, with its settings, variable links and
+        /// place in the Block (id, indent, enabled) carried over. What it hands over is shared
+        /// with this Command, which is destroyed right after, and serializing the successor
+        /// makes the copy.
+        /// </summary>
+        public virtual Hyphommand PassTheTorch()
+        {
+            var attribute = (PassesTorchToAttribute)Attribute.GetCustomAttribute(
+                GetType(), typeof(PassesTorchToAttribute), inherit: false);
+            if (attribute == null)
+            {
+                throw new InvalidOperationException(
+                    $"{GetType().Name} has no successor to pass the torch to.");
+            }
+
+            var successor = (Hyphommand)Activator.CreateInstance(attribute.Successor);
+            successor.ItemId = ItemId;
+            successor.IndentLevel = IndentLevel;
+            successor.Enabled = Enabled;
+            FillSuccessor(successor);
+            return successor;
+        }
+
+        /// <summary>
+        /// Gives the successor what is particular to this Command. Overrides call the base first
+        /// and then cast to their own successor.
+        /// </summary>
+        protected virtual void FillSuccessor(Hyphommand successor)
+        {
+        }
+#endif
+
         /// <summary>
         /// Override this for OnValidate code that might need to do stuff like access GameObjects
         /// </summary>

@@ -8,6 +8,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Command to execute and store the result of basic trigonometry
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Trig))]
     [CommandInfo("Math",
                  "Trig",
                  "Command to execute and store the result of basic trigonometry", VisibleToUser = false)]
@@ -71,5 +72,14 @@ namespace AtMycelia.Hyphlow.Legacy
         {
             return function.ToString() + " " + base.GetSummary();
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Trig)successor;
+            next._function = (AtMycelia.Hyphlow.Trig.Function)(int)function;
+        }
+#endif
     }
 }

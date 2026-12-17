@@ -8,6 +8,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Get or Set the x,y,z fields of a vector3 via floatvars
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Vector3Fields))]
     [CommandInfo("Vector3",
                  "Fields",
                  "Get or Set the x,y,z fields of a vector3 via floatvars", VisibleToUser = false)]
@@ -124,5 +125,18 @@ namespace AtMycelia.Hyphlow.Legacy
         [FormerlySerializedAs("vec3")]
         [HideInInspector]
         protected Vector3Data _vec3;
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Vector3Fields)successor;
+            next._vec3Var = _vec3Var;
+            next._x = _x;
+            next._y = _y;
+            next._z = _z;
+            next._getOrSet = (AtMycelia.Hyphlow.BaseVariableProperty.GetSet)(int)_getOrSet;
+        }
+#endif
     }
 }

@@ -7,6 +7,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Command to execute and store the result of a Sqrt
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Sqrt))]
     [CommandInfo("Math",
                  "Sqrt",
                  "Command to execute and store the result of a Sqrt", VisibleToUser = false)]

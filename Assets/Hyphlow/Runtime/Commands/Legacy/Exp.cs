@@ -7,6 +7,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Command to execute and store the result of a Exp
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Exp))]
     [CommandInfo("Math",
                  "Exp",
                  "Command to execute and store the result of a Exp", VisibleToUser = false)]

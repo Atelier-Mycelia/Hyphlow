@@ -7,6 +7,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Command to execute and store the result of a Round
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Round))]
     [CommandInfo("Math",
                  "Round",
                  "Command to execute and store the result of a Round.", VisibleToUser = false)]
@@ -103,5 +104,17 @@ namespace AtMycelia.Hyphlow.Legacy
             return base.HasReference(variable) || 
                 ReferenceEquals(variable, _decimalPlaces.VarRef);
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Round)successor;
+            next._decimalPlaces = _decimalPlaces;
+            next._fixedDecimalPlaces = _fixedDecimalPlaces;
+            next._stringOutValue = _stringOutValue;
+            next._function = (AtMycelia.Hyphlow.Round.Mode)(int)_function;
+        }
+#endif
     }
 }

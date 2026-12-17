@@ -8,6 +8,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Command to execute and store the result of a float to int conversion
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.ToInt))]
     [CommandInfo("Math",
                  "ToInt",
                  "Command to execute and store the result of a float to int conversion", VisibleToUser = false)]
@@ -82,5 +83,16 @@ namespace AtMycelia.Hyphlow.Legacy
             return ReferenceEquals(variable, inValue.VarRef) || 
                 ReferenceEquals(variable, outValue.VarRef);
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.ToInt)successor;
+            next._inValue = inValue;
+            next._outValue = outValue;
+            next._function = (AtMycelia.Hyphlow.ToInt.Mode)(int)function;
+        }
+#endif
     }
 }

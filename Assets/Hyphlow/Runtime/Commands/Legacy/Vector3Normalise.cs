@@ -7,6 +7,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Normalise a vector3, output can be the same as the input
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Vector3Normalise))]
     [CommandInfo("Vector3",
                  "Normalise",
                  "Normalise a Vector3", VisibleToUser = false)]
@@ -78,5 +79,15 @@ namespace AtMycelia.Hyphlow.Legacy
         [FormerlySerializedAs("vec3Out")]
         [HideInInspector]
         protected Vector3Data _oldVecThreeOut;
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Vector3Normalise)successor;
+            next._vecThreeIn = vecThreeIn;
+            next._vecThreeOut = _vecThreeOut;
+        }
+#endif
     }
 }

@@ -79,6 +79,14 @@ namespace AtMycelia.Hyphlow.RuntimeTesting
     }
 
     /// <summary>
+    /// Stands in for a user's own subclass of a legacy Command that passes the torch.
+    /// </summary>
+    [CommandInfo("Test", "Custom Legacy Abs", "A subclass of the old Abs", VisibleToUser = false)]
+    public class CustomLegacyAbs : Legacy.Abs
+    {
+    }
+
+    /// <summary>
     /// A command that still points straight at a legacy Variable component, as old commands
     /// without an upgrade path do.
     /// </summary>

@@ -89,6 +89,11 @@ namespace VScriptingTests.Commands
                 result.Add((Type)entry.Key, (Type)successor.GetValue(entry.Value));
             }
 
+            foreach (Type type in TypeCache.GetTypesWithAttribute<PassesTorchToAttribute>())
+            {
+                result[type] = type.GetCustomAttribute<PassesTorchToAttribute>(false).Successor;
+            }
+
             Assert.IsNotEmpty(result);
             return result;
         }
