@@ -65,12 +65,16 @@ namespace AtMycelia.Hyphlow
 
         public bool MayCallBlock(IBlock block)
         {
-            if (_flowchart == null)
+            // Same fallback as OnEnter, as most Stop Blocks leave the Flowchart empty.
+            Flowchart flowchart = _flowchart != null ?
+                _flowchart :
+                GetFlowchart();
+            if (flowchart == null)
             {
                 return false;
             }
 
-            return block == _flowchart.GetBlock(_blockName.Value);
+            return block == flowchart.GetBlock(_blockName.Value);
         }
     }
 }
