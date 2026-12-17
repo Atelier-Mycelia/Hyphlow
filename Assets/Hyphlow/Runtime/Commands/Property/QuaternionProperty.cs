@@ -25,15 +25,15 @@ namespace AtMycelia.Hyphlow
         }
 
         [SerializeField]
-        protected Property _property;
+        protected internal Property _property;
 
         [SerializeField]
-        protected QuaternionData _quaternionData = new QuaternionData();
+        protected internal QuaternionData _quaternionData = new QuaternionData();
 
         [Tooltip("Variable to read the new value from (Set), or to put the current value into (Get)")]
         [SerializeField]
         [ContentTypeConstraint(typeof(float), typeof(Vector3), typeof(Vector4), typeof(Quaternion))]
-        protected VariableReference _inOutRef = new VariableReference();
+        protected internal VariableReference _inOutRef = new VariableReference();
 
         protected override VariableReference InOutRef => _inOutRef;
         protected override VariableData TargetData => _quaternionData;

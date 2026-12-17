@@ -19,19 +19,19 @@ namespace AtMycelia.Hyphlow
         }
 
         [SerializeField]
-        protected Dimension _dimension = Dimension.ThreeD;
+        protected internal Dimension _dimension = Dimension.ThreeD;
 
         [SerializeField]
-        protected RigidbodyProperty.Property _property = RigidbodyProperty.Property.Velocity;
+        protected internal RigidbodyProperty.Property _property = RigidbodyProperty.Property.Velocity;
 
         [SerializeField]
-        protected Rigidbody2DProperty.Property _property2D = Rigidbody2DProperty.Property.Velocity;
+        protected internal Rigidbody2DProperty.Property _property2D = Rigidbody2DProperty.Property.Velocity;
 
         [SerializeField]
-        protected RigidbodyThreeDData _rigidbodyData = new RigidbodyThreeDData();
+        protected internal RigidbodyThreeDData _rigidbodyData = new RigidbodyThreeDData();
 
         [SerializeField]
-        protected RigidbodyTwoDData _rigidbody2DData = new RigidbodyTwoDData();
+        protected internal RigidbodyTwoDData _rigidbody2DData = new RigidbodyTwoDData();
 
         protected override void RefreshVariableDataCache()
         {

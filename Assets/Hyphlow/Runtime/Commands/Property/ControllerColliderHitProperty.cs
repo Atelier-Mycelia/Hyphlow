@@ -27,10 +27,10 @@ namespace AtMycelia.Hyphlow
         }
 
         [SerializeField]
-        protected Property _property;
+        protected internal Property _property;
 
         [SerializeField]
-        protected ControllerColliderHitData _hitData = new ControllerColliderHitData();
+        protected internal ControllerColliderHitData _hitData = new ControllerColliderHitData();
 
         [Tooltip("Variable to put the current value into")]
         [SerializeField]

@@ -49,10 +49,10 @@ namespace AtMycelia.Hyphlow
         }
 
         [SerializeField]
-        protected Property _property = Property.Velocity;
+        protected internal Property _property = Property.Velocity;
 
         [SerializeField]
-        protected RigidbodyThreeDData _rigidbodyData = new RigidbodyThreeDData();
+        protected internal RigidbodyThreeDData _rigidbodyData = new RigidbodyThreeDData();
 
         protected override VariableData TargetData => _rigidbodyData;
         protected override string TargetTypeName => nameof(Rigidbody);

@@ -13,11 +13,11 @@ namespace AtMycelia.Hyphlow
                  priority: 1)]
     public class Pow : Hyphommand
     {
-        [SerializeField] protected FloatData _baseValue = new FloatData();
-        [SerializeField] protected FloatData _exponentValue = new FloatData();
+        [SerializeField] protected internal FloatData _baseValue = new FloatData();
+        [SerializeField] protected internal FloatData _exponentValue = new FloatData();
 
         [Tooltip("Where the result of the function is stored.")]
-        [SerializeField] protected FloatData _outValue = new FloatData();
+        [SerializeField] protected internal FloatData _outValue = new FloatData();
 
         protected override void RefreshVariableDataCache()
         {

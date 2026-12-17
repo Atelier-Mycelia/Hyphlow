@@ -14,7 +14,7 @@ namespace AtMycelia.Hyphlow
     public class Label : Hyphommand, ILabel
     {
         [Tooltip("Display name for the label")]
-        [SerializeField] protected StringData _key = new StringData("");
+        [SerializeField] protected internal StringData _key = new StringData("");
 
         public virtual string Key
         {

@@ -25,15 +25,15 @@ namespace AtMycelia.Hyphlow
 		}
 
 		[SerializeField]
-		protected Property _property;
+		protected internal Property _property;
 
 		[SerializeField]
-		protected AudioClipData _audioClipData = new AudioClipData();
+		protected internal AudioClipData _audioClipData = new AudioClipData();
 
 		[Tooltip("Variable to put the current value into")]
 		[SerializeField]
 		[ContentTypeConstraint(typeof(float), typeof(int), typeof(bool))]
-		protected VariableReference _inOutRef = new VariableReference();
+		protected internal VariableReference _inOutRef = new VariableReference();
 
 		protected override VariableReference InOutRef => _inOutRef;
 		protected override VariableData TargetData => _audioClipData;

@@ -14,10 +14,10 @@ namespace AtMycelia.Hyphlow
     public class Vector3ToVector2 : Hyphommand
     {
         [ContentTypeConstraint(typeof(Vector3))]
-        [SerializeField] protected VariableReference _vecThree = new VariableReference();
+        [SerializeField] protected internal VariableReference _vecThree = new VariableReference();
 
         [ContentTypeConstraint(typeof(Vector2))]
-        [SerializeField] protected VariableReference _vecTwo = new VariableReference();
+        [SerializeField] protected internal VariableReference _vecTwo = new VariableReference();
 
         public override void OnEnter()
         {

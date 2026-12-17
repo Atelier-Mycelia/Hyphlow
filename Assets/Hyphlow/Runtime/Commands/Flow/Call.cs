@@ -35,17 +35,17 @@ namespace AtMycelia.Hyphlow
     public class Call : Hyphommand, IBlockCaller
     {
         [Tooltip("Block to start executing.")]
-        [SerializeField] protected BlockReference _targetBlockReference = new BlockReference();
+        [SerializeField] protected internal BlockReference _targetBlockReference = new BlockReference();
 
         [Tooltip("Label to start execution at. Takes priority over startIndex.")]
-        [SerializeField] protected StringData _startLabel = new StringData();
+        [SerializeField] protected internal StringData _startLabel = new StringData();
 
         [Tooltip("Command index to start executing")]
-        [SerializeField] protected IntegerData _startIndex = new IntegerData(0);
+        [SerializeField] protected internal IntegerData _startIndex = new IntegerData(0);
 
         [Tooltip("Select if the calling block should stop or continue executing commands, " +
             "or wait until the called block finishes.")]
-        [SerializeField] protected CallMode _callMode = CallMode.WaitUntilFinished;
+        [SerializeField] protected internal CallMode _callMode = CallMode.WaitUntilFinished;
 
         protected override void RefreshVariableDataCache()
         {

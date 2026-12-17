@@ -14,10 +14,10 @@ namespace AtMycelia.Hyphlow
     public class StopAllFlowcharts : Hyphommand
     {
         [Tooltip("Flowcharts with any of these GameObjects as their target will not be stopped.")]
-        [SerializeField] private GameObjectData[] _exceptions = new GameObjectData[0];
+        [SerializeField] protected internal GameObjectData[] _exceptions = new GameObjectData[0];
 
         [Tooltip("Whether to exclude Flowcharts that are set to NOT be destroyed on load.")]
-        [SerializeField] private BooleanData _excludePersistentFlowcharts = new BooleanData(true);
+        [SerializeField] protected internal BooleanData _excludePersistentFlowcharts = new BooleanData(true);
 
         protected override void RefreshVariableDataCache()
         {

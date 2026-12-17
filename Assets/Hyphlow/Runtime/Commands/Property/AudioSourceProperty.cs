@@ -46,10 +46,10 @@ namespace AtMycelia.Hyphlow
 		}
 
 		[SerializeField]
-		protected Property _property;
+		protected internal Property _property;
 
 		[SerializeField]
-		protected AudioSourceData _audioSourceData = new AudioSourceData();
+		protected internal AudioSourceData _audioSourceData = new AudioSourceData();
 
 		[Tooltip("Variable to read the new value from (Set), or to put the current value into (Get)")]
 		[SerializeField]

@@ -14,11 +14,11 @@ namespace AtMycelia.Hyphlow
     public class Comment : Hyphommand
     {
         [Tooltip("Name of Commenter")]
-        [SerializeField] protected string _commenterName = "";
+        [SerializeField] protected internal string _commenterName = "";
 
         [Tooltip("Text to display for this comment")]
         [TextArea(2, 4)]
-        [SerializeField] protected string _commentText = "";
+        [SerializeField] protected internal string _commentText = "";
 
         public override bool SkipExecution => true;
 

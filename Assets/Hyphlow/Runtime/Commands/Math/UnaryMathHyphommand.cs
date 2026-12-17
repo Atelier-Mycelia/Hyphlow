@@ -11,10 +11,10 @@ namespace AtMycelia.Hyphlow
     public abstract class UnaryMathHyphommand : Hyphommand
     {
         [Tooltip("Value to be passed in to the function.")]
-        [SerializeField] protected FloatData _inValue = new FloatData();
+        [SerializeField] protected internal FloatData _inValue = new FloatData();
 
         [Tooltip("Where the result of the function is stored.")]
-        [SerializeField] protected FloatData _outValue = new FloatData();
+        [SerializeField] protected internal FloatData _outValue = new FloatData();
 
         protected override void RefreshVariableDataCache()
         {

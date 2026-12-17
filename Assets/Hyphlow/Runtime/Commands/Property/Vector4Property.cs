@@ -25,15 +25,15 @@ namespace AtMycelia.Hyphlow
 		}
 
 		[SerializeField]
-		protected Property _property;
+		protected internal Property _property;
 
 		[SerializeField]
-		protected Vector4Data _vector4Data = new Vector4Data();
+		protected internal Vector4Data _vector4Data = new Vector4Data();
 
 		[Tooltip("Variable to read the new value from (Set), or to put the current value into (Get)")]
 		[SerializeField]
 		[ContentTypeConstraint(typeof(float), typeof(Vector4))]
-		protected VariableReference _inOutRef = new VariableReference();
+		protected internal VariableReference _inOutRef = new VariableReference();
 
 		protected override VariableReference InOutRef => _inOutRef;
 		protected override VariableData TargetData => _vector4Data;

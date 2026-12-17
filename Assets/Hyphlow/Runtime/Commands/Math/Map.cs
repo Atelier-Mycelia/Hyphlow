@@ -13,14 +13,14 @@ namespace AtMycelia.Hyphlow
                  priority: 1)]
     public class Map : Hyphommand
     {
-        [SerializeField] protected FloatData _initialRangeLower = new FloatData(0);
-        [SerializeField] protected FloatData _initialRangeUpper = new FloatData(1);
-        [SerializeField] protected FloatData _value = new FloatData();
+        [SerializeField] protected internal FloatData _initialRangeLower = new FloatData(0);
+        [SerializeField] protected internal FloatData _initialRangeUpper = new FloatData(1);
+        [SerializeField] protected internal FloatData _value = new FloatData();
 
-        [SerializeField] protected FloatData _newRangeLower = new FloatData(0);
-        [SerializeField] protected FloatData _newRangeUpper = new FloatData(1);
+        [SerializeField] protected internal FloatData _newRangeLower = new FloatData(0);
+        [SerializeField] protected internal FloatData _newRangeUpper = new FloatData(1);
 
-        [SerializeField] protected FloatData _outValue = new FloatData();
+        [SerializeField] protected internal FloatData _outValue = new FloatData();
 
         protected override void RefreshVariableDataCache()
         {

@@ -14,10 +14,10 @@ namespace AtMycelia.Hyphlow
     public class StopBlock : Hyphommand, IBlockCaller
     {
         [Tooltip("Flowchart containing the Block. If none is specified, the parent Flowchart is used.")]
-        [SerializeField] protected Flowchart _flowchart;
+        [SerializeField] protected internal Flowchart _flowchart;
 
         [Tooltip("Name of the Block to stop")]
-        [SerializeField] protected StringData _blockName = new StringData("");
+        [SerializeField] protected internal StringData _blockName = new StringData("");
 
         protected override void RefreshVariableDataCache()
         {

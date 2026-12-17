@@ -15,7 +15,7 @@ namespace AtMycelia.Hyphlow
     public class WaitFrames : Hyphommand
     {
         [Tooltip("Number of frames to wait for")]
-        [SerializeField] protected IntegerData _frameCount = new IntegerData(1);
+        [SerializeField] protected internal IntegerData _frameCount = new IntegerData(1);
 
         protected override void RefreshVariableDataCache()
         {

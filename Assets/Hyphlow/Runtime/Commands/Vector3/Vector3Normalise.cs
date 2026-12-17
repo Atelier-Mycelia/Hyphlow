@@ -13,10 +13,10 @@ namespace AtMycelia.Hyphlow
                  priority: 1)]
     public class Vector3Normalise : Hyphommand
     {
-        [SerializeField] protected Vector3Data _vecThreeIn = new Vector3Data();
+        [SerializeField] protected internal Vector3Data _vecThreeIn = new Vector3Data();
 
         [ContentTypeConstraint(typeof(Vector3))]
-        [SerializeField] protected VariableReference _vecThreeOut = new VariableReference();
+        [SerializeField] protected internal VariableReference _vecThreeOut = new VariableReference();
 
         protected override void RefreshVariableDataCache()
         {

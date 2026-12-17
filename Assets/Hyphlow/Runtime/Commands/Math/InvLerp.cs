@@ -14,14 +14,14 @@ namespace AtMycelia.Hyphlow
     public class InvLerp : Hyphommand
     {
         [Tooltip("Clamp percentage to 0-1?")]
-        [SerializeField] protected bool _clampResult = true;
+        [SerializeField] protected internal bool _clampResult = true;
 
-        [SerializeField] protected FloatData _a = new FloatData();
-        [SerializeField] protected FloatData _b = new FloatData();
-        [SerializeField] protected FloatData _value = new FloatData();
+        [SerializeField] protected internal FloatData _a = new FloatData();
+        [SerializeField] protected internal FloatData _b = new FloatData();
+        [SerializeField] protected internal FloatData _value = new FloatData();
 
         [Tooltip("Where the result of the function is stored.")]
-        [SerializeField] protected FloatData _outValue = new FloatData();
+        [SerializeField] protected internal FloatData _outValue = new FloatData();
 
         protected override void RefreshVariableDataCache()
         {

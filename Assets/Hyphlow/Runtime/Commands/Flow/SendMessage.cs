@@ -31,10 +31,10 @@ namespace AtMycelia.Hyphlow
     public class SendMessage : Hyphommand
     {
         [Tooltip("Target flowchart(s) to send the message to")]
-        [SerializeField] protected MessageTarget _messageTarget;
+        [SerializeField] protected internal MessageTarget _messageTarget;
 
         [Tooltip("Name of the message to send")]
-        [SerializeField] protected StringData _message = new StringData("");
+        [SerializeField] protected internal StringData _message = new StringData("");
 
         protected override void RefreshVariableDataCache()
         {

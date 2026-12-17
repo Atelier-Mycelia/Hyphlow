@@ -26,7 +26,7 @@ namespace AtMycelia.Hyphlow
         }
 
         [Tooltip("Trigonometric function to run.")]
-        [SerializeField] protected Function _function = Function.Sin;
+        [SerializeField] protected internal Function _function = Function.Sin;
 
         protected override float Calculate(float value)
         {

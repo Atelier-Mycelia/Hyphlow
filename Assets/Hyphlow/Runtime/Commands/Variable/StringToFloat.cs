@@ -13,11 +13,11 @@ namespace AtMycelia.Hyphlow
                  priority: 1)]
     public class StringToFloat : Hyphommand
     {
-        [SerializeField] protected StringData _input = new StringData();
+        [SerializeField] protected internal StringData _input = new StringData();
 
         [Tooltip("Where the float gets stored.")]
         [ContentTypeConstraint(typeof(float), typeof(double))]
-        [SerializeField] protected VariableReference _output = new VariableReference();
+        [SerializeField] protected internal VariableReference _output = new VariableReference();
 
         protected override void RefreshVariableDataCache()
         {

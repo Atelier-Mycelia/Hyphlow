@@ -23,15 +23,15 @@ namespace AtMycelia.Hyphlow
 		}
 
 		[SerializeField]
-		protected Property _property;
+		protected internal Property _property;
 
 		[SerializeField]
-		protected SpriteData _spriteData = new SpriteData();
+		protected internal SpriteData _spriteData = new SpriteData();
 
 		[Tooltip("Variable to put the current value into")]
 		[SerializeField]
 		[ContentTypeConstraint(typeof(float), typeof(Vector2), typeof(Vector4), typeof(bool))]
-		protected VariableReference _inOutRef = new VariableReference();
+		protected internal VariableReference _inOutRef = new VariableReference();
 
 		protected override VariableReference InOutRef => _inOutRef;
 		protected override VariableData TargetData => _spriteData;

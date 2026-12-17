@@ -21,13 +21,13 @@ namespace AtMycelia.Hyphlow
         }
 
         [Tooltip("Mode; Round (closest), floor(smaller) or ceil(bigger).")]
-        [SerializeField] protected Mode _function = Mode.Round;
+        [SerializeField] protected internal Mode _function = Mode.Round;
 
-        [SerializeField] protected IntegerData _decimalPlaces = new IntegerData(0);
-        [SerializeField] protected BooleanData _fixedDecimalPlaces = new BooleanData(false);
+        [SerializeField] protected internal IntegerData _decimalPlaces = new IntegerData(0);
+        [SerializeField] protected internal BooleanData _fixedDecimalPlaces = new BooleanData(false);
 
         [Tooltip("Optional: also stores the result as text.")]
-        [SerializeField] protected StringData _stringOutValue = new StringData();
+        [SerializeField] protected internal StringData _stringOutValue = new StringData();
 
         protected override void RefreshVariableDataCache()
         {

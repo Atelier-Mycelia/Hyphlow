@@ -22,15 +22,15 @@ namespace AtMycelia.Hyphlow
         }
 
         [SerializeField]
-        protected Property _property;
+        protected internal Property _property;
 
         [SerializeField]
-        protected ColliderThreeDData _colliderData = new ColliderThreeDData();
+        protected internal ColliderThreeDData _colliderData = new ColliderThreeDData();
 
         [Tooltip("Variable to read the new value from (Set), or to put the current value into (Get)")]
         [SerializeField]
         [ContentTypeConstraint(typeof(bool), typeof(float), typeof(Rigidbody))]
-        protected VariableReference _inOutRef = new VariableReference();
+        protected internal VariableReference _inOutRef = new VariableReference();
 
         protected override VariableReference InOutRef => _inOutRef;
         protected override VariableData TargetData => _colliderData;

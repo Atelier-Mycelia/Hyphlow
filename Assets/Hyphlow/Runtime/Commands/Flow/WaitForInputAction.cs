@@ -19,11 +19,11 @@ namespace AtMycelia.Hyphlow
     public class WaitForInputAction : Wait
     {
         [Tooltip("Objects expected to be InputActionReference instances (directly or via ObjectVariables).")]
-        [SerializeField] protected List<ObjectData> _inputActionRefs =
+        [SerializeField] protected internal List<ObjectData> _inputActionRefs =
             new List<ObjectData>() { new ObjectData() };
 
         [Tooltip("If true, enables an action while waiting when it is currently disabled.")]
-        [SerializeField] protected BooleanData _enableActionIfNeeded = new BooleanData(true);
+        [SerializeField] protected internal BooleanData _enableActionIfNeeded = new BooleanData(true);
 
         [NonSerialized] protected readonly List<InputAction> _subscribedActions = new List<InputAction>();
         [NonSerialized] protected readonly HashSet<InputAction> _actionsEnabledForWait = new HashSet<InputAction>();

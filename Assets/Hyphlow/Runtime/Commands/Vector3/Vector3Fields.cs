@@ -14,14 +14,14 @@ namespace AtMycelia.Hyphlow
                  priority: 1)]
     public class Vector3Fields : Hyphommand
     {
-        [SerializeField] protected GetSet _getOrSet = GetSet.Get;
+        [SerializeField] protected internal GetSet _getOrSet = GetSet.Get;
 
         [ContentTypeConstraint(typeof(Vector3), typeof(Vector2))]
-        [SerializeField] protected VariableReference _vec3Var = new VariableReference();
+        [SerializeField] protected internal VariableReference _vec3Var = new VariableReference();
 
-        [SerializeField] protected FloatData _x = new FloatData();
-        [SerializeField] protected FloatData _y = new FloatData();
-        [SerializeField] protected FloatData _z = new FloatData();
+        [SerializeField] protected internal FloatData _x = new FloatData();
+        [SerializeField] protected internal FloatData _y = new FloatData();
+        [SerializeField] protected internal FloatData _z = new FloatData();
 
         protected override void RefreshVariableDataCache()
         {

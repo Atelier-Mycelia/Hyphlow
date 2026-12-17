@@ -20,14 +20,14 @@ namespace AtMycelia.Hyphlow
             PingPong
         }
 
-        [SerializeField] protected Mode _mode = Mode.Clamp;
+        [SerializeField] protected internal Mode _mode = Mode.Clamp;
 
-        [SerializeField] protected FloatData _lower = new FloatData();
-        [SerializeField] protected FloatData _upper = new FloatData();
-        [SerializeField] protected FloatData _value = new FloatData();
+        [SerializeField] protected internal FloatData _lower = new FloatData();
+        [SerializeField] protected internal FloatData _upper = new FloatData();
+        [SerializeField] protected internal FloatData _value = new FloatData();
 
         [Tooltip("Result put here, if using pingpong don't use the same var for value as outValue.")]
-        [SerializeField] protected FloatData _outValue = new FloatData();
+        [SerializeField] protected internal FloatData _outValue = new FloatData();
 
         protected override void RefreshVariableDataCache()
         {

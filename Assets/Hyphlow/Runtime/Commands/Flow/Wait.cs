@@ -15,7 +15,7 @@ namespace AtMycelia.Hyphlow
     public class Wait : Hyphommand
     {
         [Tooltip("Duration to wait for")]
-        [SerializeField] protected FloatData _duration = new FloatData(1);
+        [SerializeField] protected internal FloatData _duration = new FloatData(1);
 
         protected override void RefreshVariableDataCache()
         {

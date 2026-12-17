@@ -15,13 +15,13 @@ namespace AtMycelia.Hyphlow
     {
         [Tooltip("The variable that will get its value set. Can be an integer, a float or a double.")]
         [ContentTypeConstraint(typeof(float), typeof(double), typeof(int))]
-        [SerializeField] protected VariableReference _variable = new VariableReference();
+        [SerializeField] protected internal VariableReference _variable = new VariableReference();
 
         [Tooltip("Minimum value for random range")]
-        [SerializeField] protected IntegerData _minValue = new IntegerData();
+        [SerializeField] protected internal IntegerData _minValue = new IntegerData();
 
         [Tooltip("Maximum value for random range, exclusive")]
-        [SerializeField] protected IntegerData _maxValue = new IntegerData();
+        [SerializeField] protected internal IntegerData _maxValue = new IntegerData();
 
         protected override void RefreshVariableDataCache()
         {

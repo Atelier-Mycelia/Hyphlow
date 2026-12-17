@@ -18,10 +18,10 @@ namespace AtMycelia.Hyphlow
         }
 
         [Tooltip("Selecting AnyOf will result in true if at least one of the conditions is true. Selecting AllOF will result in true only when all the conditions are true.")]
-        [SerializeField] protected AnyOrAll _anyOrAllConditions;
+        [SerializeField] protected internal AnyOrAll _anyOrAllConditions;
 
         [SerializeField]
-        protected List<ConditionExpression> _conditions = new List<ConditionExpression>
+        protected internal List<ConditionExpression> _conditions = new List<ConditionExpression>
         {
             new ConditionExpression()
         };

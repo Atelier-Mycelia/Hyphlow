@@ -18,16 +18,16 @@ namespace AtMycelia.Hyphlow
     public class LoopRange : ConditionHyphommand
     {
         [Tooltip("Starting value for the counter variable")]
-        [SerializeField] protected IntegerData _startingValue = new IntegerData();
+        [SerializeField] protected internal IntegerData _startingValue = new IntegerData();
 
         [Tooltip("End value for the counter variable, exclusive")]
-        [SerializeField] protected IntegerData _endValue = new IntegerData();
+        [SerializeField] protected internal IntegerData _endValue = new IntegerData();
 
         [Tooltip("Optional int var to hold the current loop counter.")]
-        [SerializeField] protected IntegerData _counter = new IntegerData();
+        [SerializeField] protected internal IntegerData _counter = new IntegerData();
 
         [Tooltip("Step size for the counter, how much does it go up by each loop. Default 1")]
-        [SerializeField] protected IntegerData _step = new IntegerData(1);
+        [SerializeField] protected internal IntegerData _step = new IntegerData(1);
 
         public override bool IsLooping => true;
 

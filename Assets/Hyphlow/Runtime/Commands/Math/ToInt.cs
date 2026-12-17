@@ -21,13 +21,13 @@ namespace AtMycelia.Hyphlow
         }
 
         [Tooltip("To integer mode; round, floor or ceil.")]
-        [SerializeField] protected Mode _function = Mode.RoundToInt;
+        [SerializeField] protected internal Mode _function = Mode.RoundToInt;
 
         [Tooltip("Value to be passed in to the function.")]
-        [SerializeField] protected FloatData _inValue = new FloatData();
+        [SerializeField] protected internal FloatData _inValue = new FloatData();
 
         [Tooltip("Where the result of the function is stored.")]
-        [SerializeField] protected IntegerData _outValue = new IntegerData();
+        [SerializeField] protected internal IntegerData _outValue = new IntegerData();
 
         protected override void RefreshVariableDataCache()
         {

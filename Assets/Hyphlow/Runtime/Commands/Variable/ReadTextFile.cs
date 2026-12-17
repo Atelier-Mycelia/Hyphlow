@@ -14,11 +14,11 @@ namespace AtMycelia.Hyphlow
     public class ReadTextFile : Hyphommand
     {
         [Tooltip("Text file to read into the string variable")]
-        [SerializeField] protected TextAsset _textFile;
+        [SerializeField] protected internal TextAsset _textFile;
 
         [Tooltip("String variable to store the tex file contents in")]
         [ContentTypeConstraint(typeof(string))]
-        [SerializeField] protected VariableReference _stringVariable = new VariableReference();
+        [SerializeField] protected internal VariableReference _stringVariable = new VariableReference();
 
         public override void OnEnter()
         {

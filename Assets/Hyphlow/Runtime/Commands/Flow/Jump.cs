@@ -14,7 +14,7 @@ namespace AtMycelia.Hyphlow
     public class Jump : Hyphommand
     {
         [Tooltip("Name of a label in this block to jump to")]
-        [SerializeField] protected StringData _targetLabel = new StringData("");
+        [SerializeField] protected internal StringData _targetLabel = new StringData("");
 
         protected override void RefreshVariableDataCache()
         {

@@ -26,10 +26,10 @@ namespace AtMycelia.Hyphlow
         }
 
         [SerializeField]
-        protected Property _property;
+        protected internal Property _property;
 
         [SerializeField]
-        protected MaterialData _materialData = new MaterialData();
+        protected internal MaterialData _materialData = new MaterialData();
 
         [Tooltip("Variable to read the new value from (Set), or to put the current value into (Get)")]
         [SerializeField]

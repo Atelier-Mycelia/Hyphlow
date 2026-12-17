@@ -21,13 +21,13 @@ namespace AtMycelia.Hyphlow
             Div
         }
 
-        [SerializeField] protected Vector3Data _lhs = new Vector3Data();
-        [SerializeField] protected Vector3Data _rhs = new Vector3Data();
+        [SerializeField] protected internal Vector3Data _lhs = new Vector3Data();
+        [SerializeField] protected internal Vector3Data _rhs = new Vector3Data();
 
         [ContentTypeConstraint(typeof(Vector3))]
-        [SerializeField] protected VariableReference _outputVar = new VariableReference();
+        [SerializeField] protected internal VariableReference _outputVar = new VariableReference();
 
-        [SerializeField] protected Operation _operation = Operation.Add;
+        [SerializeField] protected internal Operation _operation = Operation.Add;
 
         protected override void RefreshVariableDataCache()
         {

@@ -14,14 +14,14 @@ namespace AtMycelia.Hyphlow
     public class ToString : Hyphommand
     {
         [Tooltip("Target variable to get a string ver of.")]
-        [SerializeField] protected VariableReference _targetVariable = new VariableReference();
+        [SerializeField] protected internal VariableReference _targetVariable = new VariableReference();
 
         [Tooltip("Where the string ver gets stored.")]
         [ContentTypeConstraint(typeof(string))]
-        [SerializeField] protected VariableReference _outValue = new VariableReference();
+        [SerializeField] protected internal VariableReference _outValue = new VariableReference();
 
         [Tooltip("Optional formatting (especially useful for numerics).")]
-        [SerializeField] protected StringData _format = new StringData();
+        [SerializeField] protected internal StringData _format = new StringData();
 
         protected override void RefreshVariableDataCache()
         {

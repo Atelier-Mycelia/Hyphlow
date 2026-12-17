@@ -13,7 +13,7 @@ namespace AtMycelia.Hyphlow
                  priority: 1)]
     public class Curve : UnaryMathHyphommand
     {
-        [SerializeField] protected AnimationCurve _curve = AnimationCurve.Linear(0, 0, 1, 1);
+        [SerializeField] protected internal AnimationCurve _curve = AnimationCurve.Linear(0, 0, 1, 1);
 
         protected override float Calculate(float value)
         {

@@ -20,7 +20,7 @@ namespace AtMycelia.Hyphlow
         }
 
         [Tooltip("Which log to use, natural or base 10")]
-        [SerializeField] protected Mode _mode = Mode.Natural;
+        [SerializeField] protected internal Mode _mode = Mode.Natural;
 
         protected override float Calculate(float value)
         {

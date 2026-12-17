@@ -14,10 +14,10 @@ namespace AtMycelia.Hyphlow
     public class Reset : Hyphommand
     {
         [Tooltip("Reset state of all commands in the script")]
-        [SerializeField] protected bool _resetCommands = true;
+        [SerializeField] protected internal bool _resetCommands = true;
 
         [Tooltip("Reset variables back to their default values")]
-        [SerializeField] protected bool _resetVariables = true;
+        [SerializeField] protected internal bool _resetVariables = true;
 
         public override void OnEnter()
         {

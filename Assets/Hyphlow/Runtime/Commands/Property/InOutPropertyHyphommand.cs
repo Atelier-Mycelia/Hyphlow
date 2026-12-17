@@ -13,7 +13,7 @@ namespace AtMycelia.Hyphlow
     [Serializable]
     public abstract class InOutPropertyHyphommand : Hyphommand
     {
-        [SerializeField] protected GetSet _getOrSet = GetSet.Get;
+        [SerializeField] protected internal GetSet _getOrSet = GetSet.Get;
 
         protected abstract VariableReference InOutRef { get; }
         protected abstract VariableData TargetData { get; }

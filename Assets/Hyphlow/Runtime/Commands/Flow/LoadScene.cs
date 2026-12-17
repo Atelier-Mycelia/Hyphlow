@@ -21,10 +21,10 @@ namespace AtMycelia.Hyphlow
     public class LoadScene : Hyphommand
     {
         [Tooltip("Name of the scene to load. The scene must also be added to the build settings.")]
-        [SerializeField] protected StringData _sceneName = new StringData("");
+        [SerializeField] protected internal StringData _sceneName = new StringData("");
 
         [Tooltip("Image to display while loading the scene")]
-        [SerializeField] protected Texture2D _loadingImage;
+        [SerializeField] protected internal Texture2D _loadingImage;
 
         protected override void RefreshVariableDataCache()
         {

@@ -15,11 +15,11 @@ namespace AtMycelia.Hyphlow
                  priority: 1)]
     public class TextToFloat : Hyphommand
     {
-        [SerializeField] protected GameObjectData _hasTextField = new GameObjectData();
+        [SerializeField] protected internal GameObjectData _hasTextField = new GameObjectData();
 
         [Tooltip("Where the float gets stored.")]
         [ContentTypeConstraint(typeof(float), typeof(double))]
-        [SerializeField] protected VariableReference _output = new VariableReference();
+        [SerializeField] protected internal VariableReference _output = new VariableReference();
 
         protected override void RefreshVariableDataCache()
         {

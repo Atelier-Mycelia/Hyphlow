@@ -20,13 +20,13 @@ namespace AtMycelia.Hyphlow
         }
 
         [Tooltip("Min Or Max")]
-        [SerializeField] protected Function _function = Function.Min;
+        [SerializeField] protected internal Function _function = Function.Min;
 
-        [SerializeField] protected FloatData _inLhsValue = new FloatData();
-        [SerializeField] protected FloatData _inRhsValue = new FloatData();
+        [SerializeField] protected internal FloatData _inLhsValue = new FloatData();
+        [SerializeField] protected internal FloatData _inRhsValue = new FloatData();
 
         [Tooltip("Where the result of the function is stored.")]
-        [SerializeField] protected FloatData _outValue = new FloatData();
+        [SerializeField] protected internal FloatData _outValue = new FloatData();
 
         protected override void RefreshVariableDataCache()
         {

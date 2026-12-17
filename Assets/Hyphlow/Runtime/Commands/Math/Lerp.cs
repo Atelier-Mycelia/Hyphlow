@@ -20,14 +20,14 @@ namespace AtMycelia.Hyphlow
             LerpAngle
         }
 
-        [SerializeField] protected Mode _mode = Mode.Lerp;
+        [SerializeField] protected internal Mode _mode = Mode.Lerp;
 
-        [SerializeField] protected FloatData _a = new FloatData(0);
-        [SerializeField] protected FloatData _b = new FloatData(1);
-        [SerializeField] protected FloatData _percentage = new FloatData();
+        [SerializeField] protected internal FloatData _a = new FloatData(0);
+        [SerializeField] protected internal FloatData _b = new FloatData(1);
+        [SerializeField] protected internal FloatData _percentage = new FloatData();
 
         [Tooltip("Where the result of the function is stored.")]
-        [SerializeField] protected FloatData _outValue = new FloatData();
+        [SerializeField] protected internal FloatData _outValue = new FloatData();
 
         protected override void RefreshVariableDataCache()
         {

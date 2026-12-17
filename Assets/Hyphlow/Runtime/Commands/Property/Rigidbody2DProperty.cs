@@ -46,10 +46,10 @@ namespace AtMycelia.Hyphlow
         }
 
         [SerializeField]
-        protected Property _property = Property.Position;
+        protected internal Property _property = Property.Position;
 
         [SerializeField]
-        protected RigidbodyTwoDData _rigidbody2DData = new RigidbodyTwoDData();
+        protected internal RigidbodyTwoDData _rigidbody2DData = new RigidbodyTwoDData();
 
         protected override VariableData TargetData => _rigidbody2DData;
         protected override string TargetTypeName => nameof(Rigidbody2D);

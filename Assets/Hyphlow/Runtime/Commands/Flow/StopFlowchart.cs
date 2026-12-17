@@ -15,10 +15,10 @@ namespace AtMycelia.Hyphlow
     public class StopFlowchart : Hyphommand
     {
         [Tooltip("Stop all executing Blocks in the Flowchart that contains this command")]
-        [SerializeField] protected bool _stopParentFlowchart;
+        [SerializeField] protected internal bool _stopParentFlowchart;
 
         [Tooltip("Stop all executing Blocks in a list of target Flowcharts")]
-        [SerializeField] protected List<Flowchart> _targetFlowcharts = new List<Flowchart>();
+        [SerializeField] protected internal List<Flowchart> _targetFlowcharts = new List<Flowchart>();
 
         public override void OnEnter()
         {

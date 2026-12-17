@@ -28,10 +28,10 @@ namespace AtMycelia.Hyphlow
         }
 
         [SerializeField]
-        protected Property _property;
+        protected internal Property _property;
 
         [SerializeField]
-        protected Collision2DData _collision2DData = new Collision2DData();
+        protected internal Collision2DData _collision2DData = new Collision2DData();
 
         [Tooltip("Variable to put the current value into")]
         [SerializeField]

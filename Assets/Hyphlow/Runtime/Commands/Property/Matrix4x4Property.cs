@@ -41,10 +41,10 @@ namespace AtMycelia.Hyphlow
         }
 
         [SerializeField]
-        protected Property _property;
+        protected internal Property _property;
 
         [SerializeField]
-        protected Matrix4x4Data _matrix4x4Data = new Matrix4x4Data();
+        protected internal Matrix4x4Data _matrix4x4Data = new Matrix4x4Data();
 
         [Tooltip("Variable to read the new value from (Set), or to put the current value into (Get)")]
         [SerializeField]

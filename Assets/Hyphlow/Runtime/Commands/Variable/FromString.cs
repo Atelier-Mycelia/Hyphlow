@@ -15,11 +15,11 @@ namespace AtMycelia.Hyphlow
     {
         [Tooltip("Source of string data to parse into another variables value")]
         [ContentTypeConstraint(typeof(string))]
-        [SerializeField] protected VariableReference _sourceString = new VariableReference();
+        [SerializeField] protected internal VariableReference _sourceString = new VariableReference();
 
         [Tooltip("The variable type to be parsed and value stored within")]
         [ContentTypeConstraint(typeof(int), typeof(float), typeof(double))]
-        [SerializeField] protected VariableReference _outValue = new VariableReference();
+        [SerializeField] protected internal VariableReference _outValue = new VariableReference();
 
         public override void OnEnter()
         {

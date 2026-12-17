@@ -22,7 +22,7 @@ namespace AtMycelia.Hyphlow
         // Holds both the LHS variable reference and the RHS data. Its drawer also picks the
         // operator.
         [VariableOperation(nameof(_setOperator))]
-        [SerializeField] protected AnyVariableAndDataPair _anyVar = new AnyVariableAndDataPair();
+        [SerializeField] protected internal AnyVariableAndDataPair _anyVar = new AnyVariableAndDataPair();
 
         public override bool NonStandardPaste => true;
 
