@@ -249,12 +249,12 @@ namespace VScriptingTests.Infrastructure
 		{
 			Flowchart flowchart = NewFlowchart("Owner");
 			var legacy = AddLegacy<Vector3Variable>(flowchart);
-			var normalise = flowchart.gameObject.AddComponent<Vector3Normalise>();
+			var normalise = flowchart.gameObject.AddComponent<AtMycelia.Hyphlow.Legacy.Vector3Normalise>();
 			SetField(normalise, "_oldVecThreeOut", new Vector3Data { vector3Ref = legacy });
 
 			Scene scene = SaveAndReopen();
 			flowchart = FlowchartIn(scene, "Owner");
-			normalise = flowchart.GetComponent<Vector3Normalise>();
+			normalise = flowchart.GetComponent<AtMycelia.Hyphlow.Legacy.Vector3Normalise>();
 
 			Migrate(flowchart);
 
@@ -381,14 +381,14 @@ namespace VScriptingTests.Infrastructure
 			Flowchart flowchart = NewFlowchart("Owner");
 			var legacy = AddLegacy<Vector3Variable>(flowchart);
 			legacy.ItemId = AtMycelia.Hyphlow.Variable.InvalidID;
-			var normalise = flowchart.gameObject.AddComponent<Vector3Normalise>();
+			var normalise = flowchart.gameObject.AddComponent<AtMycelia.Hyphlow.Legacy.Vector3Normalise>();
 			SetField(normalise, "_oldVecThreeOut", new Vector3Data { vector3Ref = legacy });
 
 			Scene scene = SaveAndReopen();
 			DoTheMovesMadeOnOpening();
 
 			flowchart = FlowchartIn(scene, "Owner");
-			normalise = flowchart.GetComponent<Vector3Normalise>();
+			normalise = flowchart.GetComponent<AtMycelia.Hyphlow.Legacy.Vector3Normalise>();
 			var oldData = (Vector3Data)GetField(normalise, "_oldVecThreeOut");
 			Assert.IsNotNull(oldData, "The old data was dropped with its link still in it.");
 			Assert.AreSame(flowchart.GetComponent<Vector3Variable>(), oldData.vector3Ref);

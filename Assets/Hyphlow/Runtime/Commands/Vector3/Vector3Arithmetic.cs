@@ -1,30 +1,18 @@
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
-using UnityEngine.Serialization;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Vector3 add, sub, mul, div arithmetic
     /// </summary>
+    [Serializable]
     [CommandInfo("Vector3",
                  "Arithmetic",
-                 "Vector3 add, sub, mul, div arithmetic")]
-    [AddComponentMenu("")]
-    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Vector3Arithmetic : Command
+                 "Vector3 add, sub, mul, div arithmetic",
+                 priority: 1)]
+    public class Vector3Arithmetic : Hyphommand
     {
-        [SerializeField]
-        [FormerlySerializedAs("lhs")]
-        protected Vector3Data _lhs;
-        [SerializeField]
-        [FormerlySerializedAs("rhs")]
-        protected Vector3Data _rhs;
-        [SerializeField]
-        [ContentTypeConstraint(typeof(Vector3))]
-        protected VariableReference _outputVar;
-
         public enum Operation
         {
             Add,
@@ -33,9 +21,13 @@ namespace AtMycelia.Hyphlow
             Div
         }
 
-        [SerializeField]
-        [FormerlySerializedAs("operation")]
-        protected Operation _operation = Operation.Add;
+        [SerializeField] protected Vector3Data _lhs = new Vector3Data();
+        [SerializeField] protected Vector3Data _rhs = new Vector3Data();
+
+        [ContentTypeConstraint(typeof(Vector3))]
+        [SerializeField] protected VariableReference _outputVar = new VariableReference();
+
+        [SerializeField] protected Operation _operation = Operation.Add;
 
         protected override void RefreshVariableDataCache()
         {
@@ -46,33 +38,32 @@ namespace AtMycelia.Hyphlow
 
         public override void OnEnter()
         {
-            Vector3 valToSet;
+            base.OnEnter();
+            if (_outputVar.Variable == null)
+            {
+                _logMessage = $"{LocationIdentifier}: no output variable selected.";
+                Debug.LogWarning(_logMessage);
+                Continue();
+                return;
+            }
+
+            _outputVar.SetValue(Calculate(_lhs.Value, _rhs.Value));
+            Continue();
+        }
+
+        private Vector3 Calculate(Vector3 lhs, Vector3 rhs)
+        {
             switch (_operation)
             {
-                case Operation.Add:
-                    valToSet = _lhs.Value + _rhs.Value;
-                    _outputVar.SetValue(valToSet);
-                    break;
                 case Operation.Sub:
-                    valToSet = _lhs.Value - _rhs.Value;
-                    _outputVar.SetValue(valToSet);
-                    break;
+                    return lhs - rhs;
                 case Operation.Mul:
-                    valToSet = _lhs.Value;
-                    valToSet.Scale(_rhs.Value);
-                    _outputVar.SetValue(valToSet);
-                    break;
+                    return Vector3.Scale(lhs, rhs);
                 case Operation.Div:
-                    valToSet = _lhs.Value;
-                    valToSet.Scale(new Vector3(1.0f / _rhs.Value.x,
-                        1.0f / _rhs.Value.y,
-                        1.0f / _rhs.Value.z));
-                    _outputVar.SetValue(valToSet);
-                    break;
+                    return new Vector3(lhs.x / rhs.x, lhs.y / rhs.y, lhs.z / rhs.z);
                 default:
-                    break;
+                    return lhs + rhs;
             }
-            Continue();
         }
 
         public override string GetSummary()
@@ -82,49 +73,20 @@ namespace AtMycelia.Hyphlow
                 return "Error: no output set";
             }
 
-            string result = $"{_operation} {GetSummaryString(_lhs)} and {GetSummaryString(_rhs)}, " +
-                $"put into {_outputVar.Variable.Key}";
-            return result;
-        }
-
-        private static string GetSummaryString(Vector3Data var3Data)
-        {
-            return var3Data.VarRef != null ? 
-                var3Data.VarRef.Key : 
-                var3Data.Value.ToString();
-        }
-        public override Color GetButtonColor()
-        {
-            return CommandColors.Flow;
+            return $"{_operation} {_lhs.GetDescription()} and {_rhs.GetDescription()}, " +
+                $"put into {_outputVar.VarKey}";
         }
 
         public override bool HasReference(IVariable variable)
         {
-            if (ReferenceEquals(_lhs.VarRef, variable) || 
-                ReferenceEquals(_rhs.VarRef, variable) || 
-                ReferenceEquals(_outputVar.Variable, variable))
-                return true;
-
-            return false;
+            return ReferenceEquals(_lhs.VarRef, variable) ||
+                ReferenceEquals(_rhs.VarRef, variable) ||
+                ReferenceEquals(_outputVar.Variable, variable);
         }
 
-        public override void UpgradeLegacyData()
+        public override Color GetButtonColor()
         {
-            base.UpgradeLegacyData();
-            output?.CarryLegacyData();
-            if (output != null && !output.HasWaitingLegacyLink)
-            {
-                if (output.RepresentingVar)
-                {
-                    _outputVar.Variable = output.VarRef;
-                }
-                output = null;
-            }
+            return CommandColors.Flow;
         }
-
-        [SerializeField]
-        [HideInInspector]
-[FormerlySerializedAs("output")]
-        protected Vector3Data output;
     }
 }

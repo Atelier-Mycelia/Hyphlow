@@ -1,19 +1,17 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Linearly Interpolate from A to B
     /// </summary>
+    [Serializable]
     [CommandInfo("Math",
                  "Lerp",
-                 "Linearly Interpolate from A to B")]
-    [AddComponentMenu("")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Lerp : Command
+                 "Linearly Interpolate from A to B",
+                 priority: 1)]
+    public class Lerp : Hyphommand
     {
         public enum Mode
         {
@@ -21,46 +19,38 @@ namespace AtMycelia.Hyphlow
             LerpUnclamped,
             LerpAngle
         }
-        
-        [SerializeField]
-[FormerlySerializedAs("mode")]
-        protected Mode mode = Mode.Lerp;
 
-        //[Tooltip("LHS Value ")]
-        [SerializeField]
-[FormerlySerializedAs("a")]
-[FormerlySerializedAs("b")]
-[FormerlySerializedAs("percentage")]
-        protected FloatData a = new FloatData(0), b = new FloatData(1), percentage;
+        [SerializeField] protected Mode _mode = Mode.Lerp;
 
-        //[Tooltip("Where the result of the function is stored.")]
-        [SerializeField]
-[FormerlySerializedAs("outValue")]
-        protected FloatData outValue;
+        [SerializeField] protected FloatData _a = new FloatData(0);
+        [SerializeField] protected FloatData _b = new FloatData(1);
+        [SerializeField] protected FloatData _percentage = new FloatData();
+
+        [Tooltip("Where the result of the function is stored.")]
+        [SerializeField] protected FloatData _outValue = new FloatData();
 
         protected override void RefreshVariableDataCache()
         {
             base.RefreshVariableDataCache();
-            _variableDataCache.Add(a);
-            _variableDataCache.Add(b);
-            _variableDataCache.Add(percentage);
-            _variableDataCache.Add(outValue);
+            _variableDataCache.Add(_a);
+            _variableDataCache.Add(_b);
+            _variableDataCache.Add(_percentage);
+            _variableDataCache.Add(_outValue);
         }
 
         public override void OnEnter()
         {
-            switch (mode)
+            base.OnEnter();
+            switch (_mode)
             {
                 case Mode.Lerp:
-                    outValue.Value = Mathf.Lerp(a.Value, b.Value, percentage.Value);
+                    _outValue.Value = Mathf.Lerp(_a.Value, _b.Value, _percentage.Value);
                     break;
                 case Mode.LerpUnclamped:
-                    outValue.Value = Mathf.LerpUnclamped(a.Value, b.Value, percentage.Value);
+                    _outValue.Value = Mathf.LerpUnclamped(_a.Value, _b.Value, _percentage.Value);
                     break;
                 case Mode.LerpAngle:
-                    outValue.Value = Mathf.LerpAngle(a.Value, b.Value, percentage.Value);
-                    break;
-                default:
+                    _outValue.Value = Mathf.LerpAngle(_a.Value, _b.Value, _percentage.Value);
                     break;
             }
 
@@ -69,21 +59,20 @@ namespace AtMycelia.Hyphlow
 
         public override string GetSummary()
         {
-            return mode.ToString() + " [" + a.Value.ToString() + "-" + b.Value.ToString() + "]";
+            return $"{_mode} [{_a.GetDescription()}-{_b.GetDescription()}]";
         }
 
         public override bool HasReference(IVariable variable)
         {
-            return ReferenceEquals(a.VarRef, variable) || 
-                ReferenceEquals(b.VarRef, variable) || 
-                ReferenceEquals(percentage.VarRef, variable) ||
-                   ReferenceEquals(outValue.VarRef, variable);
+            return ReferenceEquals(_a.VarRef, variable) ||
+                ReferenceEquals(_b.VarRef, variable) ||
+                ReferenceEquals(_percentage.VarRef, variable) ||
+                ReferenceEquals(_outValue.VarRef, variable);
         }
 
         public override Color GetButtonColor()
         {
             return CommandColors.Flow;
         }
-
     }
 }

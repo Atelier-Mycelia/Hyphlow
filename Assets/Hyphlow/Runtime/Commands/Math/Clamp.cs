@@ -1,19 +1,17 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Command to contain a value between a lower and upper bound, with optional wrapping modes
     /// </summary>
+    [Serializable]
     [CommandInfo("Math",
                  "Clamp",
-                 "Command to contain a value between a lower and upper bound, with optional wrapping modes")]
-    [AddComponentMenu("")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Clamp : Command
+                 "Command to contain a value between a lower and upper bound, with optional wrapping modes",
+                 priority: 1)]
+    public class Clamp : Hyphommand
     {
         public enum Mode
         {
@@ -21,50 +19,42 @@ namespace AtMycelia.Hyphlow
             Repeat,
             PingPong
         }
-        
-        [SerializeField]
-[FormerlySerializedAs("mode")]
-        protected Mode mode = Mode.Clamp;
 
-        //[Tooltip("LHS Value ")]
-        [SerializeField]
-[FormerlySerializedAs("lower")]
-[FormerlySerializedAs("upper")]
-[FormerlySerializedAs("value")]
-        protected FloatData lower, upper, value;
+        [SerializeField] protected Mode _mode = Mode.Clamp;
+
+        [SerializeField] protected FloatData _lower = new FloatData();
+        [SerializeField] protected FloatData _upper = new FloatData();
+        [SerializeField] protected FloatData _value = new FloatData();
 
         [Tooltip("Result put here, if using pingpong don't use the same var for value as outValue.")]
-        [SerializeField]
-[FormerlySerializedAs("outValue")]
-        protected FloatData outValue;
+        [SerializeField] protected FloatData _outValue = new FloatData();
 
         protected override void RefreshVariableDataCache()
         {
             base.RefreshVariableDataCache();
-            _variableDataCache.Add(lower);
-            _variableDataCache.Add(upper);
-            _variableDataCache.Add(value);
-            _variableDataCache.Add(outValue);
+            _variableDataCache.Add(_lower);
+            _variableDataCache.Add(_upper);
+            _variableDataCache.Add(_value);
+            _variableDataCache.Add(_outValue);
         }
 
         public override void OnEnter()
         {
-            var l = lower.Value;
-            var u = upper.Value;
-            var v = value.Value;
+            base.OnEnter();
+            float lower = _lower.Value;
+            float upper = _upper.Value;
+            float value = _value.Value;
 
-            switch (mode)
+            switch (_mode)
             {
                 case Mode.Clamp:
-                    outValue.Value = Mathf.Clamp(value.Value, lower.Value, upper.Value);
+                    _outValue.Value = Mathf.Clamp(value, lower, upper);
                     break;
                 case Mode.Repeat:
-                    outValue.Value = (Mathf.Repeat(v - l, u - l)) + l;
+                    _outValue.Value = Mathf.Repeat(value - lower, upper - lower) + lower;
                     break;
                 case Mode.PingPong:
-                    outValue.Value = (Mathf.PingPong(v - l, u - l)) + l;
-                    break;
-                default:
+                    _outValue.Value = Mathf.PingPong(value - lower, upper - lower) + lower;
                     break;
             }
 
@@ -73,18 +63,23 @@ namespace AtMycelia.Hyphlow
 
         public override string GetSummary()
         {
-            if (outValue.floatRef == null)
+            if (_outValue.VarRef == null)
+            {
                 return "Error: no output value selected";
+            }
 
-            return outValue.floatRef.Key + " = " + Mode.Clamp.ToString() + (mode != Mode.Clamp ? " & " + mode.ToString() : "");
+            string wrapping = _mode != Mode.Clamp ?
+                $" & {_mode}" :
+                "";
+            return $"{_outValue.VarRef.Key} = {Mode.Clamp}{wrapping}";
         }
 
         public override bool HasReference(IVariable variable)
         {
-            return ReferenceEquals(lower.VarRef, variable) || 
-                ReferenceEquals(upper.VarRef, variable) || 
-                ReferenceEquals(value.VarRef, variable) ||
-                   ReferenceEquals(outValue.VarRef, variable);
+            return ReferenceEquals(_lower.VarRef, variable) ||
+                ReferenceEquals(_upper.VarRef, variable) ||
+                ReferenceEquals(_value.VarRef, variable) ||
+                ReferenceEquals(_outValue.VarRef, variable);
         }
 
         public override Color GetButtonColor()

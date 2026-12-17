@@ -1,18 +1,17 @@
-﻿using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Command to execute and store the result of a Round
     /// </summary>
+    [Serializable]
     [CommandInfo("Math",
                  "Round",
-                 "Command to execute and store the result of a Round.")]
-    [AddComponentMenu("")]
-    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Round : BaseUnaryMathCommand
+                 "Command to execute and store the result of a Round.",
+                 priority: 1)]
+    public class Round : UnaryMathHyphommand
     {
         public enum Mode
         {
@@ -22,86 +21,78 @@ namespace AtMycelia.Hyphlow
         }
 
         [Tooltip("Mode; Round (closest), floor(smaller) or ceil(bigger).")]
-        [SerializeField]
-        [FormerlySerializedAs("function")]
-        protected Mode _function = Mode.Round;
+        [SerializeField] protected Mode _function = Mode.Round;
 
-        [SerializeField]
-        protected IntegerData _decimalPlaces = new IntegerData(0);
+        [SerializeField] protected IntegerData _decimalPlaces = new IntegerData(0);
+        [SerializeField] protected BooleanData _fixedDecimalPlaces = new BooleanData(false);
 
-        [SerializeField]
-        protected BooleanData _fixedDecimalPlaces = new BooleanData(false);
+        [Tooltip("Optional: also stores the result as text.")]
+        [SerializeField] protected StringData _stringOutValue = new StringData();
 
-        [SerializeField]
-        protected StringData _stringOutValue;
-
-        public override void OnEnter()
+        protected override void RefreshVariableDataCache()
         {
-            float value = _inValue.Value;
+            base.RefreshVariableDataCache();
+            _variableDataCache.Add(_decimalPlaces);
+            _variableDataCache.Add(_fixedDecimalPlaces);
+            _variableDataCache.Add(_stringOutValue);
+        }
 
-            float scale = Mathf.Pow(10f, _decimalPlaces);
+        protected override float Calculate(float value)
+        {
+            float scale = Mathf.Pow(10f, _decimalPlaces.Value);
             float scaled = value * scale;
-            float result;
-
+            float rounded;
             switch (_function)
             {
-                case Mode.Round:
-                    result = Mathf.Round(scaled);
-                    break;
                 case Mode.Floor:
-                    result = Mathf.Floor(scaled);
+                    rounded = Mathf.Floor(scaled);
                     break;
                 case Mode.Ceil:
-                    result = Mathf.Ceil(scaled);
+                    rounded = Mathf.Ceil(scaled);
                     break;
                 default:
-                    result = scaled;
+                    rounded = Mathf.Round(scaled);
                     break;
             }
 
-            float finalValue = result / scale;
-            _outValue.Value = finalValue;
+            float result = rounded / scale;
+            // Here since the base class continues right after calculating
+            WriteText(result);
+            return result;
+        }
 
-            // --- STRING OUTPUT SUPPORT ---
-            if (_stringOutValue != null)
+        private void WriteText(float result)
+        {
+            if (!_stringOutValue.RepresentingVar)
             {
-                if (_fixedDecimalPlaces)
-                {
-                    // Example: decimalPlaces = 2 → "F2"
-                    _stringOutValue.Value = finalValue.ToString("F" + _decimalPlaces);
-                }
-                else
-                {
-                    // Normal float → string conversion
-                    _stringOutValue.Value = finalValue.ToString();
-                }
+                return;
             }
 
-            Continue();
+            // "F2" for two decimal places keeps trailing zeros
+            _stringOutValue.Value = _fixedDecimalPlaces.Value ?
+                result.ToString("F" + _decimalPlaces.Value) :
+                result.ToString();
         }
 
         public override string GetSummary()
         {
-            string roundDir = GetRoundDirection();
-            string result = $"Round {_inValue}{roundDir} to {_decimalPlaces} decimal places";
-            return result;
-        }
-
-        private string GetRoundDirection()
-        {
-            return _function switch
+            string direction = _function switch
             {
-                // Spaces are the for the formatting of the summary string so that the
-                // text is aligned in the inspector.
+                // The spaces keep the summary text aligned in the inspector
                 Mode.Ceil => " UP",
                 Mode.Floor => " DOWN",
                 _ => ""
             };
+            return $"Round {_inValue.GetDescription()}{direction} to {_decimalPlaces.GetDescription()} " +
+                "decimal places";
         }
+
         public override bool HasReference(IVariable variable)
         {
-            return base.HasReference(variable) || 
-                ReferenceEquals(variable, _decimalPlaces.VarRef);
+            return base.HasReference(variable) ||
+                ReferenceEquals(variable, _decimalPlaces.VarRef) ||
+                ReferenceEquals(variable, _fixedDecimalPlaces.VarRef) ||
+                ReferenceEquals(variable, _stringOutValue.VarRef);
         }
     }
 }

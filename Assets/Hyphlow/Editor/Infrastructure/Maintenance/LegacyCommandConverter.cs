@@ -65,6 +65,13 @@ namespace AtMycelia.Hyphlow.EditorExt
             ("_maxValue", "_maxValue")
         };
 
+        // What the Math Commands that turn one float into another have in common
+        private static readonly (string from, string to)[] UnaryFields =
+        {
+            ("_inValue", "_inValue"),
+            ("_outValue", "_outValue")
+        };
+
         private static readonly Dictionary<Type, Conversion> Conversions =
             new Dictionary<Type, Conversion>
             {
@@ -323,6 +330,159 @@ namespace AtMycelia.Hyphlow.EditorExt
                         ("loadingImage", "_loadingImage")
                     },
                     Adjust = OldLiteral("sceneNameOLD", "_sceneName", "stringVal")
+                },
+                [typeof(Legacy.Abs)] = new Conversion { Hyphommand = typeof(Abs), Fields = UnaryFields },
+                [typeof(Legacy.Exp)] = new Conversion { Hyphommand = typeof(Exp), Fields = UnaryFields },
+                [typeof(Legacy.Inv)] = new Conversion { Hyphommand = typeof(Inv), Fields = UnaryFields },
+                [typeof(Legacy.Neg)] = new Conversion { Hyphommand = typeof(Neg), Fields = UnaryFields },
+                [typeof(Legacy.Sign)] = new Conversion { Hyphommand = typeof(Sign), Fields = UnaryFields },
+                [typeof(Legacy.Sqrt)] = new Conversion { Hyphommand = typeof(Sqrt), Fields = UnaryFields },
+                [typeof(Legacy.Curve)] = new Conversion
+                {
+                    Hyphommand = typeof(Curve),
+                    Fields = UnaryFields.Append(("curve", "_curve")).ToArray()
+                },
+                [typeof(Legacy.Log)] = new Conversion
+                {
+                    Hyphommand = typeof(Log),
+                    Fields = UnaryFields.Append(("mode", "_mode")).ToArray()
+                },
+                [typeof(Legacy.Trig)] = new Conversion
+                {
+                    Hyphommand = typeof(Trig),
+                    Fields = UnaryFields.Append(("function", "_function")).ToArray()
+                },
+                [typeof(Legacy.Round)] = new Conversion
+                {
+                    Hyphommand = typeof(Round),
+                    Fields = UnaryFields.Concat(new[]
+                    {
+                        ("_function", "_function"),
+                        ("_decimalPlaces", "_decimalPlaces"),
+                        ("_fixedDecimalPlaces", "_fixedDecimalPlaces"),
+                        ("_stringOutValue", "_stringOutValue")
+                    }).ToArray()
+                },
+                [typeof(Legacy.Clamp)] = new Conversion
+                {
+                    Hyphommand = typeof(Clamp),
+                    Fields = new[]
+                    {
+                        ("mode", "_mode"),
+                        ("lower", "_lower"),
+                        ("upper", "_upper"),
+                        ("value", "_value"),
+                        ("outValue", "_outValue")
+                    }
+                },
+                [typeof(Legacy.Lerp)] = new Conversion
+                {
+                    Hyphommand = typeof(Lerp),
+                    Fields = new[]
+                    {
+                        ("mode", "_mode"),
+                        ("a", "_a"),
+                        ("b", "_b"),
+                        ("percentage", "_percentage"),
+                        ("outValue", "_outValue")
+                    }
+                },
+                [typeof(Legacy.InvLerp)] = new Conversion
+                {
+                    Hyphommand = typeof(InvLerp),
+                    Fields = new[]
+                    {
+                        ("clampResult", "_clampResult"),
+                        ("a", "_a"),
+                        ("b", "_b"),
+                        ("value", "_value"),
+                        ("outValue", "_outValue")
+                    }
+                },
+                [typeof(Legacy.Map)] = new Conversion
+                {
+                    Hyphommand = typeof(Map),
+                    Fields = new[]
+                    {
+                        ("initialRangeLower", "_initialRangeLower"),
+                        ("initialRangeUpper", "_initialRangeUpper"),
+                        ("value", "_value"),
+                        ("newRangeLower", "_newRangeLower"),
+                        ("newRangeUpper", "_newRangeUpper"),
+                        ("outValue", "_outValue")
+                    }
+                },
+                [typeof(Legacy.MinMax)] = new Conversion
+                {
+                    Hyphommand = typeof(MinMax),
+                    Fields = new[]
+                    {
+                        ("function", "_function"),
+                        ("inLHSValue", "_inLhsValue"),
+                        ("inRHSValue", "_inRhsValue"),
+                        ("outValue", "_outValue")
+                    }
+                },
+                [typeof(Legacy.Pow)] = new Conversion
+                {
+                    Hyphommand = typeof(Pow),
+                    Fields = new[]
+                    {
+                        ("baseValue", "_baseValue"),
+                        ("exponentValue", "_exponentValue"),
+                        ("outValue", "_outValue")
+                    }
+                },
+                [typeof(Legacy.ToInt)] = new Conversion
+                {
+                    Hyphommand = typeof(ToInt),
+                    Fields = new[]
+                    {
+                        ("function", "_function"),
+                        ("inValue", "_inValue"),
+                        ("outValue", "_outValue")
+                    }
+                },
+                [typeof(Legacy.Vector3Arithmetic)] = new Conversion
+                {
+                    Hyphommand = typeof(Vector3Arithmetic),
+                    Fields = new[]
+                    {
+                        ("_lhs", "_lhs"),
+                        ("_rhs", "_rhs"),
+                        ("_outputVar", "_outputVar"),
+                        ("_operation", "_operation")
+                    }
+                },
+                [typeof(Legacy.Vector3Fields)] = new Conversion
+                {
+                    Hyphommand = typeof(Vector3Fields),
+                    Fields = new[]
+                    {
+                        ("_getOrSet", "_getOrSet"),
+                        ("_vec3Var", "_vec3Var"),
+                        ("_x", "_x"),
+                        ("_y", "_y"),
+                        ("_z", "_z")
+                    }
+                },
+                [typeof(Legacy.Vector3Normalise)] = new Conversion
+                {
+                    Hyphommand = typeof(Vector3Normalise),
+                    Fields = new[]
+                    {
+                        ("vecThreeIn", "_vecThreeIn"),
+                        ("_vecThreeOut", "_vecThreeOut")
+                    }
+                },
+                [typeof(Legacy.Vector3ToVector2)] = new Conversion
+                {
+                    Hyphommand = typeof(Vector3ToVector2),
+                    Fields = new[]
+                    {
+                        ("_vecThree", "_vecThree"),
+                        ("_vecTwo", "_vecTwo")
+                    }
                 },
             };
 

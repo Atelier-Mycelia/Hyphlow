@@ -1,24 +1,21 @@
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Command to execute and store the result of a Sign
     /// </summary>
+    [Serializable]
     [CommandInfo("Math",
                  "Sign",
-                 "Command to execute and store the result of a Sign")]
-    [AddComponentMenu("")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Sign : BaseUnaryMathCommand
+                 "Command to execute and store the result of a Sign",
+                 priority: 1)]
+    public class Sign : UnaryMathHyphommand
     {
-        public override void OnEnter()
+        protected override float Calculate(float value)
         {
-            _outValue.Value = Mathf.Sign(_inValue.Value);
-
-            Continue();
+            return Mathf.Sign(value);
         }
     }
 }
