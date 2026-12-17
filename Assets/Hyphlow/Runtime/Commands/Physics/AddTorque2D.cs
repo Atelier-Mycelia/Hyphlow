@@ -1,33 +1,43 @@
-﻿using UnityEngine;
-using UnityEngine.Serialization;
+using System;
+using UnityEngine;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Add Torque to a Rigidbody2D
     /// </summary>
+    [Serializable]
     [CommandInfo("Physics/Rigidbody2D",
                  "AddTorque2D",
-                 "Add Torque to a Rigidbody2D")]
-    [AddComponentMenu("")]
-    public class AddTorque2D : Command
+                 "Add Torque to a Rigidbody2D",
+                 priority: 1)]
+    public class AddTorque2D : Hyphommand
     {
-        [SerializeField]
-        [FormerlySerializedAs("rb")]
-        protected RigidbodyTwoDData _rb;
+        [SerializeField] protected internal RigidbodyTwoDData _rb = new RigidbodyTwoDData();
 
-        [SerializeField]
-        [FormerlySerializedAs("forceMode")]
-        protected ForceMode2D _forceMode = ForceMode2D.Force;
+        [SerializeField] protected internal ForceMode2D _forceMode = ForceMode2D.Force;
 
         [Tooltip("Amount of torque to be added")]
-        [SerializeField]
-        [FormerlySerializedAs("force")]
-        protected FloatData _force;
+        [SerializeField] protected internal FloatData _force = new FloatData();
+
+        protected override void RefreshVariableDataCache()
+        {
+            base.RefreshVariableDataCache();
+            _variableDataCache.Add(_rb);
+            _variableDataCache.Add(_force);
+        }
 
         public override void OnEnter()
         {
-            _rb.Value.AddTorque(_force.Value, _forceMode);
+            base.OnEnter();
+            if (_rb.Value == null)
+            {
+                Debug.LogError($"{LocationIdentifier}: No Rigidbody2D to add torque to.");
+            }
+            else
+            {
+                _rb.Value.AddTorque(_force.Value, _forceMode);
+            }
 
             Continue();
         }
@@ -39,20 +49,20 @@ namespace AtMycelia.Hyphlow
                 return "Error: rb not set";
             }
 
-            return _forceMode.ToString() + ": " + _force.Value.ToString() + (_force.floatRef != null ? " (" + _force.floatRef.Key + ")" : "");
+            string variable = _force.VarRef != null ? $" ({_force.VarRef.Key})" : "";
+            return $"{_forceMode}: {_force.Value}{variable}";
         }
 
         public override Color GetButtonColor()
         {
             return CommandColors.Physics;
         }
-        
+
         public override bool HasReference(IVariable variable)
         {
-            if (ReferenceEquals(_rb.rigidbody2DRef, variable) || ReferenceEquals(_force.floatRef, variable))
-                return true;
-
-            return false;
+            return ReferenceEquals(_rb.VarRef, variable) ||
+                ReferenceEquals(_force.VarRef, variable) ||
+                base.HasReference(variable);
         }
     }
 }
