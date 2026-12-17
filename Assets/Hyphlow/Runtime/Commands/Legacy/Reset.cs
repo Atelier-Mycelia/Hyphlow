@@ -8,6 +8,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Resets the state of all commands and variables in the Flowchart.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Reset))]
     [CommandInfo("Variable", 
                  "Reset", 
                  "Resets the state of all commands and variables in the Flowchart.", VisibleToUser = false)]
@@ -37,5 +38,15 @@ protected bool resetVariables = true;
         }
 
         #endregion
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Reset)successor;
+            next._resetCommands = resetCommands;
+            next._resetVariables = resetVariables;
+        }
+#endif
     }
 }

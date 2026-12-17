@@ -12,6 +12,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// usage. Previously loaded assets will be released before loading the scene to free up memory.
     /// The scene to be loaded must be added to the scene list in Build Settings.")]
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.LoadScene))]
     [CommandInfo("Flow", 
                  "Load Scene", 
                  "Loads a new Unity scene and displays an optional loading image. This is useful " +
@@ -70,9 +71,9 @@ protected Texture2D loadingImage;
 
         [HideInInspector] [FormerlySerializedAs("sceneName")] public string sceneNameOLD = "";
 
-        protected override void OnEnable()
+        public override void UpgradeLegacyData()
         {
-            base.OnEnable();
+            base.UpgradeLegacyData();
             if (sceneNameOLD != "")
             {
                 _sceneName.Value = sceneNameOLD;
@@ -81,5 +82,15 @@ protected Texture2D loadingImage;
         }
 
         #endregion
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.LoadScene)successor;
+            next._sceneName = _sceneName;
+            next._loadingImage = loadingImage;
+        }
+#endif
     }
 }

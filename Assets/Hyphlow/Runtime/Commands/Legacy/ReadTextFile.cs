@@ -8,6 +8,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Reads in a text file and stores the contents in a string variable.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.ReadTextFile))]
     [CommandInfo("Variable",
                  "Read Text File",
                  "Reads in a text file and stores the contents in a string variable", VisibleToUser = false)]
@@ -80,5 +81,15 @@ protected TextAsset textFile;
         [FormerlySerializedAs("stringVariable")]
         protected StringVariable _oldStringVariable;
         #endregion
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.ReadTextFile)successor;
+            next._textFile = textFile;
+            next._stringVariable = _stringVariable;
+        }
+#endif
     }
 }

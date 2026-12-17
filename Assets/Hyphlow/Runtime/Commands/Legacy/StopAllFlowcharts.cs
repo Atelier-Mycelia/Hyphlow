@@ -7,6 +7,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Stops execution of all Flowcharts in the scene.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.StopAllFlowcharts))]
     [CommandInfo("Flow",
                  "Stop All Flowcharts",
                  "Stops execution of all Blocks in all Flowcharts in the scene.", VisibleToUser = false)]
@@ -57,5 +58,15 @@ namespace AtMycelia.Hyphlow.Legacy
             }
             return true;
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.StopAllFlowcharts)successor;
+            next._exceptions = _exceptions;
+            next._excludePersistentFlowcharts = _excludePersistentFlowcharts;
+        }
+#endif
     }
 }

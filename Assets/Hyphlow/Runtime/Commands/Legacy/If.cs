@@ -7,6 +7,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// If the test expression is true, execute the following command block.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.If))]
     [CommandInfo("Flow", 
                  "If", 
                  "If the test expression is true, execute the following command block.", VisibleToUser = false)]

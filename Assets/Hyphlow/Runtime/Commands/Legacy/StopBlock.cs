@@ -8,6 +8,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Stops executing the named Block.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.StopBlock))]
     [CommandInfo("Flow", 
                  "Stop Block", 
                  "Stops executing the named Block", VisibleToUser = false)]
@@ -76,5 +77,15 @@ protected StringData blockName = new StringData("");
         }
 
         #endregion
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.StopBlock)successor;
+            next._flowchart = flowchart;
+            next._blockName = blockName;
+        }
+#endif
     }
 }

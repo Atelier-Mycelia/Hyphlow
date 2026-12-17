@@ -9,6 +9,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Stops execution of all Blocks in a Flowchart.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.StopFlowchart))]
     [CommandInfo("Flow", 
                  "Stop Flowchart", 
                  "Stops execution of all Blocks in a Flowchart", VisibleToUser = false)]
@@ -63,5 +64,15 @@ protected List<Flowchart> targetFlowcharts = new List<Flowchart>();
         }
 
         #endregion
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.StopFlowchart)successor;
+            next._stopParentFlowchart = stopParentFlowchart;
+            next._targetFlowcharts = targetFlowcharts;
+        }
+#endif
     }
 }

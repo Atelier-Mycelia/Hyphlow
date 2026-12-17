@@ -7,6 +7,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Quits the application. Does not work in Editor or Webplayer builds. Shouldn't generally be used on iOS.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Quit))]
     [CommandInfo("Flow", 
                  "Quit", 
                  "Quits the application. Does not work in Editor or Webplayer builds. Shouldn't generally be used on iOS.", VisibleToUser = false)]

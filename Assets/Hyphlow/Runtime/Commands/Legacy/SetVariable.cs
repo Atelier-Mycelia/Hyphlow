@@ -8,6 +8,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// Sets a variable to a new value using a simple arithmetic operation. 
     /// The value can be a constant or reference another variable of the same type.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.SetVariable))]
     [CommandInfo("Variable",
                  "Set Variable",
                  "Sets a Muscariable (or legacy Flowchart variable) to a new value using a " +
@@ -152,5 +153,15 @@ namespace AtMycelia.Hyphlow.Legacy
         }
         #endregion
     
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.SetVariable)successor;
+            next._setOperator = _setOperator;
+            next._anyVar = _anyVar;
+        }
+#endif
     }
 }

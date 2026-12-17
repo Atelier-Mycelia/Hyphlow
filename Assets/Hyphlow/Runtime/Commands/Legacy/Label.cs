@@ -8,6 +8,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Marks a position in the command list for execution to jump to.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Label))]
     [CommandInfo("Flow", 
                  "Label", 
                  "Marks a position in the command list for execution to jump to.", VisibleToUser = false)]
@@ -59,5 +60,14 @@ namespace AtMycelia.Hyphlow.Legacy
         [HideInInspector]
         [SerializeField] [FormerlySerializedAs("key")]
 protected string key = "";
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Label)successor;
+            next._key = _key;
+        }
+#endif
     }
 }

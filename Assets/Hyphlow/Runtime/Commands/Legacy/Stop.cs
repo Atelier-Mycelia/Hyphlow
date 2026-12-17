@@ -7,6 +7,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Stop executing the Block that contains this command.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Stop))]
     [CommandInfo("Flow", 
                  "Stop", 
                  "Stop executing the Block that contains this command.", VisibleToUser = false)]

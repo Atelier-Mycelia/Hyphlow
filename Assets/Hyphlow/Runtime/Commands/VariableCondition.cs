@@ -274,5 +274,15 @@ protected Vector3Data vector3Data;
         }
 
         #endregion backwards compat
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (VariableConditionHyphommand)successor;
+            next._anyOrAllConditions = (VariableConditionHyphommand.AnyOrAll)(int)_anyOrAllConditions;
+            next._conditions = _conditions;
+        }
+#endif
     }
 }

@@ -7,6 +7,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Waits for period of time before executing the next command in the block.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Wait))]
     [CommandInfo("Flow", 
                  "Wait", 
                  "Waits for period of time before executing the next command in the block.", VisibleToUser = false)]
@@ -66,9 +67,9 @@ namespace AtMycelia.Hyphlow.Legacy
 
         [HideInInspector] [FormerlySerializedAs("duration")] public float durationOLD;
 
-        protected override void OnEnable()
+        public override void UpgradeLegacyData()
         {
-            base.OnEnable();
+            base.UpgradeLegacyData();
             if (durationOLD != default(float))
             {
                 _duration.Value = durationOLD;
@@ -77,5 +78,14 @@ namespace AtMycelia.Hyphlow.Legacy
         }
 
         #endregion
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Wait)successor;
+            next._duration = _duration;
+        }
+#endif
     }
 }

@@ -7,6 +7,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Sends a message to either the owner Flowchart or all Flowcharts in the scene. Blocks can listen for this message using a Message Received event handler.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.SendMessage))]
     [CommandInfo("Flow", 
                  "Send Message", 
                  "Sends a message to either the owner Flowchart or all Flowcharts in the scene." +
@@ -94,9 +95,9 @@ protected MessageTarget messageTarget;
 
         [HideInInspector] [FormerlySerializedAs("message")] public string messageOLD = "";
 
-        protected override void OnEnable()
+        public override void UpgradeLegacyData()
         {
-            base.OnEnable();
+            base.UpgradeLegacyData();
             if (messageOLD != "")
             {
                 _message.Value = messageOLD;
@@ -105,5 +106,15 @@ protected MessageTarget messageTarget;
         }
 
         #endregion
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.SendMessage)successor;
+            next._messageTarget = messageTarget;
+            next._message = _message;
+        }
+#endif
     }
 }

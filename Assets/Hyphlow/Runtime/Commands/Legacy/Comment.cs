@@ -8,6 +8,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Use comments to record design notes and reminders about your game.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Comment))]
     [CommandInfo("", 
                  "Comment", 
                  "Use comments to record design notes and reminders about your game.", VisibleToUser = false)]
@@ -48,5 +49,15 @@ namespace AtMycelia.Hyphlow.Legacy
         }
 
         #endregion
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Comment)successor;
+            next._commenterName = _commenterName;
+            next._commentText = _commentText;
+        }
+#endif
     }
 }

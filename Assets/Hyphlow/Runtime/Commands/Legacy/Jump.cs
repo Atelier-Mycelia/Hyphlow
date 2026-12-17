@@ -8,6 +8,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Move execution to a specific Label command in the same block.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Jump))]
     [CommandInfo("Flow", 
                  "Jump", 
                  "Move execution to a specific Label command in the same block", VisibleToUser = false)]
@@ -85,9 +86,9 @@ namespace AtMycelia.Hyphlow.Legacy
 
         [HideInInspector] [FormerlySerializedAs("targetLabel")] public Legacy.Label targetLabelOLD;
 
-        protected override void OnEnable()
+        public override void UpgradeLegacyData()
         {
-            base.OnEnable();
+            base.UpgradeLegacyData();
             if (targetLabelOLD != null)
             {
                 _targetLabel.Value = targetLabelOLD.Key;
@@ -96,5 +97,14 @@ namespace AtMycelia.Hyphlow.Legacy
         }
 
         #endregion
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Jump)successor;
+            next._targetLabel = _targetLabel;
+        }
+#endif
     }
 }

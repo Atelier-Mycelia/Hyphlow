@@ -5,6 +5,7 @@ using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow.Legacy
 {
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.StringToFloat))]
     [CommandInfo("Variable", 
         "StringToFloat",
         "Converts a string into a float", VisibleToUser = false)]
@@ -84,5 +85,15 @@ protected StringData input;
         [FormerlySerializedAs("output")]
         protected FloatVariable _oldOutput;
         #endregion
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.StringToFloat)successor;
+            next._input = input;
+            next._output = _output;
+        }
+#endif
     }
 }

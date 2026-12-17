@@ -7,6 +7,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Sets a numeric variable to a random value in the defined range.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.RandomInteger))]
     [CommandInfo("Variable",
                  "Random Integer",
                  "Sets a numeric variable to a random integer value" +
@@ -85,5 +86,16 @@ namespace AtMycelia.Hyphlow.Legacy
         [HideInInspector]
         [SerializeField] protected IntegerVariable _oldVariable;
 
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.RandomInteger)successor;
+            next._variable = _variable;
+            next._minValue = _minValue;
+            next._maxValue = _maxValue;
+        }
+#endif
     }
 }

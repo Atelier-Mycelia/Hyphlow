@@ -8,6 +8,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Loop over a fixed integer range, similar to a common for loop.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.LoopRange))]
     [CommandInfo("Flow",
                  "Loop Range",
                  "Loop over a fixed integer range, similar to a common for loop.", VisibleToUser = false)]
@@ -85,5 +86,17 @@ namespace AtMycelia.Hyphlow.Legacy
         }
 
         #endregion
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.LoopRange)successor;
+            next._startingValue = startingValue;
+            next._endValue = endValue;
+            next._counter = counter;
+            next._step = step;
+        }
+#endif
     }
 }

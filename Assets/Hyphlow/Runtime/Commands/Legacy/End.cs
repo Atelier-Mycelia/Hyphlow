@@ -7,6 +7,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Marks the end of a conditional block.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.End))]
     [CommandInfo("Flow", 
                  "End", 
                  "Marks the end of a conditional block.", VisibleToUser = false)]

@@ -7,6 +7,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Stores the result of a ToString on given variable in a string.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.ToString))]
     [CommandInfo("Variable",
                  "To String",
                  "Stores the result of a ToString on given variable in a string.", VisibleToUser = false)]
@@ -130,5 +131,16 @@ namespace AtMycelia.Hyphlow.Legacy
         [FormerlySerializedAs("outValue")]
         protected StringVariable _oldOutValue;
         #endregion
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.ToString)successor;
+            next._targetVariable = _targetVariable;
+            next._outValue = _outValue;
+            next._format = _format;
+        }
+#endif
     }
 }

@@ -13,6 +13,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Execute another block in the same Flowchart as the command, or in a different Flowchart.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Call))]
     [CommandInfo("Flow",
                  "Call",
                  "Execute another block in the same Flowchart as the command, or in a different Flowchart.", VisibleToUser = false)]
@@ -332,5 +333,17 @@ namespace AtMycelia.Hyphlow.Legacy
             MigrateLegacyFieldsToBlockRef();
 #endif
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Call)successor;
+            next._targetBlockReference = _targetBlockReference;
+            next._startLabel = _startLabel;
+            next._startIndex = _startIndex;
+            next._callMode = _callMode;
+        }
+#endif
     }
 }

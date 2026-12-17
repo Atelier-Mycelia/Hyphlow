@@ -17,7 +17,7 @@ namespace AtMycelia.Hyphlow
     public class SetVariable : Hyphommand
     {
         [Tooltip("The type of math operation to be performed")]
-        [SerializeField, HideInInspector] protected SetOperator _setOperator;
+        [SerializeField, HideInInspector] protected internal SetOperator _setOperator;
 
         // Holds both the LHS variable reference and the RHS data. Its drawer also picks the
         // operator.

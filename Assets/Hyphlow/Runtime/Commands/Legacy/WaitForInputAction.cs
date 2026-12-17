@@ -11,6 +11,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Waits for a duration, but continues early if any configured InputAction is performed.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.WaitForInputAction))]
     [CommandInfo("Flow",
                  "Wait For Input Action",
                  "Waits for a period of time before executing the next command, or finishes early " +
@@ -277,6 +278,16 @@ namespace AtMycelia.Hyphlow.Legacy
 
         
 
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.WaitForInputAction)successor;
+            next._inputActionRefs = _inputActionRefs;
+            next._enableActionIfNeeded = _enableActionIfNeeded;
+        }
+#endif
     }
 }
 

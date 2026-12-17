@@ -7,6 +7,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Attempts to parse a string into a given fungus variable type, such as integer or float
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.FromString))]
     [CommandInfo("Variable",
                  "From String",
                  "Attempts to parse a string into a given fungus variable type, such as integer or float", VisibleToUser = false)]
@@ -94,5 +95,15 @@ namespace AtMycelia.Hyphlow.Legacy
         [FormerlySerializedAs("outValue")]
         protected Variable _oldOutValue;
         #endregion
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.FromString)successor;
+            next._sourceString = _sourceString;
+            next._outValue = _outValue;
+        }
+#endif
     }
 }

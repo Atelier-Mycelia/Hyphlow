@@ -9,6 +9,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Waits for a number of frames before executing the next command in the block.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.WaitFrames))]
     [CommandInfo("Flow", 
                  "Wait Frames", 
                  "Waits for a number of frames before executing the next command in the block.", VisibleToUser = false)]
@@ -62,5 +63,14 @@ protected IntegerData frameCount = new IntegerData(1);
         }
 
         #endregion
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.WaitFrames)successor;
+            next._frameCount = frameCount;
+        }
+#endif
     }
 }

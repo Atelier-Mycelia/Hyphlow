@@ -7,6 +7,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Force a loop to terminate immediately.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Break))]
     [CommandInfo("Flow",
                  "Break",
                  "Force a loop to terminate immediately.", VisibleToUser = false)]

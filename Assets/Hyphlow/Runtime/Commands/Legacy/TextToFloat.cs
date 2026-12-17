@@ -7,6 +7,7 @@ using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow.Legacy
 {
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.TextToFloat))]
     [CommandInfo("Variable",
         "Text To Float",
         "Takes the value of a Text field and applies the float version of it to a Float Variable", VisibleToUser = false)]
@@ -112,5 +113,15 @@ protected GameObjectData hasTextField;
         protected FloatVariable _oldOutput;
         #endregion
 
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.TextToFloat)successor;
+            next._hasTextField = hasTextField;
+            next._output = _output;
+        }
+#endif
     }
 }

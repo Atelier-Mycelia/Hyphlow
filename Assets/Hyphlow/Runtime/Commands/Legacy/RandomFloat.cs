@@ -7,6 +7,7 @@ namespace AtMycelia.Hyphlow.Legacy
     /// <summary>
     /// Sets an float variable to a random value in the defined range.
     /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.RandomFloat))]
     [CommandInfo("Variable", 
                  "Random Float", 
                  "Sets an float or double variable to a random value in the defined range.", VisibleToUser = false)]
@@ -85,5 +86,16 @@ namespace AtMycelia.Hyphlow.Legacy
         [FormerlySerializedAs("variable")]
         [HideInInspector]
         [SerializeField] protected FloatVariable _oldVariable;
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.RandomFloat)successor;
+            next._variable = _variable;
+            next._minValue = _minValue;
+            next._maxValue = _maxValue;
+        }
+#endif
     }
 }

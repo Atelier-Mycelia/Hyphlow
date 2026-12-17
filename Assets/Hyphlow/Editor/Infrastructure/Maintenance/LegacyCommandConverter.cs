@@ -40,239 +40,15 @@ namespace AtMycelia.Hyphlow.EditorExt
             public (string from, string to)[] Fields = Array.Empty<(string, string)>();
 
             /// <summary>
-            /// For what can't be copied as it is. It gets the legacy Command and the new
-            /// Hyphommand's property.
-            /// </summary>
-            public Action<SerializedObject, SerializedProperty> Adjust;
-
-            /// <summary>
-            /// For Commands that read another Command when they convert, which then has to
-            /// still be there.
-            /// </summary>
-            public bool ConvertFirst;
-
-            /// <summary>
             /// For Commands that make their own successor (see <see cref="Command.PassTheTorch"/>),
-            /// which has no use for <see cref="Fields"/> and <see cref="Adjust"/>.
+            /// which has no use for <see cref="Fields"/>.
             /// </summary>
             public bool PassesTorch;
         }
 
-        private static readonly (string from, string to)[] ConditionFields =
-        {
-            ("_anyOrAllConditions", "_anyOrAllConditions"),
-            ("_conditions", "_conditions")
-        };
-
-        private static readonly (string from, string to)[] RandomFields =
-        {
-            ("_variable", "_variable"),
-            ("_minValue", "_minValue"),
-            ("_maxValue", "_maxValue")
-        };
-
         private static readonly Dictionary<Type, Conversion> Conversions =
             new Dictionary<Type, Conversion>
             {
-                [typeof(Legacy.Comment)] = new Conversion
-                {
-                    Hyphommand = typeof(Comment),
-                    Fields = new[]
-                    {
-                        ("_commenterName", "_commenterName"),
-                        ("_commentText", "_commentText")
-                    }
-                },
-                [typeof(Legacy.If)] = new Conversion
-                {
-                    Hyphommand = typeof(If),
-                    Fields = ConditionFields
-                },
-                [typeof(Legacy.ElseIf)] = new Conversion
-                {
-                    Hyphommand = typeof(ElseIf),
-                    Fields = ConditionFields
-                },
-                [typeof(Legacy.While)] = new Conversion
-                {
-                    Hyphommand = typeof(While),
-                    Fields = ConditionFields
-                },
-                [typeof(Legacy.Else)] = new Conversion { Hyphommand = typeof(Else) },
-                [typeof(Legacy.End)] = new Conversion { Hyphommand = typeof(End) },
-                [typeof(Legacy.Break)] = new Conversion { Hyphommand = typeof(Break) },
-                [typeof(Legacy.LoopRange)] = new Conversion
-                {
-                    Hyphommand = typeof(LoopRange),
-                    Fields = new[]
-                    {
-                        ("startingValue", "_startingValue"),
-                        ("endValue", "_endValue"),
-                        ("counter", "_counter"),
-                        ("step", "_step")
-                    }
-                },
-                [typeof(Legacy.Wait)] = new Conversion
-                {
-                    Hyphommand = typeof(Wait),
-                    Fields = new[] { ("_duration", "_duration") },
-                    Adjust = OldLiteral("durationOLD", "_duration", "floatVal")
-                },
-                [typeof(Legacy.WaitFrames)] = new Conversion
-                {
-                    Hyphommand = typeof(WaitFrames),
-                    Fields = new[] { ("frameCount", "_frameCount") }
-                },
-                [typeof(Legacy.Label)] = new Conversion
-                {
-                    Hyphommand = typeof(Label),
-                    Fields = new[] { ("_key", "_key") },
-                    Adjust = OldLiteral("key", "_key", "stringVal")
-                },
-                [typeof(Legacy.Jump)] = new Conversion
-                {
-                    Hyphommand = typeof(Jump),
-                    Fields = new[] { ("_targetLabel", "_targetLabel") },
-                    Adjust = CarryOldTargetLabel,
-                    ConvertFirst = true
-                },
-                [typeof(Legacy.Stop)] = new Conversion { Hyphommand = typeof(Stop) },
-                [typeof(Legacy.Quit)] = new Conversion { Hyphommand = typeof(Quit) },
-                [typeof(Legacy.StopBlock)] = new Conversion
-                {
-                    Hyphommand = typeof(StopBlock),
-                    Fields = new[]
-                    {
-                        ("flowchart", "_flowchart"),
-                        ("blockName", "_blockName")
-                    }
-                },
-                [typeof(Legacy.StopFlowchart)] = new Conversion
-                {
-                    Hyphommand = typeof(StopFlowchart),
-                    Fields = new[]
-                    {
-                        ("stopParentFlowchart", "_stopParentFlowchart"),
-                        ("targetFlowcharts", "_targetFlowcharts")
-                    }
-                },
-                [typeof(Legacy.StopAllFlowcharts)] = new Conversion
-                {
-                    Hyphommand = typeof(StopAllFlowcharts),
-                    Fields = new[]
-                    {
-                        ("_exceptions", "_exceptions"),
-                        ("_excludePersistentFlowcharts", "_excludePersistentFlowcharts")
-                    }
-                },
-                [typeof(Legacy.SetVariable)] = new Conversion
-                {
-                    Hyphommand = typeof(SetVariable),
-                    Fields = new[]
-                    {
-                        ("_setOperator", "_setOperator"),
-                        ("_anyVar", "_anyVar")
-                    }
-                },
-                [typeof(Legacy.Reset)] = new Conversion
-                {
-                    Hyphommand = typeof(Reset),
-                    Fields = new[]
-                    {
-                        ("resetCommands", "_resetCommands"),
-                        ("resetVariables", "_resetVariables")
-                    }
-                },
-                [typeof(Legacy.RandomInteger)] = new Conversion
-                {
-                    Hyphommand = typeof(RandomInteger),
-                    Fields = RandomFields
-                },
-                [typeof(Legacy.RandomFloat)] = new Conversion
-                {
-                    Hyphommand = typeof(RandomFloat),
-                    Fields = RandomFields
-                },
-                [typeof(Legacy.FromString)] = new Conversion
-                {
-                    Hyphommand = typeof(FromString),
-                    Fields = new[]
-                    {
-                        ("_sourceString", "_sourceString"),
-                        ("_outValue", "_outValue")
-                    }
-                },
-                [typeof(Legacy.ToString)] = new Conversion
-                {
-                    Hyphommand = typeof(ToString),
-                    Fields = new[]
-                    {
-                        ("_targetVariable", "_targetVariable"),
-                        ("_outValue", "_outValue"),
-                        ("_format", "_format")
-                    }
-                },
-                [typeof(Legacy.StringToFloat)] = new Conversion
-                {
-                    Hyphommand = typeof(StringToFloat),
-                    Fields = new[]
-                    {
-                        ("input", "_input"),
-                        ("_output", "_output")
-                    }
-                },
-                [typeof(Legacy.TextToFloat)] = new Conversion
-                {
-                    Hyphommand = typeof(TextToFloat),
-                    Fields = new[]
-                    {
-                        ("hasTextField", "_hasTextField"),
-                        ("_output", "_output")
-                    }
-                },
-                [typeof(Legacy.ReadTextFile)] = new Conversion
-                {
-                    Hyphommand = typeof(ReadTextFile),
-                    Fields = new[]
-                    {
-                        ("textFile", "_textFile"),
-                        ("_stringVariable", "_stringVariable")
-                    }
-                },
-                [typeof(Legacy.Call)] = new Conversion
-                {
-                    Hyphommand = typeof(Call),
-                    Fields = new[]
-                    {
-                        ("_targetBlockReference", "_targetBlockReference"),
-                        ("_startLabel", "_startLabel"),
-                        ("_startIndex", "_startIndex"),
-                        ("_callMode", "_callMode")
-                    }
-                },
-                [typeof(Legacy.SendMessage)] = new Conversion
-                {
-                    Hyphommand = typeof(SendMessage),
-                    Fields = new[]
-                    {
-                        ("messageTarget", "_messageTarget"),
-                        ("_message", "_message")
-                    },
-                    Adjust = OldLiteral("messageOLD", "_message", "stringVal")
-                },
-#if ENABLE_INPUT_SYSTEM
-                [typeof(Legacy.WaitForInputAction)] = new Conversion
-                {
-                    Hyphommand = typeof(WaitForInputAction),
-                    Fields = new[]
-                    {
-                        ("_duration", "_duration"),
-                        ("_inputActionRefs", "_inputActionRefs"),
-                        ("_enableActionIfNeeded", "_enableActionIfNeeded")
-                    },
-                    Adjust = OldLiteral("durationOLD", "_duration", "floatVal")
-                },
-#endif
                 [typeof(Legacy.TransformProperty)] = new Conversion
                 {
                     Hyphommand = typeof(TransformProperty),
@@ -320,16 +96,6 @@ namespace AtMycelia.Hyphlow.EditorExt
                         ("_inOutVar", "_inOutRef")
                     }
                 },
-                [typeof(Legacy.LoadScene)] = new Conversion
-                {
-                    Hyphommand = typeof(LoadScene),
-                    Fields = new[]
-                    {
-                        ("_sceneName", "_sceneName"),
-                        ("loadingImage", "_loadingImage")
-                    },
-                    Adjust = OldLiteral("sceneNameOLD", "_sceneName", "stringVal")
-                },
             };
 
         // A Command that passes the torch makes its own successor. The rest are in the table.
@@ -371,53 +137,6 @@ namespace AtMycelia.Hyphlow.EditorExt
             ("_indentLevel", "_indentLevel")
         };
 
-        // Some settings used to be plain values that the legacy Commands move into their data
-        // when they get enabled, which inactive Commands never do. An old value that's still
-        // there wins, as it does for the legacy Command.
-        private static Action<SerializedObject, SerializedProperty> OldLiteral(
-            string legacyField, string dataField, string literalField)
-        {
-            return (legacy, hyphommand) =>
-            {
-                SerializedProperty old = legacy.FindProperty(legacyField);
-                SerializedProperty data = hyphommand.FindPropertyRelative(dataField);
-                if (old == null || data == null)
-                {
-                    return;
-                }
-
-                SerializedProperty value = data.FindPropertyRelative("_value");
-                SerializedProperty literal = data.FindPropertyRelative(literalField);
-                if (old.propertyType == SerializedPropertyType.Float && old.floatValue != 0f)
-                {
-                    value.floatValue = old.floatValue;
-                    literal.floatValue = 0f;
-                }
-                else if (old.propertyType == SerializedPropertyType.String &&
-                    !string.IsNullOrEmpty(old.stringValue))
-                {
-                    value.stringValue = old.stringValue;
-                    literal.stringValue = string.Empty;
-                }
-            };
-        }
-
-        // Jump used to point at the Label itself, and now names it
-        private static void CarryOldTargetLabel(SerializedObject legacy,
-            SerializedProperty hyphommand)
-        {
-            var oldLabel = legacy.FindProperty("targetLabelOLD")?.objectReferenceValue
-                as Legacy.Label;
-            if (oldLabel == null)
-            {
-                return;
-            }
-
-            SerializedProperty target = hyphommand.FindPropertyRelative("_targetLabel");
-            target.FindPropertyRelative("_value").stringValue = oldLabel.Key;
-            target.FindPropertyRelative("stringVal").stringValue = string.Empty;
-        }
-
         /// <summary>
         /// How many Commands <see cref="MigrateFlowchart"/> would convert.
         /// </summary>
@@ -447,7 +166,14 @@ namespace AtMycelia.Hyphlow.EditorExt
             }
 
             List<Planned> planned = CollectMigratable(flowchart, warn: true, migrations);
-            planned = planned.OrderBy(plan => plan.Conversion.ConvertFirst ? 0 : 1).ToList();
+            // Old values (Jump's Label, plain settings of inactive Commands) move into their
+            // current fields before anything is converted, as converting destroys Commands
+            // that others may read
+            foreach (Planned plan in planned)
+            {
+                plan.Legacy.UpgradeLegacyData();
+            }
+
             for (int i = 0; i < planned.Count; i++)
             {
                 Planned plan = planned[i];
@@ -663,7 +389,6 @@ namespace AtMycelia.Hyphlow.EditorExt
                 CopyField(legacyObject, conversion.Fields[i].from, hyphommand,
                     conversion.Fields[i].to, flush);
             }
-            conversion.Adjust?.Invoke(legacyObject, hyphommand);
         }
 
         private static void RemoveFromLegacyList(SerializedObject blockObject, Command legacy)
