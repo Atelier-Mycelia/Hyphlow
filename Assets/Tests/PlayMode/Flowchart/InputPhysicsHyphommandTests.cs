@@ -145,6 +145,9 @@ namespace VScriptingTests.FlowchartLifecycle
         [UnityTest]
         public IEnumerator StopMotion2D_StopsWhatItIsToldTo()
         {
+            // A physics step can land before the assert. Kinematic, so gravity and damping
+            // can't change the velocities in it.
+            Body.bodyType = RigidbodyType2D.Kinematic;
             Body.angularVelocity = 5f;
             Body.SetLinearVelocity(new Vector2(3f, 4f));
             var command = new StopMotionRigidBody2D();
