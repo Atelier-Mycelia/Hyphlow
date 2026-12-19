@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace AtMycelia.Hyphlow.MyceliariumInt
 {
-    internal enum HyphrationTargetKind
+    public enum HyphrationTargetKind
     {
         Scene,
         Prefab,
@@ -108,7 +108,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
         public bool CanStop { get; set; } = true;
     }
 
-    internal sealed class HyphrationLogEntry
+    public sealed class HyphrationLogEntry
     {
         public HyphrationTargetKind Kind { get; set; }
         public string DisplayName { get; set; }

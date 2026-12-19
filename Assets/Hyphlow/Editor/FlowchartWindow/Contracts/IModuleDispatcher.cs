@@ -1,6 +1,6 @@
 namespace AtMycelia.Hyphlow.EditorExt
 {
-    internal interface IModuleDispatcher
+    public interface IModuleDispatcher
     {
         void AddModule(object module);
         void RemoveModule(object module);
@@ -8,7 +8,7 @@ namespace AtMycelia.Hyphlow.EditorExt
         void SetSubs(bool on);
     }
 
-    internal interface IModuleDispatcher<T> : IModuleDispatcher
+    public interface IModuleDispatcher<T> : IModuleDispatcher
     {
         void AddModule(T module);
         void RemoveModule(T module);
