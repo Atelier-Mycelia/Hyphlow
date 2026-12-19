@@ -92,12 +92,12 @@ order of preference:
    when you need Undo or prefab-override-aware edits. Note `i` is the index among Hyphommands
    only, not the full command order.
 
-**Commands that point at a variable** (`If`, `SetVariable`, `While`) hold a `VariableReference`
-or `AnyVariableAndDataPair` that has no friendly setter. Prefer, in order: editing through
-`SerializedObject` the way the Hyphlow inspector does; or, if that's too fiddly, telling the
-user which variable to pick in the inspector and building everything else. Do not fabricate
-`_itemId`/owner values by hand. *(This part of the Skill is the least verified. See "Known
-gaps".)*
+**Commands that point at a variable** (`If`, `SetVariable`, `While`, or any VarData argument bound
+to a variable) have recipes in the `hyphlow-variables` Skill: a VarData takes `data.VarRef =
+variable`, `SetVariable` and the conditions use an `AnyVariableAndDataPair` (`LhsVariable` plus
+`Data.SetFor(...)`). They go through the same reflection helper as above. Call `cmd.Refresh()` and
+check `cmd.GetSummary()`; an unset variable shows an "Error: ..." summary. Do not fabricate
+`_itemId`/owner values by hand.
 
 ## Choosing what to use
 
@@ -141,8 +141,8 @@ The recipe doesn't need MCP; it needs *something that runs C# inside the Unity E
 ## Known gaps
 
 This Skill was drafted from reading the source and has **not been run end to end**.
-Unverified: the template compiling as written; the best route for setting variable-linked
-commands (`If`, `SetVariable`); and whether `Add(cmd)` with default `triggerSignals: true`
+Unverified: the template compiling as written; the variable-linked recipes in
+`hyphlow-variables` (themselves untested); and whether `Add(cmd)` with default `triggerSignals: true`
 is right outside the Flowchart Window for every command (the tests use `false`, the
 editor menu uses `true`). Re-verify those against `Block.cs` / `Hyphommand.cs` before
 trusting them in a release.

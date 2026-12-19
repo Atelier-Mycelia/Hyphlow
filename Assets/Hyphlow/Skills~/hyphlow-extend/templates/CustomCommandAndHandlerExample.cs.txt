@@ -1,0 +1,138 @@
+// Copy into your game's scripts as CustomCommandAndHandlerExample.cs (the .txt keeps it from
+// compiling inside the package). Replace Game.Heal with whatever your game really does.
+//
+// Gives you:
+//  - "My Game / Heal Player": a command that takes a literal-or-variable amount
+//  - "My Game / Delayed Heal": an async command showing the Continue()/cleanup pattern
+//  - "My Game / Player Died": an event handler
+
+using System;
+using System.Collections;
+using AtMycelia;
+using AtMycelia.Hyphlow;
+using UnityEngine;
+
+namespace MyGame.HyphlowParts
+{
+    [Serializable]
+    [CommandInfo("My Game", "Heal Player", "Restores health to the player.")]
+    public class HealPlayer : Hyphommand
+    {
+        [Tooltip("How much health to restore")]
+        [SerializeField] protected IntegerData _amount = new IntegerData(10);
+
+        protected override void RefreshVariableDataCache()
+        {
+            base.RefreshVariableDataCache();
+            _variableDataCache.Add(_amount);
+        }
+
+        public override void OnEnter()
+        {
+            base.OnEnter();
+            Game.Heal(_amount.Value);
+            Continue();
+        }
+
+        public override string GetSummary()
+        {
+            IVariable varRef = _amount.VarRef;
+            return varRef != null ?
+                $"+{varRef.Key} ({_amount.Value})" :
+                $"+{_amount.Value}";
+        }
+
+        public override bool HasReference(IVariable variable)
+        {
+            return _amount.VarRef == variable;
+        }
+    }
+
+    [Serializable]
+    [CommandInfo("My Game", "Delayed Heal", "Restores health after a delay.")]
+    public class DelayedHeal : Hyphommand
+    {
+        [SerializeField] protected FloatData _delay = new FloatData(1f);
+        [SerializeField] protected IntegerData _amount = new IntegerData(10);
+
+        [NonSerialized] private Coroutine _running;
+
+        protected override void RefreshVariableDataCache()
+        {
+            base.RefreshVariableDataCache();
+            _variableDataCache.Add(_delay);
+            _variableDataCache.Add(_amount);
+        }
+
+        public override void OnEnter()
+        {
+            base.OnEnter();
+            _running = StartCoroutine(HealAfterDelay());
+
+            // Null when the Flowchart's GameObject is inactive: nothing to wait on, so don't hang
+            if (_running == null)
+            {
+                Continue();
+            }
+        }
+
+        private IEnumerator HealAfterDelay()
+        {
+            yield return new WaitForSeconds(_delay.Value);
+            _running = null;
+            Game.Heal(_amount.Value);
+            Continue();
+        }
+
+        // The Block can be stopped while we're waiting
+        public override void OnStopExecuting()
+        {
+            StopCoroutine(_running);
+            _running = null;
+        }
+
+        public override string GetSummary()
+        {
+            return $"+{_amount.Value} after {_delay.Value}s";
+        }
+    }
+
+    [Serializable]
+    [EventHandlerInfo("My Game", "Player Died", "Runs when the player dies.")]
+    public class PlayerDied : Hyphandler
+    {
+        protected override void SetSubs(bool on)
+        {
+            base.SetSubs(on);
+            Game.PlayerDied -= OnPlayerDied;
+            if (on)
+            {
+                Game.PlayerDied += OnPlayerDied;
+            }
+        }
+
+        protected virtual void OnPlayerDied()
+        {
+            if (CanRespond)
+            {
+                ExecuteBlock();
+            }
+        }
+    }
+
+    // Stand-in for your own game code
+    public static class Game
+    {
+        public static event Action PlayerDied = delegate { };
+
+        public static void Heal(int amount)
+        {
+            Debug.Log($"Healed {amount}");
+        }
+
+        public static void KillPlayer()
+        {
+            PlayerDied();
+        }
+    }
+}

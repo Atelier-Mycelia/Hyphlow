@@ -27,7 +27,13 @@ We’re currently in open beta, and we welcome feedback, issues, and contributio
 Add these packages (in order) via Package Manager, going with Add Package From Git Url instead of Add Package From Disk:
 1. https://github.com/Atelier-Mycelia/CommonLib.git?path=Assets/AtMyceliaCommonLib
 2. https://github.com/Atelier-Mycelia/HyphaTween.git?path=Assets/HyphaTween
-3. https://github.com/Atelier-Mycelia/Hyphlow.git?path=Assets/Hyphlow
+3. https://github.com/Atelier-Mycelia/Myceliarium.git?path=/Assets/Myceliarium
+4. https://github.com/Atelier-Mycelia/Hyphlow.git?path=Assets/Hyphlow
+
+Unity doesn't fetch packages that come from Git URLs on its own, so all four are needed, and the
+three dependencies have to go in first. To install a specific release, add `#v{version}` to the
+end of a URL (for example `...?path=Assets/Hyphlow#v0.8.0`). The versions Hyphlow expects are
+listed in the `dependencies` of its `package.json`.
 
 ## UPM from Disk
 If the Git URL method didn't work, try this:
@@ -37,7 +43,7 @@ If the Git URL method didn't work, try this:
 4. Go to Package Manager
 5. Click + → Add package from disk
 6. Select package.json inside Assets/AtMyceliaCommonLib
-7. Repeat for the package.jsons inside HyphaTween and then Hyphlow
+7. Repeat for the package.jsons inside HyphaTween, Myceliarium and then Hyphlow
 
 # 🤖 AI Use Disclosure
 We use AI for:
