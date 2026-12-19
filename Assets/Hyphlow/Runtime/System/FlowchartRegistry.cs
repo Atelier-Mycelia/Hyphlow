@@ -38,14 +38,6 @@ namespace AtMycelia.Hyphlow
         }
 #endif
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] 
-        private static void OnRuntimeLoad()
-        {
-            // Note: RuntimeInitializeLoadType.BeforeSceneLoad makes this execute once per app launch,
-            // right before the first scene is loaded. Not right before just any scene is loaded.
-            EnsureInitialized(true);
-        }
-
         public static void EnsureInitialized(bool forceReinitialize = false)
         {
             if (_isInitialized && !forceReinitialize)
