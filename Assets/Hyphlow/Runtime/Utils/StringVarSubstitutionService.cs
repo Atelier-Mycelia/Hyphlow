@@ -90,6 +90,7 @@ namespace AtMycelia.Hyphlow
             out IVariable variable)
         {
             variable = null;
+            Flowchart winner = null;
             IReadOnlyList<Flowchart> flowcharts = FlowchartRegistry.GetSceneFlowcharts();
             for (int i = 0; i < flowcharts.Count; i++)
             {
@@ -107,12 +108,36 @@ namespace AtMycelia.Hyphlow
                     continue;
                 }
 
+                if (winner != null)
+                {
+                    WarnAboutAmbiguousKey(key, winner, flowchart);
+                    break;
+                }
+
                 variable = candidate;
+                winner = flowchart;
             }
 
             bool result = variable != null;
             return result;
         }
+
+        // Which Flowchart is first depends on the registry's order, which nobody controls, so
+        // the author needs to hear about it. Once per key, since this runs on every substitution.
+        private void WarnAboutAmbiguousKey(string key, Flowchart winner, Flowchart runnerUp)
+        {
+            if (!_warnedAmbiguousKeys.Add(key))
+            {
+                return;
+            }
+
+            Debug.LogWarning($"StringVarSubstitutionService: '{key}' is visible in more than one " +
+                $"other Flowchart ({winner.name} and {runnerUp.name}), so {{${key}}} uses the one " +
+                $"in {winner.name}. Give them different keys, or make the one you mean local.",
+                winner);
+        }
+
+        private readonly HashSet<string> _warnedAmbiguousKeys = new HashSet<string>(StringComparer.Ordinal);
 
         private bool TryGetVarFromGlobalSources(string key, out IVariable variable)
         {
