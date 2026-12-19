@@ -32,7 +32,7 @@ namespace AtMycelia.Hyphlow
         [Tooltip("Which of the Mouse messages to trigger on.")]
         [SerializeField]
         [EnumFlag("Fire On")]
-        protected MouseMessageFlags _fireOn = MouseMessageFlags.OnMouseUpAsButton;
+        protected internal MouseMessageFlags _fireOn = MouseMessageFlags.OnMouseUpAsButton;
 
         public virtual MouseMessageFlags FireOn
         {

@@ -188,12 +188,49 @@ namespace AtMycelia.Hyphlow
 		protected override void OnAfterDeserializeBackwardsCompat()
 		{
 			base.OnAfterDeserializeBackwardsCompat();
+			UpgradeLegacyData();
+		}
+
+		public override void UpgradeLegacyData()
+		{
+			base.UpgradeLegacyData();
 			if (tagFilter != null && tagFilter.Length > 0)
 			{
 				_tagFilter = new VarDataTagFilter(tagFilter);
 				tagFilter = null;
 			}
+
+			_toWatch.CarryLegacyData();
 		}
+
+#if UNITY_EDITOR
+		protected override void FillSuccessor(Hyphandler successor)
+		{
+			base.FillSuccessor(successor);
+			var next = (PhysicsHyphandler)successor;
+			// The values of the two message type enums match
+			next._fireOn = (PhysicsHyphandler.PhysicsMessageType)(int)FireOn;
+			next._tagFilter = _tagFilter;
+			if (!WatchesOwnObject())
+			{
+				next._toWatch = AnyVariableData.Holding(_toWatch);
+			}
+		}
+
+		// The legacy handlers put their own object in an empty target, which is no different
+		// from the successors' default of the Flowchart's object
+		private bool WatchesOwnObject()
+		{
+			bool usesVariable = _toWatch.VarOwner != null || _toWatch.HasWaitingLegacyLink;
+			if (usesVariable)
+			{
+				return false;
+			}
+
+			GameObject watched = _toWatch.Value;
+			return watched == null || watched == gameObject;
+		}
+#endif
 
 		[SerializeField]
 		[HideInInspector]

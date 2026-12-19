@@ -150,6 +150,11 @@ namespace AtMycelia.Hyphlow.EditorExt
                 Conversion conversion = ConversionFor(legacy);
                 if (conversion == null)
                 {
+                    if (warn)
+                    {
+                        LogSkipped(block, flowchart, legacy,
+                            "It has no Hyphommand successor to pass the torch to", migrations);
+                    }
                     continue;
                 }
 

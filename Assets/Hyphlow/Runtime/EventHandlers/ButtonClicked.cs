@@ -19,9 +19,9 @@ namespace AtMycelia.Hyphlow
     {
         [Tooltip("Clicking any button on any of these executes the Block")]
         [ContentTypeConstraint(typeof(GameObject), typeof(Transform), typeof(Component))]
-        [SerializeField] protected List<AnyVariableData> _targets = new List<AnyVariableData>();
+        [SerializeField] protected internal List<AnyVariableData> _targets = new List<AnyVariableData>();
         [Tooltip("If true, buttons under the targets' children will also be listened to")]
-        [SerializeField] protected bool _includeChildren = false;
+        [SerializeField] protected internal bool _includeChildren = false;
 
         public virtual IList<AnyVariableData> Targets => _targets;
         public virtual bool IncludeChildren

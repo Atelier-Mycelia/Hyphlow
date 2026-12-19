@@ -87,6 +87,13 @@ namespace AtMycelia.Hyphlow.RuntimeTesting
     }
 
     /// <summary>
+    /// Stands in for a user's own subclass of a legacy event handler.
+    /// </summary>
+    public class CustomLegacyGameStarted : Legacy.GameStarted
+    {
+    }
+
+    /// <summary>
     /// A command that still points straight at a legacy Variable component, as old commands
     /// without an upgrade path do.
     /// </summary>

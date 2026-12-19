@@ -18,10 +18,10 @@ namespace AtMycelia.Hyphlow
     [Serializable]
     public class InputActionEventHandler : Hyphandler
     {
-        [SerializeField] protected InputActionReference _inputAction;
+        [SerializeField] protected internal InputActionReference _inputAction;
 
         [Tooltip("Optional. Variable that gets the action's value before the Block executes.")]
-        [SerializeField] protected VariableReference _output = new VariableReference();
+        [SerializeField] protected internal VariableReference _output = new VariableReference();
 
         public virtual InputActionReference InputAction
         {

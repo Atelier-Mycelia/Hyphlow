@@ -17,7 +17,7 @@ namespace AtMycelia.Hyphlow
     [ExecuteInEditMode]
     [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
     public abstract class Command : MonoBehaviour, IVariableReference, IRefreshable, IOnPreCutHandler,
-        ISerializationCallbackReceiver, ICommand
+        ISerializationCallbackReceiver, ICommand, ICommandTorchPasser
     {
         [FormerlySerializedAs("commandId")]
         [FormerlySerializedAs("itemId")]

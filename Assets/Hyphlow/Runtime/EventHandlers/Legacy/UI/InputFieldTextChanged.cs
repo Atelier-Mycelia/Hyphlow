@@ -9,6 +9,7 @@ namespace AtMycelia.Hyphlow.Legacy
         "InputFieldTextChanged",
         "Executes this block when an input field's text changes.",
         showInMenu: false)]
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.InputFieldTextChanged))]
     public class InputFieldTextChanged : EventHandler
     {
         [SerializeField] [VariableProperty(typeof(GameObjectVariable))]
@@ -62,5 +63,20 @@ namespace AtMycelia.Hyphlow.Legacy
             ExecuteBlock();
         }
 
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphandler successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.InputFieldTextChanged)successor;
+            // The holder was a GameObject variable, so the target becomes one that uses it
+            if (inputFieldHolder != null)
+            {
+                var holder = new GameObjectData();
+                LinkLegacyVariable(holder.BackingVarRef, inputFieldHolder);
+                next._target = AnyVariableData.Holding(holder);
+            }
+            LinkLegacyVariable(next._output, output);
+        }
+#endif
     }
 }

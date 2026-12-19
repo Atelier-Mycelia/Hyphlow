@@ -12,6 +12,7 @@ namespace AtMycelia.Hyphlow.Legacy
                       "The block will execute when the user changes the value of target UI slider.",
                       showInMenu: false)]
     [AddComponentMenu("")]
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.SliderChanged))]
     public class SliderChanged : EventHandler
     {
         [Tooltip("The UI Slider that the user can click on")]
@@ -50,5 +51,18 @@ protected FloatVariable outFloatVariable;
 
             return "Error: no targetSlider set.";
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphandler successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.SliderChanged)successor;
+            if (targetSlider != null)
+            {
+                next._target = AnyVariableData.Holding(new ComponentData(targetSlider));
+            }
+            LinkLegacyVariable(next._output, outFloatVariable);
+        }
+#endif
     }
 }

@@ -40,7 +40,11 @@ namespace VScriptingTests.Infrastructure
         {
             foreach (Type type in TypeCache.GetTypesWithAttribute<PassesTorchToAttribute>())
             {
-                yield return type;
+                // The handlers that do are covered by LegacyHandlerConverterTests
+                if (typeof(Command).IsAssignableFrom(type))
+                {
+                    yield return type;
+                }
             }
         }
 
@@ -55,7 +59,6 @@ namespace VScriptingTests.Infrastructure
         {
             foreach (Type type in TypesThatPassTheTorch())
             {
-                Assert.IsTrue(typeof(Command).IsAssignableFrom(type), type.Name);
                 var legacy = (Command)_go.AddComponent(type);
                 legacy.ItemId = 7;
                 legacy.IndentLevel = 2;

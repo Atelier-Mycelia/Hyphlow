@@ -15,7 +15,7 @@ namespace AtMycelia.Hyphlow
     public class GameStarted : Hyphandler, IGameStartedHandler
     {
         [Tooltip("Wait for a number of frames after startup before executing the Block. Can help fix startup order issues.")]
-        [SerializeField] protected int _waitForFrames = 1;
+        [SerializeField] protected internal int _waitForFrames = 1;
 
         /// <summary>
         /// Called by the Flowchart's BlockExecutionManagerComponent when it starts. Does nothing

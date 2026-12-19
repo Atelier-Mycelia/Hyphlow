@@ -25,7 +25,7 @@ namespace AtMycelia.Hyphlow
         [Tooltip("Which of the Update messages to trigger on.")]
         [SerializeField]
         [EnumFlag("Fire On")]
-        protected UpdateMessageFlags _fireOn = UpdateMessageFlags.Update;
+        protected internal UpdateMessageFlags _fireOn = UpdateMessageFlags.Update;
 
         public virtual UpdateMessageFlags FireOn
         {

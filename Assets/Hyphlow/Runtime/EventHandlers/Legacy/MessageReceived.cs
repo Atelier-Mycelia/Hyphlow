@@ -11,6 +11,7 @@ namespace AtMycelia.Hyphlow.Legacy
                       "The block will execute when the specified message is received from a Send Message command.",
                       showInMenu: false)]
     [AddComponentMenu("")]
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.MessageReceived))]
     public class MessageReceived : EventHandler 
     {
         [Tooltip("Fungus message to listen for")]
@@ -25,6 +26,9 @@ namespace AtMycelia.Hyphlow.Legacy
         public override void UpgradeLegacyData()
         {
             base.UpgradeLegacyData();
+            // Done first, so that the literal it may still be holding can't overwrite
+            // the older message below
+            _message.CarryLegacyData();
             if (!string.IsNullOrEmpty(_oldMessage))
             {
                 _message.Value = _oldMessage;
@@ -32,6 +36,15 @@ namespace AtMycelia.Hyphlow.Legacy
             }
         }
         
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphandler successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.MessageReceived)successor;
+            next._message = _message;
+        }
+#endif
+
         #region Public members
 
         /// <summary>

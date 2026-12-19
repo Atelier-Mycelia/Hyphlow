@@ -12,6 +12,7 @@ namespace AtMycelia.Hyphlow.Legacy
                       "The block will execute when the user clicks on the target UI button object.",
                       showInMenu: false)]
     [AddComponentMenu("")]
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.ButtonClicked))]
     public class ButtonClicked : EventHandler
     {
         [Tooltip("The UI Button that the user can click on")]
@@ -85,7 +86,12 @@ namespace AtMycelia.Hyphlow.Legacy
         public override void UpgradeLegacyData()
         {
             base.UpgradeLegacyData();
-            if (_oldTargetButton != null)
+            _targetButton ??= new AnyVariableData();
+            _targetButton.CarryHeldLegacyData();
+
+            // The old field only counts if nothing has replaced it
+            bool hasTarget = _targetButton.ContentType != null;
+            if (!hasTarget && _oldTargetButton != null)
             {
                 _targetButton.SetFor<GameObjectMuscariable, GameObject>();
                 _targetButton.BoxedValue = _oldTargetButton.gameObject;
@@ -95,5 +101,17 @@ namespace AtMycelia.Hyphlow.Legacy
 
         [FormerlySerializedAs("targetButton")]
         [SerializeField] [HideInInspector] protected Button _oldTargetButton;
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphandler successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.ButtonClicked)successor;
+            if (_targetButton?.ContentType != null)
+            {
+                next._targets.Add(_targetButton);
+            }
+        }
+#endif
     }
 }

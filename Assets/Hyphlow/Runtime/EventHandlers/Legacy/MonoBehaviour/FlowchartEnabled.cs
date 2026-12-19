@@ -10,6 +10,7 @@ namespace AtMycelia.Hyphlow.Legacy
                       "The block will execute when the Flowchart game object is enabled.",
                       showInMenu: false)]
     [AddComponentMenu("")]
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.FlowchartEnabled))]
     public class FlowchartEnabled : EventHandler
     {   
         protected override void OnEnable()

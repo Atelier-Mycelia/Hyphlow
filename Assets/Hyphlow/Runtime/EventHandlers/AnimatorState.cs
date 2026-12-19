@@ -31,10 +31,10 @@ namespace AtMycelia.Hyphlow
         [Tooltip("Which of the OnAnimator messages to trigger on.")]
         [SerializeField]
         [EnumFlag("Fire On")]
-        protected AnimatorMessageFlags _fireOn = AnimatorMessageFlags.OnAnimatorMove;
+        protected internal AnimatorMessageFlags _fireOn = AnimatorMessageFlags.OnAnimatorMove;
 
         [Tooltip("IK layer to trigger on. Negative is all.")]
-        [SerializeField] protected int _ikLayer = 1;
+        [SerializeField] protected internal int _ikLayer = 1;
 
         public virtual AnimatorMessageFlags FireOn
         {

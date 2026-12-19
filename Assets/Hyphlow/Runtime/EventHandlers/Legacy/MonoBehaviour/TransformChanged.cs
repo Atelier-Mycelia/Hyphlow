@@ -13,6 +13,7 @@ namespace AtMycelia.Hyphlow.Legacy
                       "related message for the Nonobehaviour is received.",
                       showInMenu: false)]
     [AddComponentMenu("")]
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.TransformChanged))]
     public class TransformChanged : EventHandler
     {
 
@@ -44,5 +45,14 @@ namespace AtMycelia.Hyphlow.Legacy
                 ExecuteBlock();
             }
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphandler successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.TransformChanged)successor;
+            next._fireOn = (AtMycelia.Hyphlow.TransformChanged.TransformMessageFlags)(int)FireOn;
+        }
+#endif
     }
 }

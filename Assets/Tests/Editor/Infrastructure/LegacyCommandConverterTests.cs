@@ -177,8 +177,10 @@ namespace VScriptingTests.Infrastructure
 
             Assert.AreEqual(0, converted);
             Assert.IsInstanceOf<Legacy.End>(_block.CommandList[1]);
-            Assert.AreEqual(1, log.Count);
+            // The custom If has no successor, and the End has to wait for it
+            Assert.AreEqual(2, log.Count);
             Assert.IsTrue(log[0].WasSkipped);
+            Assert.IsTrue(log[1].WasSkipped);
         }
 
         [Test]

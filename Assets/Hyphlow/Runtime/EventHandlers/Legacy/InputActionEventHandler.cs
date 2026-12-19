@@ -14,6 +14,7 @@ namespace AtMycelia.Hyphlow.Legacy
                       "Optionally reads the value from the action.",
                       showInMenu: false)]
     [AddComponentMenu("")]
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.InputActionEventHandler))]
     public class InputActionEventHandler : EventHandler
     {
         [SerializeField] protected InputActionReference inputAction;
@@ -60,6 +61,16 @@ namespace AtMycelia.Hyphlow.Legacy
 
             return inputAction.action.name;
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphandler successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.InputActionEventHandler)successor;
+            next._inputAction = inputAction;
+            LinkLegacyVariable(next._output, variable);
+        }
+#endif
     }
 }
 

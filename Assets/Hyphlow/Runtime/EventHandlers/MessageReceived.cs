@@ -15,7 +15,7 @@ namespace AtMycelia.Hyphlow
     {
         [Tooltip("Message to listen for")]
         [SerializeField]
-        protected StringData _message = new StringData(string.Empty);
+        protected internal StringData _message = new StringData(string.Empty);
 
         public virtual StringData Message => _message;
 
