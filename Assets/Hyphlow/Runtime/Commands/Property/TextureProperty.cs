@@ -1,19 +1,16 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
-using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
 	/// <summary>
 	/// Get or Set a property of a Texture component
 	/// </summary>
+	[Serializable]
 	[CommandInfo("Property",
 				 "Texture",
-				 "Get or Set a property of a Texture component")]
-	[AddComponentMenu("")]
-	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-	public class TextureProperty : BaseInOutProperty
+				 "Get or Set a property of a Texture component", priority: 1)]
+	public class TextureProperty : InOutPropertyHyphommand
 	{
 		// Serialized by value, in Fungus's order. Only append.
 		public enum Property
@@ -28,23 +25,15 @@ namespace AtMycelia.Hyphlow
 		}
 
 		[SerializeField]
-		[FormerlySerializedAs("property")]
-		protected Property _property;
+		protected internal Property _property;
 
 		[SerializeField]
-		protected TextureData _textureData = new TextureData();
+		protected internal TextureData _textureData = new TextureData();
 
 		[Tooltip("Variable to read the new value from (Set), or to put the current value into (Get)")]
 		[SerializeField]
 		[ContentTypeConstraint(typeof(int), typeof(bool), typeof(float), typeof(Vector2))]
-		protected VariableReference _inOutRef = new VariableReference();
-
-		// Used to be the target, as a legacy Variable component
-		[SerializeField]
-		[HideInInspector]
-		[FormerlySerializedAs("textureVar")]
-		[FormerlySerializedAs("_textureVar")]
-		protected TextureVariable _oldTextureVar;
+		protected internal VariableReference _inOutRef = new VariableReference();
 
 		protected override VariableReference InOutRef => _inOutRef;
 		protected override VariableData TargetData => _textureData;
@@ -95,12 +84,6 @@ namespace AtMycelia.Hyphlow
 				case Property.AnisoLevel: target.anisoLevel = (int)value; break;
 				case Property.MipMapBias: target.mipMapBias = (float)value; break;
 			}
-		}
-
-		public override void UpgradeLegacyData()
-		{
-			base.UpgradeLegacyData();
-			CarryOldTarget(ref _oldTextureVar);
 		}
 	}
 }

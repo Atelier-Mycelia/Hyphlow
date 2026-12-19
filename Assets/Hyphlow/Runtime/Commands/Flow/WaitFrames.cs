@@ -1,54 +1,64 @@
-using UnityEngine.Serialization;
-using UnityEngine;
+using System;
 using System.Collections;
-
-using UnityEngine.Scripting.APIUpdating;
+using UnityEngine;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Waits for a number of frames before executing the next command in the block.
     /// </summary>
-    [CommandInfo("Flow", 
-                 "Wait Frames", 
-                 "Waits for a number of frames before executing the next command in the block.")]
-    [AddComponentMenu("")]
-    [ExecuteInEditMode]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class WaitFrames : Command
+    [Serializable]
+    [CommandInfo("Flow",
+                 "Wait Frames",
+                 "Waits for a number of frames before executing the next command in the block.",
+                 priority: 1)]
+    public class WaitFrames : Hyphommand
     {
         [Tooltip("Number of frames to wait for")]
-        [SerializeField] [FormerlySerializedAs("frameCount")]
-protected IntegerData frameCount = new IntegerData(1);
+        [SerializeField] protected internal IntegerData _frameCount = new IntegerData(1);
 
         protected override void RefreshVariableDataCache()
         {
             base.RefreshVariableDataCache();
-            _variableDataCache.Add(frameCount);
+            _variableDataCache.Add(_frameCount);
         }
 
-        protected virtual IEnumerator WaitForFrames()
+        public override void OnEnter()
         {
-            int count = frameCount.Value;
+            base.OnEnter();
+            _waiting = StartCoroutine(WaitForFrames());
+
+            // No active Flowchart to run the wait on, so there's nothing to wait with
+            if (_waiting == null)
+            {
+                Continue();
+            }
+        }
+
+        [NonSerialized] private Coroutine _waiting;
+
+        private IEnumerator WaitForFrames()
+        {
+            int count = _frameCount.Value;
             while (count > 0)
             {
                 yield return new WaitForEndOfFrame();
                 count--;
             }
 
+            _waiting = null;
             Continue();
         }
 
-        #region Public members
-
-        public override void OnEnter()
+        public override void OnStopExecuting()
         {
-            StartCoroutine(WaitForFrames());
+            StopCoroutine(_waiting);
+            _waiting = null;
         }
 
         public override string GetSummary()
         {
-            return frameCount.Value.ToString() + " frames";
+            return _frameCount.Value + " frames";
         }
 
         public override Color GetButtonColor()
@@ -58,9 +68,7 @@ protected IntegerData frameCount = new IntegerData(1);
 
         public override bool HasReference(IVariable variable)
         {
-            return ReferenceEquals(frameCount.integerRef, variable) || base.HasReference(variable);
+            return ReferenceEquals(_frameCount.VarRef, variable) || base.HasReference(variable);
         }
-
-        #endregion
     }
 }

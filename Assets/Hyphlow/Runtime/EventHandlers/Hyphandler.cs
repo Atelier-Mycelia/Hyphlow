@@ -38,7 +38,7 @@ namespace AtMycelia.Hyphlow
 
         [Tooltip("If true, the flowchart window will not auto select the Block when the Event " +
             "Handler fires. Affects Editor only.")]
-        [SerializeField] protected bool _suppressBlockAutoSelect = false;
+        [SerializeField] protected internal bool _suppressBlockAutoSelect = false;
 
 
         #region Ownership

@@ -18,7 +18,7 @@ namespace AtMycelia.Hyphlow
     {
         [Tooltip("Optional. String variable that gets the new text before the Block executes.")]
         [ContentTypeConstraint(typeof(string))]
-        [SerializeField] protected VariableReference _output = new VariableReference();
+        [SerializeField] protected internal VariableReference _output = new VariableReference();
 
         public virtual VariableReference Output => _output;
 

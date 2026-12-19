@@ -1,100 +1,58 @@
+using System;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
-using UnityEngine.Serialization;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
-    /// Convert fungus vec3 to vec2
+    /// Convert Hyphlow Vector3 to Hyphlow Vector2
     /// </summary>
+    [Serializable]
     [CommandInfo("Vector3",
                  "ToVector2",
-                 "Convert Hyphlow Vector3 to Hyphlow Vector2")]
-    [AddComponentMenu("")]
-    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Vector3ToVector2 : Command
+                 "Convert Hyphlow Vector3 to Hyphlow Vector2",
+                 priority: 1)]
+    public class Vector3ToVector2 : Hyphommand
     {
-        [SerializeField]
         [ContentTypeConstraint(typeof(Vector3))]
-        protected VariableReference _vecThree = new VariableReference();
+        [SerializeField] protected internal VariableReference _vecThree = new VariableReference();
 
-        [SerializeField]
         [ContentTypeConstraint(typeof(Vector2))]
-        protected VariableReference _vecTwo = new VariableReference();
+        [SerializeField] protected internal VariableReference _vecTwo = new VariableReference();
 
         public override void OnEnter()
         {
-            var valToSet = _vecThree.GetValue<Vector3>();
-            _vecTwo.SetValue(valToSet);
+            base.OnEnter();
+            if (_vecThree.Variable == null || _vecTwo.Variable == null)
+            {
+                _logMessage = $"{LocationIdentifier}: both the Vector3 and the Vector2 variable " +
+                    "have to be selected.";
+                Debug.LogWarning(_logMessage);
+            }
+            else
+            {
+                _vecTwo.SetValue(_vecThree.GetValue<Vector3>());
+            }
+
             Continue();
         }
 
         public override string GetSummary()
         {
-            string result;
-            if (_vecThree.Variable != null && _vecTwo.Variable != null)
-            {
-                result = "Converting " + _vecThree.VarKey + " to " + _vecTwo.VarKey;
-            }
-            else
-            {
-                result = "Error: variables not set";
-            }
+            bool variablesSet = _vecThree.Variable != null && _vecTwo.Variable != null;
+            return variablesSet ?
+                $"Converting {_vecThree.VarKey} to {_vecTwo.VarKey}" :
+                "Error: variables not set";
+        }
 
-            return result;
+        public override bool HasReference(IVariable variable)
+        {
+            return ReferenceEquals(variable, _vecThree.Variable) ||
+                ReferenceEquals(variable, _vecTwo.Variable);
         }
 
         public override Color GetButtonColor()
         {
             return CommandColors.Flow;
         }
-
-        public override bool HasReference(IVariable variable)
-        {
-            if (ReferenceEquals(variable, _vecThree.Variable) || 
-                ReferenceEquals(variable, _vecTwo.Variable))
-                return true;
-
-            return false;
-        }
-
-        public override void UpgradeLegacyData()
-        {
-            base.UpgradeLegacyData();
-            _oldVecThree?.CarryLegacyData();
-            _oldVecTwo?.CarryLegacyData();
-
-            if (_oldVecThree != null && !_oldVecThree.HasWaitingLegacyLink)
-            {
-                if (_vecThree.Variable == null && _oldVecThree.VarRef != null)
-                {
-                    _vecThree.Variable = _oldVecThree.VarRef;
-                }
-
-                _oldVecThree = null;
-            }
-
-            if (_oldVecTwo != null && !_oldVecTwo.HasWaitingLegacyLink)
-            {
-                if (_vecTwo.Variable == null && _oldVecTwo.VarRef != null)
-                {
-                    _vecTwo.Variable = _oldVecTwo.VarRef;
-                }
-
-                _oldVecTwo = null;
-            }
-        }
-
-        [SerializeField]
-        [FormerlySerializedAs("vec3")]
-        [FormerlySerializedAs("_vec3")]
-        [HideInInspector]
-        protected Vector3Data _oldVecThree;
-
-        [SerializeField]
-        [FormerlySerializedAs("vec2")]
-        [FormerlySerializedAs("_vec2")]
-        [HideInInspector]
-        protected Vector2Data _oldVecTwo;
     }
 }

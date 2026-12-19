@@ -1,33 +1,28 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Resets the state of all commands and variables in the Flowchart.
     /// </summary>
-    [CommandInfo("Variable", 
-                 "Reset", 
-                 "Resets the state of all commands and variables in the Flowchart.")]
-    [AddComponentMenu("")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Reset : Command
-    {   
+    [Serializable]
+    [CommandInfo("Variable",
+                 "Reset",
+                 "Resets the state of all commands and variables in the Flowchart.",
+                 priority: 1)]
+    public class Reset : Hyphommand
+    {
         [Tooltip("Reset state of all commands in the script")]
-        [SerializeField] [FormerlySerializedAs("resetCommands")]
-protected bool resetCommands = true;
+        [SerializeField] protected internal bool _resetCommands = true;
 
         [Tooltip("Reset variables back to their default values")]
-        [SerializeField] [FormerlySerializedAs("resetVariables")]
-protected bool resetVariables = true;
-
-        #region Public members
+        [SerializeField] protected internal bool _resetVariables = true;
 
         public override void OnEnter()
         {
-            GetFlowchart().ResetFlowchart(resetCommands, resetVariables);
+            base.OnEnter();
+            GetFlowchart().ResetFlowchart(_resetCommands, _resetVariables);
             Continue();
         }
 
@@ -35,7 +30,5 @@ protected bool resetVariables = true;
         {
             return CommandColors.Flow;
         }
-
-        #endregion
     }
 }

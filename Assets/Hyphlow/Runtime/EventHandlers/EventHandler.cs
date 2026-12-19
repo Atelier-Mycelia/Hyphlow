@@ -23,7 +23,8 @@ namespace AtMycelia.Hyphlow
 	[RequireComponent(typeof(Flowchart))]
 	[AddComponentMenu("")]
 	[ExecuteInEditMode]
-	public class EventHandler : MonoBehaviour, IEventHandler, ISerializationCallbackReceiver
+	public class EventHandler : MonoBehaviour, IEventHandler, ISerializationCallbackReceiver,
+		IHandlerTorchPasser
 	{
 		[SerializeField, HideInInspector]
 		[FormerlySerializedAs("parentSequence")]
@@ -241,12 +242,76 @@ namespace AtMycelia.Hyphlow
 
 		/// <summary>
 		/// Moves data saved by older versions (or Fungus) into the fields that replaced it.
-		/// Nothing calls this for Hyphlow's own handlers anymore, since Hyphration turns
-		/// them into Hyphandlers and reads their old fields itself.
+		/// Hyphration runs it before a handler passes the torch, because otherwise, 
+		/// the torch-passing risks having faulty or incomplete data passed along.
+		/// Overrides call the base first, and leave an old field alone if it can't be
+		/// moved yet.
 		/// </summary>
 		public virtual void UpgradeLegacyData()
 		{
 
 		}
+
+#if UNITY_EDITOR
+		/// <summary>
+		/// Whether Hyphration can replace this handler with its Hyphandler successor. That's
+		/// when its own class carries <see cref="PassesTorchToAttribute"/>, never because it
+		/// inherits from one that does.
+		/// </summary>
+		public virtual bool HasTorchToPass =>
+			GetType().IsDefined(typeof(PassesTorchToAttribute), inherit: false);
+
+		/// <summary>
+		/// Makes this handler's Hyphandler successor, with its settings carried over. What it
+		/// hands over is shared with this handler, which is destroyed right after, and
+		/// serializing the successor makes the copy.
+		/// </summary>
+		public virtual Hyphandler PassTheTorch()
+		{
+			var attribute = (PassesTorchToAttribute)System.Attribute.GetCustomAttribute(
+				GetType(), typeof(PassesTorchToAttribute), inherit: false);
+			if (attribute == null)
+			{
+				throw new System.InvalidOperationException(
+					$"{GetType().Name} has no successor to pass the torch to.");
+			}
+
+			var successor = (Hyphandler)System.Activator.CreateInstance(attribute.Successor);
+			successor.IsActive = enabled;
+			successor._suppressBlockAutoSelect = _suppressBlockAutoSelect;
+			FillSuccessor(successor);
+			return successor;
+		}
+
+		/// <summary>
+		/// Gives the successor what is particular to this handler. Overrides call the base first
+		/// and then cast to their own successor.
+		/// </summary>
+		protected virtual void FillSuccessor(Hyphandler successor)
+		{
+		}
+
+		/// <summary>
+		/// Points the successor's reference at a legacy variable component. The link is by id,
+		/// so it survives the variable's own migration, which is why handlers convert first.
+		/// </summary>
+		protected void LinkLegacyVariable(VariableReference reference, Variable legacy)
+		{
+			if (Variable.CanBeLinkedTo(legacy))
+			{
+				reference.Variable = legacy;
+			}
+			else if (legacy != null)
+			{
+				WarnAboutUnlinkable(legacy);
+			}
+		}
+
+		protected void WarnAboutUnlinkable(Variable legacy)
+		{
+			Debug.LogWarning($"Couldn't carry over the reference to variable " +
+				$"'{legacy.Key}': it has no id yet.", this);
+		}
+#endif
 	}
 }

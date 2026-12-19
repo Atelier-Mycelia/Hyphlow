@@ -149,6 +149,30 @@ namespace AtMycelia.Hyphlow
 
         public override Type ContentType => _data?.ContentType;
 
+        /// <summary>
+        /// <see cref="VariableData.CarryLegacyData"/>, for this and the data it holds.
+        /// </summary>
+        internal void CarryHeldLegacyData()
+        {
+            CarryLegacyData();
+            (_data as VariableData)?.CarryLegacyData();
+        }
+
+#if UNITY_EDITOR
+        /// <summary>
+        /// For migration: wraps the given data, and its variable link, as they are. Setting
+        /// VarRef instead would replace the data with a new one.
+        /// </summary>
+        internal static AnyVariableData Holding(VariableData data)
+        {
+            return new AnyVariableData
+            {
+                _data = data,
+                _backingVarRef = data.BackingVarRef
+            };
+        }
+#endif
+
         internal bool SharesDataWith(AnyVariableData other)
         {
             return _data != null && ReferenceEquals(_data, other?._data);

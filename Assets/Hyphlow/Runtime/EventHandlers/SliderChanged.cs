@@ -16,7 +16,7 @@ namespace AtMycelia.Hyphlow
     {
         [Tooltip("Optional. Number variable that gets the slider's new value before the Block executes.")]
         [ContentTypeConstraint(typeof(float), typeof(double))]
-        [SerializeField] protected VariableReference _output = new VariableReference();
+        [SerializeField] protected internal VariableReference _output = new VariableReference();
 
         public virtual VariableReference Output => _output;
 

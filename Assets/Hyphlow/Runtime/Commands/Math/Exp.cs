@@ -1,24 +1,21 @@
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Command to execute and store the result of a Exp
     /// </summary>
+    [Serializable]
     [CommandInfo("Math",
                  "Exp",
-                 "Command to execute and store the result of a Exp")]
-    [AddComponentMenu("")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Exp : BaseUnaryMathCommand
+                 "Command to execute and store the result of a Exp",
+                 priority: 1)]
+    public class Exp : UnaryMathHyphommand
     {
-        public override void OnEnter()
+        protected override float Calculate(float value)
         {
-            _outValue.Value = Mathf.Exp(_inValue.Value);
-
-            Continue();
+            return Mathf.Exp(value);
         }
     }
 }

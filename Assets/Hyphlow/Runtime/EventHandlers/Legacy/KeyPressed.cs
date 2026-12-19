@@ -28,6 +28,7 @@ namespace AtMycelia.Hyphlow.Legacy
                       "The block will execute when a key press event occurs.",
                       showInMenu: false)]
     [AddComponentMenu("")]
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.KeyPressed))]
     public class KeyPressed : EventHandler
     {
         [Tooltip("The type of keypress to activate on")]
@@ -62,5 +63,15 @@ protected KeyCode keyCode;
                 break;
             }
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphandler successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.KeyPressed)successor;
+            next._keyPressType = keyPressType;
+            next._keyCode = keyCode;
+        }
+#endif
     }
 }

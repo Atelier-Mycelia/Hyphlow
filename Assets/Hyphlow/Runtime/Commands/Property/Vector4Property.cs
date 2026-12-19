@@ -1,19 +1,16 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
-using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
 	/// <summary>
 	/// Get or Set a property of a Vector4 component
 	/// </summary>
+	[Serializable]
 	[CommandInfo("Property",
 				 "Vector4",
-				 "Get or Set a property of a Vector4 component")]
-	[AddComponentMenu("")]
-	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-	public class Vector4Property : BaseInOutProperty
+				 "Get or Set a property of a Vector4 component", priority: 1)]
+	public class Vector4Property : InOutPropertyHyphommand
 	{
 		// Serialized by value. Only append.
 		public enum Property
@@ -28,17 +25,15 @@ namespace AtMycelia.Hyphlow
 		}
 
 		[SerializeField]
-		[FormerlySerializedAs("property")]
-		protected Property _property;
+		protected internal Property _property;
 
 		[SerializeField]
-		[FormerlySerializedAs("vector4Data")]
-		protected Vector4Data _vector4Data = new Vector4Data();
+		protected internal Vector4Data _vector4Data = new Vector4Data();
 
 		[Tooltip("Variable to read the new value from (Set), or to put the current value into (Get)")]
 		[SerializeField]
 		[ContentTypeConstraint(typeof(float), typeof(Vector4))]
-		protected VariableReference _inOutRef = new VariableReference();
+		protected internal VariableReference _inOutRef = new VariableReference();
 
 		protected override VariableReference InOutRef => _inOutRef;
 		protected override VariableData TargetData => _vector4Data;

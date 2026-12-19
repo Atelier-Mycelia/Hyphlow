@@ -1,0 +1,59 @@
+// Copy into an EDITOR-ONLY folder/asmdef as CustomVariableRowExample.cs (the .txt keeps it from
+// compiling inside the package). The asmdef must reference AtMycelia.Hyphlow.Core and
+// AtMycelia.Hyphlow.Editor, and be Editor-only. Put MoodVariableRow.uxml and moodRowStyle.uss
+// under Assets/MyGame/Resources/Editor/Row/ (fix the uss path inside the uxml to match).
+//
+// Shows the full chain for a custom enum variable: Muscariable + VarData (runtime) and the
+// row handler (editor). Runtime parts go in a runtime assembly, the handler in the editor one.
+
+using System;
+using AtMycelia.Hyphlow;
+using AtMycelia.Hyphlow.EditorExt;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+// ---- Runtime assembly ---------------------------------------------------------------
+namespace MyGame
+{
+    public enum Mood { Calm, Angry, Sad }   // append-only: stored by number
+
+    [Serializable]
+    [VariableInfo("My Game", "Mood", typeof(Mood))]
+    public class MoodMuscariable : Muscariable<Mood>
+    {
+        public MoodMuscariable() : base() { }
+    }
+
+    [Serializable]
+    [VariableData(typeof(Mood), typeof(IVariable<Mood>))]
+    public class MoodData : VariableData<Mood>
+    {
+        public MoodData() : base(default) { }
+        public MoodData(Mood start) : base(start) { }
+    }
+}
+
+// ---- Editor-only assembly -----------------------------------------------------------
+namespace MyGame.EditorExt
+{
+    // The path is relative to a Resources folder, with no extension
+    [RowVisualHandler(menuName: "My Game",
+        contentType: typeof(Mood),
+        typeDisplayName: "Mood",
+        pathToTemplate: "Editor/Row/MoodVariableRow")]
+    public class MoodRowVisualHandler : RowVisualHandler<Mood>
+    {
+        // RowVisualHandler<T> can only wire fields that are INotifyValueChanged<Mood>. An
+        // EnumField is INotifyValueChanged<Enum>, so it has to be wired by hand.
+        protected override void BuildValueEditor(VisualElement valueField)
+        {
+            var enumField = (EnumField)valueField;
+            enumField.Init(default(Mood));
+            enumField.RegisterValueChangedCallback(evt => ReportValueEdited(evt.newValue));
+
+            // BindValue runs this on every bind and model change; no edit events may fire
+            _applyToField = boxed => enumField.SetValueWithoutNotify(
+                boxed is Mood mood ? mood : default);
+        }
+    }
+}

@@ -16,7 +16,7 @@ namespace AtMycelia.Hyphlow
     {
         [Tooltip("Optional. Boolean variable that gets the toggle's new state before the Block executes.")]
         [ContentTypeConstraint(typeof(bool))]
-        [SerializeField] protected VariableReference _output = new VariableReference();
+        [SerializeField] protected internal VariableReference _output = new VariableReference();
 
         public virtual VariableReference Output => _output;
 

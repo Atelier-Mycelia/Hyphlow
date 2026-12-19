@@ -66,11 +66,11 @@ namespace VScriptingTests.Infrastructure
 		public void LinkWithinAFlowchart_Survives()
 		{
 			Flowchart flowchart = NewFlowchart("Owner");
-			Wait wait = AddWaitUsing(flowchart, AddLegacyFloat(flowchart));
+			AtMycelia.Hyphlow.Legacy.Wait wait = AddWaitUsing(flowchart, AddLegacyFloat(flowchart));
 
 			Scene scene = SaveAndReopen();
 			flowchart = FlowchartIn(scene, "Owner");
-			wait = flowchart.GetComponent<Wait>();
+			wait = flowchart.GetComponent<AtMycelia.Hyphlow.Legacy.Wait>();
 			AssertNotMovedYet(wait, "_duration._backingVarRef");
 			Migrate(flowchart);
 
@@ -87,7 +87,7 @@ namespace VScriptingTests.Infrastructure
 			Scene scene = SaveAndReopen();
 			owner = FlowchartIn(scene, "Owner");
 			user = FlowchartIn(scene, "User");
-			Wait wait = user.GetComponent<Wait>();
+			AtMycelia.Hyphlow.Legacy.Wait wait = user.GetComponent<AtMycelia.Hyphlow.Legacy.Wait>();
 			AssertNotMovedYet(wait, "_duration._backingVarRef");
 
 			// The variable's own Flowchart first, which is the order that loses the link
@@ -105,7 +105,7 @@ namespace VScriptingTests.Infrastructure
 
 			Scene scene = SaveAndReopen();
 			flowchart = FlowchartIn(scene, "Owner");
-			Wait wait = flowchart.GetComponent<Wait>();
+			AtMycelia.Hyphlow.Legacy.Wait wait = flowchart.GetComponent<AtMycelia.Hyphlow.Legacy.Wait>();
 			AssertNotMovedYet(wait, "_duration._backingVarRef");
 
 			Migrate(flowchart);
@@ -126,7 +126,7 @@ namespace VScriptingTests.Infrastructure
 
 			Scene scene = SaveAndReopen();
 			flowchart = FlowchartIn(scene, "Owner");
-			Wait wait = flowchart.GetComponent<Wait>();
+			AtMycelia.Hyphlow.Legacy.Wait wait = flowchart.GetComponent<AtMycelia.Hyphlow.Legacy.Wait>();
 			AssertNotMovedYet(wait, "_duration._backingVarRef");
 
 			Migrate(flowchart);
@@ -139,7 +139,7 @@ namespace VScriptingTests.Infrastructure
 		{
 			Flowchart flowchart = NewFlowchart("Owner");
 			FloatVariable legacy = AddLegacyFloat(flowchart);
-			var setVariable = flowchart.gameObject.AddComponent<SetVariable>();
+			var setVariable = flowchart.gameObject.AddComponent<AtMycelia.Hyphlow.Legacy.SetVariable>();
 			var pair = (AnyVariableAndDataPair)GetField(setVariable, "_anyVar");
 			pair.variable = legacy;
 			// So that OnEnable can't do the moving, leaving only deserialization to
@@ -147,7 +147,7 @@ namespace VScriptingTests.Infrastructure
 
 			Scene scene = SaveAndReopen();
 			flowchart = FlowchartIn(scene, "Owner");
-			setVariable = flowchart.GetComponent<SetVariable>();
+			setVariable = flowchart.GetComponent<AtMycelia.Hyphlow.Legacy.SetVariable>();
 
 			Migrate(flowchart);
 
@@ -159,14 +159,14 @@ namespace VScriptingTests.Infrastructure
 		{
 			Flowchart flowchart = NewFlowchart("Owner");
 			FloatVariable legacy = AddLegacyFloat(flowchart);
-			var setVariable = flowchart.gameObject.AddComponent<SetVariable>();
+			var setVariable = flowchart.gameObject.AddComponent<AtMycelia.Hyphlow.Legacy.SetVariable>();
 			var pair = (AnyVariableAndDataPair)GetField(setVariable, "_anyVar");
 			SetField(pair.Data, "_data", new FloatData { floatRef = legacy });
 
 			const string path = "_anyVar._data._data._backingVarRef";
 			Scene scene = SaveAndReopen();
 			flowchart = FlowchartIn(scene, "Owner");
-			setVariable = flowchart.GetComponent<SetVariable>();
+			setVariable = flowchart.GetComponent<AtMycelia.Hyphlow.Legacy.SetVariable>();
 			AssertNotMovedYet(setVariable, path);
 
 			Migrate(flowchart);
@@ -181,7 +181,7 @@ namespace VScriptingTests.Infrastructure
 		{
 			var template = new GameObject("User");
 			template.AddComponent<Flowchart>();
-			template.AddComponent<Wait>();
+			template.AddComponent<AtMycelia.Hyphlow.Legacy.Wait>();
 			GameObject prefab = PrefabUtility.SaveAsPrefabAsset(template, $"{_tempFolder}/User.prefab");
 			UnityObj.DestroyImmediate(template);
 
@@ -189,7 +189,7 @@ namespace VScriptingTests.Infrastructure
 			FloatVariable legacy = AddLegacyFloat(owner);
 			var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
 			_holders.Add(instance);
-			var wait = instance.GetComponent<Wait>();
+			var wait = instance.GetComponent<AtMycelia.Hyphlow.Legacy.Wait>();
 			((FloatData)GetField(wait, "_duration")).floatRef = legacy;
 			PrefabUtility.RecordPrefabInstancePropertyModifications(wait);
 
@@ -198,7 +198,7 @@ namespace VScriptingTests.Infrastructure
 			Assert.IsTrue(EditorSceneManager.SaveScene(scene));
 			scene = Reload(scene);
 
-			wait = FlowchartIn(scene, "User").GetComponent<Wait>();
+			wait = FlowchartIn(scene, "User").GetComponent<AtMycelia.Hyphlow.Legacy.Wait>();
 			AssertLinked(wait, "_duration._backingVarRef", FlowchartIn(scene, "Owner"));
 		}
 
@@ -207,13 +207,13 @@ namespace VScriptingTests.Infrastructure
 		{
 			Flowchart flowchart = NewFlowchart("Owner");
 			FloatVariable legacy = AddLegacyFloat(flowchart);
-			var random = flowchart.gameObject.AddComponent<RandomFloat>();
+			var random = flowchart.gameObject.AddComponent<AtMycelia.Hyphlow.Legacy.RandomFloat>();
 			SetField(random, "_oldVariable", legacy);
 			flowchart.gameObject.SetActive(false);
 
 			Scene scene = SaveAndReopen();
 			flowchart = FlowchartIn(scene, "Owner");
-			random = flowchart.GetComponent<RandomFloat>();
+			random = flowchart.GetComponent<AtMycelia.Hyphlow.Legacy.RandomFloat>();
 			AssertNotMovedYet(random, "_variable");
 
 			Migrate(flowchart);
@@ -226,7 +226,7 @@ namespace VScriptingTests.Infrastructure
 		{
 			Flowchart flowchart = NewFlowchart("Owner");
 			FloatVariable legacy = AddLegacyFloat(flowchart);
-			var condition = flowchart.gameObject.AddComponent<If>();
+			var condition = flowchart.gameObject.AddComponent<AtMycelia.Hyphlow.Legacy.If>();
 			SetField(condition, "variable", legacy);
 			// Data from before there was a list of conditions has none saved
 			((List<ConditionExpression>)GetField(condition, "_conditions")).Clear();
@@ -234,7 +234,7 @@ namespace VScriptingTests.Infrastructure
 
 			Scene scene = SaveAndReopen();
 			flowchart = FlowchartIn(scene, "Owner");
-			condition = flowchart.GetComponent<If>();
+			condition = flowchart.GetComponent<AtMycelia.Hyphlow.Legacy.If>();
 
 			Migrate(flowchart);
 
@@ -249,12 +249,12 @@ namespace VScriptingTests.Infrastructure
 		{
 			Flowchart flowchart = NewFlowchart("Owner");
 			var legacy = AddLegacy<Vector3Variable>(flowchart);
-			var normalise = flowchart.gameObject.AddComponent<Vector3Normalise>();
+			var normalise = flowchart.gameObject.AddComponent<AtMycelia.Hyphlow.Legacy.Vector3Normalise>();
 			SetField(normalise, "_oldVecThreeOut", new Vector3Data { vector3Ref = legacy });
 
 			Scene scene = SaveAndReopen();
 			flowchart = FlowchartIn(scene, "Owner");
-			normalise = flowchart.GetComponent<Vector3Normalise>();
+			normalise = flowchart.GetComponent<AtMycelia.Hyphlow.Legacy.Vector3Normalise>();
 
 			Migrate(flowchart);
 
@@ -266,7 +266,7 @@ namespace VScriptingTests.Infrastructure
 		public void LinkMovedWhileLoading_ToAVariableWithNoSavedId_Survives()
 		{
 			Flowchart flowchart = NewFlowchart("Owner");
-			var random = flowchart.gameObject.AddComponent<RandomFloat>();
+			var random = flowchart.gameObject.AddComponent<AtMycelia.Hyphlow.Legacy.RandomFloat>();
 			FloatVariable legacy = AddLegacyFloat(flowchart);
 			SetField(random, "_oldVariable", legacy);
 			legacy.ItemId = AtMycelia.Hyphlow.Variable.InvalidID;
@@ -274,7 +274,7 @@ namespace VScriptingTests.Infrastructure
 
 			Scene scene = SaveAndReopen();
 			flowchart = FlowchartIn(scene, "Owner");
-			random = flowchart.GetComponent<RandomFloat>();
+			random = flowchart.GetComponent<AtMycelia.Hyphlow.Legacy.RandomFloat>();
 
 			Migrate(flowchart);
 
@@ -309,7 +309,7 @@ namespace VScriptingTests.Infrastructure
 			Flowchart flowchart = NewFlowchart("Owner");
 			FloatVariable used = AddLegacyFloat(flowchart);
 			AddWaitUsing(flowchart, used);
-			var parse = flowchart.gameObject.AddComponent<StringToFloat>();
+			var parse = flowchart.gameObject.AddComponent<AtMycelia.Hyphlow.RuntimeTesting.LegacyDirectFloatUser>();
 			SetField(parse, "output", used);
 			var unused = AddLegacy<IntegerVariable>(flowchart);
 			unused.Key = "lives";
@@ -317,7 +317,7 @@ namespace VScriptingTests.Infrastructure
 
 			Scene scene = SaveAndReopen();
 			var entry = new HyphrationLogEntry();
-			LogAssert.Expect(LogType.Warning, new Regex("StringToFloat"));
+			LogAssert.Expect(LogType.Warning, new Regex("LegacyDirectFloatUser"));
 			HyphrationMigrators.Migrate(FlowchartIn(scene, "Owner"), entry);
 			Assert.IsTrue(EditorSceneManager.SaveScene(scene));
 			scene = Reload(scene);
@@ -325,8 +325,8 @@ namespace VScriptingTests.Infrastructure
 			flowchart = FlowchartIn(scene, "Owner");
 			var kept = flowchart.GetComponent<FloatVariable>();
 			Assert.IsTrue(kept != null, "The variable that's in use was destroyed.");
-			Assert.AreSame(kept, GetField(flowchart.GetComponent<StringToFloat>(), "output"));
-			var duration = (FloatData)GetField(flowchart.GetComponent<Wait>(), "_duration");
+			Assert.AreSame(kept, GetField(flowchart.GetComponent<AtMycelia.Hyphlow.RuntimeTesting.LegacyDirectFloatUser>(), "output"));
+			var duration = (FloatData)GetField(flowchart.GetComponent<AtMycelia.Hyphlow.Legacy.Wait>(), "_duration");
 			Assert.AreSame(kept, duration.VarRef, "The link by ID should still find it.");
 			Assert.IsInstanceOf<NumberMuscariable>(flowchart.GetVariable("lives"),
 				"One that nothing uses directly is still migrated.");
@@ -334,7 +334,7 @@ namespace VScriptingTests.Infrastructure
 			HyphrationMigration skipped = entry.Migrations.Find(migration => migration.WasSkipped);
 			Assert.IsNotNull(skipped, "Leaving it should be reported.");
 			Assert.AreEqual(Key, skipped.Key);
-			StringAssert.Contains("StringToFloat", skipped.SkipReason);
+			StringAssert.Contains("LegacyDirectFloatUser", skipped.SkipReason);
 		}
 
 		// Opening a Fungus scene shouldn't drop links to variables that have no ID yet (Fungus
@@ -345,9 +345,9 @@ namespace VScriptingTests.Infrastructure
 			Flowchart flowchart = NewFlowchart("Owner");
 			FloatVariable legacy = AddFungusFloat(flowchart);
 			AddWaitUsing(flowchart, legacy);
-			SetField(flowchart.gameObject.AddComponent<RandomFloat>(), "_oldVariable", legacy);
-			SetField(flowchart.gameObject.AddComponent<If>(), "variable", legacy);
-			var setVariable = flowchart.gameObject.AddComponent<SetVariable>();
+			SetField(flowchart.gameObject.AddComponent<AtMycelia.Hyphlow.Legacy.RandomFloat>(), "_oldVariable", legacy);
+			SetField(flowchart.gameObject.AddComponent<AtMycelia.Hyphlow.Legacy.If>(), "variable", legacy);
+			var setVariable = flowchart.gameObject.AddComponent<AtMycelia.Hyphlow.Legacy.SetVariable>();
 			((AnyVariableAndDataPair)GetField(setVariable, "_anyVar")).variable = legacy;
 
 			Scene scene = SaveAndReopen();
@@ -355,10 +355,10 @@ namespace VScriptingTests.Infrastructure
 
 			flowchart = FlowchartIn(scene, "Owner");
 			legacy = flowchart.GetComponent<FloatVariable>();
-			var wait = flowchart.GetComponent<Wait>();
-			var random = flowchart.GetComponent<RandomFloat>();
-			var condition = flowchart.GetComponent<If>();
-			setVariable = flowchart.GetComponent<SetVariable>();
+			var wait = flowchart.GetComponent<AtMycelia.Hyphlow.Legacy.Wait>();
+			var random = flowchart.GetComponent<AtMycelia.Hyphlow.Legacy.RandomFloat>();
+			var condition = flowchart.GetComponent<AtMycelia.Hyphlow.Legacy.If>();
+			setVariable = flowchart.GetComponent<AtMycelia.Hyphlow.Legacy.SetVariable>();
 			Assert.AreEqual(AtMycelia.Hyphlow.Variable.InvalidID, legacy.ItemId,
 				"Only Hyphration should give it an ID.");
 			Assert.AreSame(legacy, ((FloatData)GetField(wait, "_duration")).floatRef);
@@ -381,14 +381,14 @@ namespace VScriptingTests.Infrastructure
 			Flowchart flowchart = NewFlowchart("Owner");
 			var legacy = AddLegacy<Vector3Variable>(flowchart);
 			legacy.ItemId = AtMycelia.Hyphlow.Variable.InvalidID;
-			var normalise = flowchart.gameObject.AddComponent<Vector3Normalise>();
+			var normalise = flowchart.gameObject.AddComponent<AtMycelia.Hyphlow.Legacy.Vector3Normalise>();
 			SetField(normalise, "_oldVecThreeOut", new Vector3Data { vector3Ref = legacy });
 
 			Scene scene = SaveAndReopen();
 			DoTheMovesMadeOnOpening();
 
 			flowchart = FlowchartIn(scene, "Owner");
-			normalise = flowchart.GetComponent<Vector3Normalise>();
+			normalise = flowchart.GetComponent<AtMycelia.Hyphlow.Legacy.Vector3Normalise>();
 			var oldData = (Vector3Data)GetField(normalise, "_oldVecThreeOut");
 			Assert.IsNotNull(oldData, "The old data was dropped with its link still in it.");
 			Assert.AreSame(flowchart.GetComponent<Vector3Variable>(), oldData.vector3Ref);
@@ -405,15 +405,15 @@ namespace VScriptingTests.Infrastructure
 		{
 			Flowchart flowchart = NewFlowchart("Owner");
 			AddWaitUsing(flowchart, AddLegacyFloat(flowchart));
-			SetField(flowchart.gameObject.AddComponent<RandomFloat>(), "_oldVariable",
+			SetField(flowchart.gameObject.AddComponent<AtMycelia.Hyphlow.Legacy.RandomFloat>(), "_oldVariable",
 				flowchart.GetComponent<FloatVariable>());
 
 			Scene scene = SaveAndReopen();
 			DoTheMovesMadeOnOpening();
 
 			flowchart = FlowchartIn(scene, "Owner");
-			var wait = flowchart.GetComponent<Wait>();
-			var random = flowchart.GetComponent<RandomFloat>();
+			var wait = flowchart.GetComponent<AtMycelia.Hyphlow.Legacy.Wait>();
+			var random = flowchart.GetComponent<AtMycelia.Hyphlow.Legacy.RandomFloat>();
 			Assert.IsNull(((FloatData)GetField(wait, "_duration")).floatRef);
 			Assert.IsTrue(GetField(random, "_oldVariable") as UnityObj == null);
 			Assert.AreEqual(LegacyId, ReferencedId(wait, "_duration._backingVarRef"));
@@ -538,9 +538,9 @@ namespace VScriptingTests.Infrastructure
 
 		// Set directly, since going through a SerializedObject would raise the callbacks that
 		// move the link
-		private static Wait AddWaitUsing(Flowchart flowchart, FloatVariable legacy)
+		private static AtMycelia.Hyphlow.Legacy.Wait AddWaitUsing(Flowchart flowchart, FloatVariable legacy)
 		{
-			var wait = flowchart.gameObject.AddComponent<Wait>();
+			var wait = flowchart.gameObject.AddComponent<AtMycelia.Hyphlow.Legacy.Wait>();
 			var duration = (FloatData)GetField(wait, "_duration");
 			duration.floatRef = legacy;
 			return wait;

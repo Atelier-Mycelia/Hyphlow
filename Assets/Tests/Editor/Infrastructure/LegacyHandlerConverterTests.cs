@@ -3,6 +3,7 @@ using System.Reflection;
 using AtMycelia.Hyphlow;
 using AtMycelia.Hyphlow.EditorExt;
 using AtMycelia.Hyphlow.MyceliariumInt;
+using AtMycelia.Hyphlow.RuntimeTesting;
 using NUnit.Framework;
 using System.Text.RegularExpressions;
 using UnityEngine.TestTools;
@@ -294,8 +295,98 @@ namespace VScriptingTests.Infrastructure
 
             int converted = Migrate();
 
+            Assert.IsTrue(custom != null, "Setup: the stand-in should have been added");
             Assert.AreEqual(0, converted);
             Assert.AreSame(custom, _block.EventHandler);
+        }
+
+        [Test]
+        public void ReportsAHandlerWithoutATorchAsSkipped()
+        {
+            _block.EventHandler = _fcHolder.AddComponent<CustomLegacyGameStarted>();
+            var log = new List<HyphrationMigration>();
+            LogAssert.Expect(LogType.Warning, new Regex("no Hyphandler successor"));
+
+            Migrate(log: log);
+
+            Assert.AreEqual(1, log.Count);
+            Assert.IsTrue(log[0].WasSkipped);
+            Assert.AreEqual("CustomLegacyGameStarted (legacy)", log[0].FromType);
+        }
+
+        [Test]
+        public void Trigger_WatchingItsOwnObject_LeavesTheTargetEmpty()
+        {
+            var legacy = GiveLegacy<AtMycelia.Hyphlow.Legacy.Trigger>();
+            FieldOf<GameObjectData>(legacy, "_toWatch").BoxedValue = _fcHolder;
+
+            Migrate();
+
+            var converted = (AtMycelia.Hyphlow.Trigger)_block.EventHandler;
+            Assert.IsTrue(converted.ToWatch.BoxedValue == null);
+        }
+
+        [Test]
+        public void EveryBuiltInLegacyHandler_PassesTheTorch()
+        {
+            foreach (var type in TypeCache.GetTypesDerivedFrom<AtMycelia.Hyphlow.EventHandler>())
+            {
+                if (type.IsAbstract || type.Namespace != "AtMycelia.Hyphlow.Legacy")
+                {
+                    continue;
+                }
+
+                Assert.IsTrue(type.IsDefined(typeof(PassesTorchToAttribute), false), type.Name);
+            }
+        }
+
+        [Test]
+        public void Trigger_KeepsItsOldOutputField_UntilTheVariableHasAnId()
+        {
+            AssertOldOutputFieldIsKept<AtMycelia.Hyphlow.Legacy.Trigger, ColliderVariable>(
+                "colliderVar", "_colliderVar");
+        }
+
+        [Test]
+        public void Collision_KeepsItsOldOutputField_UntilTheVariableHasAnId()
+        {
+            AssertOldOutputFieldIsKept<AtMycelia.Hyphlow.Legacy.Collision, CollisionVariable>(
+                "collisionVar", "_collisionVar");
+        }
+
+        // Fungus never saved variable IDs, and a link made without one is lost
+        private void AssertOldOutputFieldIsKept<THandler, TVariable>(string oldField, string newField)
+            where THandler : AtMycelia.Hyphlow.EventHandler
+            where TVariable : Variable
+        {
+            var legacy = GiveLegacy<THandler>();
+            var output = _fcHolder.AddComponent<TVariable>();
+            Assert.AreEqual(Variable.InvalidID, output.ItemId, "Setup: it shouldn't have an ID");
+            var serialized = new SerializedObject(legacy);
+            serialized.FindProperty(oldField).objectReferenceValue = output;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            RunLoadTimeUpgrade(legacy);
+
+            Assert.IsTrue(FieldOf<TVariable>(legacy, oldField) == output,
+                "The old field should be kept while the variable has no ID");
+
+            output.ItemId = 5;
+            RunLoadTimeUpgrade(legacy);
+
+            var reference = FieldOf<VariableReference>(legacy, newField);
+            Assert.AreEqual(5, reference.ItemId);
+            Assert.AreSame(_flowchart, reference.VarOwner);
+            Assert.IsTrue(FieldOf<TVariable>(legacy, oldField) == null, "It should have moved");
+        }
+
+        // What runs in a delayed call after a legacy handler is loaded
+        private static void RunLoadTimeUpgrade(AtMycelia.Hyphlow.EventHandler legacy)
+        {
+            legacy.GetType()
+                .GetMethod("OnAfterDeserializeBackwardsCompat",
+                    BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(legacy, null);
         }
 
         [Test]

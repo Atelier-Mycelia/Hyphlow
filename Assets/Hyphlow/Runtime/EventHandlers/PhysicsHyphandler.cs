@@ -23,9 +23,9 @@ namespace AtMycelia.Hyphlow
         [Tooltip("Which of the physics messages do we trigger on.")]
         [SerializeField]
         [EnumFlag("Fire On")]
-        protected PhysicsMessageType _fireOn = PhysicsMessageType.Enter;
+        protected internal PhysicsMessageType _fireOn = PhysicsMessageType.Enter;
 
-        [SerializeField] protected VarDataTagFilter _tagFilter = new VarDataTagFilter();
+        [SerializeField] protected internal VarDataTagFilter _tagFilter = new VarDataTagFilter();
 
         public virtual PhysicsMessageType FireOn
         {

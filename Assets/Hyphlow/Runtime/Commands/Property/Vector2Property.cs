@@ -1,19 +1,16 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
-using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
 	/// <summary>
 	/// Get or Set a property of a Vector2 component
 	/// </summary>
+	[Serializable]
 	[CommandInfo("Property",
 				 "Vector2",
-				 "Get or Set a property of a Vector2 component")]
-	[AddComponentMenu("")]
-	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-	public class Vector2Property : BaseInOutProperty
+				 "Get or Set a property of a Vector2 component", priority: 1)]
+	public class Vector2Property : InOutPropertyHyphommand
 	{
 		// Serialized by value, in Fungus's order. Only append.
 		public enum Property
@@ -26,22 +23,15 @@ namespace AtMycelia.Hyphlow
 		}
 
 		[SerializeField]
-		[FormerlySerializedAs("property")]
-		protected Property _property;
+		protected internal Property _property;
 
 		[SerializeField]
-		protected Vector2Data _vector2Data = new Vector2Data();
+		protected internal Vector2Data _vector2Data = new Vector2Data();
 
 		[Tooltip("Variable to read the new value from (Set), or to put the current value into (Get)")]
 		[SerializeField]
 		[ContentTypeConstraint(typeof(float), typeof(Vector2))]
-		protected VariableReference _inOutRef = new VariableReference();
-
-		// Used to be the target, as a legacy Variable component
-		[SerializeField]
-		[HideInInspector]
-		[FormerlySerializedAs("vector2Var")]
-		protected Vector2Variable _oldVector2Var;
+		protected internal VariableReference _inOutRef = new VariableReference();
 
 		protected override VariableReference InOutRef => _inOutRef;
 		protected override VariableData TargetData => _vector2Data;
@@ -73,12 +63,6 @@ namespace AtMycelia.Hyphlow
 			Vector2 target = _vector2Data.Value;
 			target[(int)_property] = (float)value;
 			_vector2Data.Value = target;
-		}
-
-		public override void UpgradeLegacyData()
-		{
-			base.UpgradeLegacyData();
-			CarryOldTarget(ref _oldVector2Var);
 		}
 	}
 }

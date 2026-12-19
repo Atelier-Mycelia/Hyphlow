@@ -14,6 +14,7 @@ namespace AtMycelia.Hyphlow.Legacy
                       "Toggle State boolean variable.",
                       showInMenu: false)]
     [AddComponentMenu("")]
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.ToggleChanged))]
     public class ToggleChanged : EventHandler
     {   
         [Tooltip("The block will execute when the state of the target UI toggle object changes.")]
@@ -56,5 +57,18 @@ protected BooleanVariable toggleState;
         }
 
         #endregion
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphandler successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.ToggleChanged)successor;
+            if (targetToggle != null)
+            {
+                next._target = AnyVariableData.Holding(new ComponentData(targetToggle));
+            }
+            LinkLegacyVariable(next._output, toggleState);
+        }
+#endif
     }
 }

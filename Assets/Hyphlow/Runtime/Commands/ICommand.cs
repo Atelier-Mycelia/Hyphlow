@@ -38,19 +38,32 @@ namespace AtMycelia.Hyphlow
 
         void Execute();
 
+        /// <summary>
+        /// Called when the parent Block is stopped while this is the executing command.
+        /// </summary>
+        void OnStopExecuting();
+
+        /// <summary>
+        /// Called when the Reset command resets the Block's commands.
+        /// </summary>
+        void OnReset();
+
         string GetSummary();
         string GetSearchableContent();
         string GetHelpText();
 
+        /// <summary>
+        /// The color of the command's entry in editor lists.
+        /// </summary>
+        UnityEngine.Color GetButtonColor();
+
         bool OpenBlock();
         bool CloseBlock();
 
-#if UNITY_EDITOR
         /// <summary>
-        /// Editor-only.
+        /// Indent depth, which If/While/etc. pairs read at runtime to find their End.
         /// </summary>
         int IndentLevel { get; set; }
-#endif
     }
 
     /// <summary>

@@ -1,0 +1,92 @@
+// Copy into your game's scripts as FlowchartBridgeExample.cs (the .txt keeps it from compiling
+// inside the package). Shows the common ways game code drives a Flowchart: run a Block, wait for it,
+// pass data in and out through a variable, listen for changes, and send a message.
+
+using System.Collections;
+using AtMycelia.Hyphlow;
+using UnityEngine;
+
+public class FlowchartBridgeExample : MonoBehaviour
+{
+    [SerializeField] private Flowchart _flowchart;
+    [SerializeField] private string _blockName = "Intro";
+
+    private IBlock _block;
+    private IVariable<int> _score;
+
+    // Start, not Awake: the Flowchart has had its chance to set itself up by then
+    private void Start()
+    {
+        _block = _flowchart.GetBlock(_blockName);
+        _score = _flowchart.GetVariable("score") as IVariable<int>;
+
+        if (_block == null)
+        {
+            Debug.LogError($"No Block named '{_blockName}' on {_flowchart.name}.", this);
+        }
+
+        if (_score == null)
+        {
+            Debug.LogError($"No int variable named 'score' on {_flowchart.name}.", this);
+        }
+    }
+
+    private void OnEnable()
+    {
+        BlockSignals.BlockExecEnded += OnAnyBlockEnded;
+    }
+
+    private void OnDisable()
+    {
+        BlockSignals.BlockExecEnded -= OnAnyBlockEnded;
+    }
+
+    private void OnAnyBlockEnded(IBlock block)
+    {
+        Debug.Log($"Block '{block.BlockName}' ended.");
+    }
+
+    /// <summary>Fire and forget, with a callback.</summary>
+    public void RunWithCallback()
+    {
+        bool started = _flowchart.ExecuteBlock(_block, 0, onComplete: () =>
+            Debug.Log($"Done. score is now {_score.Value}"));
+
+        if (!started)
+        {
+            Debug.Log("Not started: it may already be running, be empty, or be disabled.");
+        }
+    }
+
+    /// <summary>Inputs go in through variables before the Block starts.</summary>
+    public void RunWithInput(int startingScore)
+    {
+        _score.Value = startingScore;
+        _flowchart.ExecuteBlock(_block);
+    }
+
+    /// <summary>Waiting in a coroutine: only wait once we know it started.</summary>
+    public IEnumerator RunAndWait()
+    {
+        if (_flowchart.ExecuteBlock(_block))
+        {
+            yield return new WaitWhile(() => _block.IsExecuting);
+        }
+
+        Debug.Log("The Block finished (or never started).");
+    }
+
+    public void StopIt()
+    {
+        if (_block.IsExecuting)
+        {
+            _flowchart.StopBlock(_blockName);
+        }
+    }
+
+    /// <summary>Loose event: any Message Received handler listening for this name reacts.</summary>
+    public void Announce()
+    {
+        FlowchartSignals.MessageSent(_flowchart, MessageTarget.AllFlowcharts, "PlayerDied");
+    }
+}

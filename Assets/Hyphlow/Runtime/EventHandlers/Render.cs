@@ -34,7 +34,7 @@ namespace AtMycelia.Hyphlow
         [Tooltip("Which of the Rendering messages to trigger on.")]
         [SerializeField]
         [EnumFlag("Fire On")]
-        protected RenderMessageFlags _fireOn = RenderMessageFlags.OnWillRenderObject;
+        protected internal RenderMessageFlags _fireOn = RenderMessageFlags.OnWillRenderObject;
 
         public virtual RenderMessageFlags FireOn
         {

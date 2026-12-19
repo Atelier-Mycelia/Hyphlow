@@ -12,6 +12,7 @@ namespace AtMycelia.Hyphlow.Legacy
                       "for the Monobehaviour is received.",
                       showInMenu: false)]
     [AddComponentMenu("")]
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.ApplicationState))]
     public class ApplicationState : EventHandler
     {
 
@@ -62,5 +63,14 @@ namespace AtMycelia.Hyphlow.Legacy
                 ExecuteBlock();
             }
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphandler successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.ApplicationState)successor;
+            next._fireOn = (AtMycelia.Hyphlow.ApplicationState.ApplicationMessageFlags)(int)FireOn;
+        }
+#endif
     }
 }

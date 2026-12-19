@@ -5,7 +5,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 	/// that derive from this to say what it converts. Implementors with a parameterless
 	/// constructor are found automatically (see <see cref="HyphrationMigrators"/>).
 	/// </summary>
-	internal interface IHyphrationMigrator
+	public interface IHyphrationMigrator
 	{
 		/// <summary>
 		/// Lower values run first.
@@ -13,7 +13,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 		int Priority { get; }
 	}
 
-	internal interface IVariableSetMigrator : IHyphrationMigrator
+	public interface IVariableSetMigrator : IHyphrationMigrator
 	{
 		int CountMigratable(VariableSet set);
 
@@ -24,7 +24,7 @@ namespace AtMycelia.Hyphlow.MyceliariumInt
 		void Migrate(VariableSet set, HyphrationLogEntry entry);
 	}
 
-	internal interface IFlowchartMigrator : IHyphrationMigrator
+	public interface IFlowchartMigrator : IHyphrationMigrator
 	{
 		int CountMigratable(Flowchart flowchart);
 

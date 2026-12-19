@@ -1,0 +1,8 @@
+/* Only what's specific to this row. The shared look (row height, key field, scope dropdown,
+   remove button, type label) comes from Hyphlow's _variableRowStyle.uss, linked first in the
+   UXML. Row width is --default-row-width, so size value fields to fit what's left. */
+.moodField
+{
+	width: 120px;
+	flex-shrink: 0;
+}

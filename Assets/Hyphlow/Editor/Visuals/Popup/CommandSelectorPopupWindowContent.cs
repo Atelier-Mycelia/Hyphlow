@@ -96,22 +96,8 @@ namespace AtMycelia.Hyphlow.EditorExt
             filteredAttributes.Sort(BlockEditor.CompareCommandAttributes);
 
             FlowchartEditorQol fcQol = flowchart.EditorQol;
-            if (fcQol != null)
-            {
-                var toExclude = fcQol.CommandsToHide;
-                for (int i = 0; i < filteredAttributes.Count; i++)
-                {
-                    var keyPair = filteredAttributes[i];
-                    CommandInfoAttribute cmdInfo = keyPair.Value;
-                    bool shouldExclude = toExclude.Contains(cmdInfo.CommandName) || !cmdInfo.VisibleToUser;
-                    if (shouldExclude)
-                    {
-                        filteredAttributes.RemoveAt(i);
-                        i--;
-                    }
-
-                }
-            }
+            filteredAttributes.RemoveAll(pair => !BlockEditor.IsListedForUser(pair.Key, pair.Value) ||
+                (fcQol != null && fcQol.CommandsToHide.Contains(pair.Value.CommandName)));
 
             return filteredAttributes;
         }

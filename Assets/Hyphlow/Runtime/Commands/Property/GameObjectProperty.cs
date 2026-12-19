@@ -1,19 +1,16 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
-using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Get or Set a property of a GameObject component
     /// </summary>
+    [Serializable]
     [CommandInfo("Property",
                  "GameObject",
-                 "Get or Set a property of a GameObject component")]
-    [AddComponentMenu("")]
-    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class GameObjectProperty : BaseInOutProperty
+                 "Get or Set a property of a GameObject component", priority: 1)]
+    public class GameObjectProperty : InOutPropertyHyphommand
     {
         // Serialized by value, in Fungus's order. Only append.
         public enum Property
@@ -28,23 +25,16 @@ namespace AtMycelia.Hyphlow
         }
 
         [SerializeField]
-        [FormerlySerializedAs("property")]
-        protected Property _property;
+        protected internal Property _property;
 
         [SerializeField]
-        protected GameObjectData _gameObjectData = new GameObjectData();
+        protected internal GameObjectData _gameObjectData = new GameObjectData();
 
         [Tooltip("Variable to read the new value from (Set), or to put the current value into (Get)")]
         [SerializeField]
         [ContentTypeConstraint(typeof(Transform), typeof(int), typeof(bool), typeof(string),
             typeof(GameObject))]
-        protected VariableReference _inOutRef = new VariableReference();
-
-        // Used to be the target, as a legacy Variable component
-        [SerializeField]
-        [HideInInspector]
-        [FormerlySerializedAs("gameObjectVar")]
-        protected GameObjectVariable _oldGameObjectVar;
+        protected internal VariableReference _inOutRef = new VariableReference();
 
         protected override VariableReference InOutRef => _inOutRef;
         protected override VariableData TargetData => _gameObjectData;
@@ -95,12 +85,6 @@ namespace AtMycelia.Hyphlow
                 case Property.IsStatic: target.isStatic = (bool)value; break;
                 case Property.Tag: target.tag = (string)value; break;
             }
-        }
-
-        public override void UpgradeLegacyData()
-        {
-            base.UpgradeLegacyData();
-            CarryOldTarget(ref _oldGameObjectVar);
         }
     }
 }

@@ -1,33 +1,42 @@
+using System;
 using UnityEngine;
-using UnityEngine.Serialization;
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
-    /// Sets a variable to a new value using a simple arithmetic operation. 
+    /// Sets a variable to a new value using a simple arithmetic operation.
     /// The value can be a constant or reference another variable of the same type.
     /// </summary>
+    [Serializable]
     [CommandInfo("Variable",
                  "Set Variable",
                  "Sets a Muscariable (or legacy Flowchart variable) to a new value using a " +
-                "simple arithmetic operation. The value can be a constant or reference another " +
-                "variable of the same type.")]
-    [AddComponentMenu("")]
-    [ExecuteInEditMode]
-    [MovedFrom("AtMycelia.Mycorrhiza.Commands")]
-    public class SetVariable : Command
+                 "simple arithmetic operation. The value can be a constant or reference another " +
+                 "variable of the same type.",
+                 priority: 1)]
+    public class SetVariable : Hyphommand
     {
         [Tooltip("The type of math operation to be performed")]
-        [FormerlySerializedAs("setOperator")]
-        [SerializeField] protected SetOperator _setOperator;
-        [FormerlySerializedAs("anyVar")]
-        [SerializeField] protected AnyVariableAndDataPair _anyVar = new AnyVariableAndDataPair();
-        // ^Contains both the LHS variable reference and the RHS data
+        [SerializeField, HideInInspector] protected internal SetOperator _setOperator;
 
-#if UNITY_EDITOR
+        // Holds both the LHS variable reference and the RHS data. Its drawer also picks the
+        // operator.
+        [VariableOperation(nameof(_setOperator))]
+        [SerializeField] protected internal AnyVariableAndDataPair _anyVar = new AnyVariableAndDataPair();
+
         public override bool NonStandardPaste => true;
-#endif
+
+        /// <summary>
+        /// The type of math operation to be performed.
+        /// </summary>
+        public virtual SetOperator SetOperator => _setOperator;
+
+        public override void OnEnter()
+        {
+            base.OnEnter();
+            DoSetOperation();
+            Continue();
+        }
 
         protected virtual void DoSetOperation()
         {
@@ -42,26 +51,19 @@ namespace AtMycelia.Hyphlow
         protected override void RefreshVariableDataCache()
         {
             base.RefreshVariableDataCache();
+            _anyVar ??= new AnyVariableAndDataPair();
             _variableDataCache.Add(_anyVar.Data);
         }
 
-        #region Public members
-
-        /// <summary>
-        /// The type of math operation to be performed.
-        /// </summary>
-        public virtual SetOperator SetOperator { get { return _setOperator; } }
-
-        public override void OnEnter()
+        public override void Refresh()
         {
-            DoSetOperation();
-
-            Continue();
+            base.Refresh();
+            _anyVar?.Refresh();
         }
 
         public override string GetSummary()
         {
-            var lhsVar = _anyVar.LhsVariable;
+            IVariable lhsVar = _anyVar.LhsVariable;
             if (lhsVar == null)
             {
                 return "Error: Variable not selected";
@@ -70,8 +72,8 @@ namespace AtMycelia.Hyphlow
             string setOperatorDesc = VariableUtil.GetSetOperatorDescription(_setOperator);
             string dataDesc = _anyVar.GetDataDescription();
             string description = $"{lhsVar.Key} {setOperatorDesc} {dataDesc}";
-            // If the variable doesn't share an owner with us, we should make that clear
-            // in the summary.
+
+            // If the variable doesn't share an owner with us, make that clear
             bool varBelongsToSomethingElse = UnityNull.IsAlive(lhsVar.Owner) &&
                 !ReferenceEquals(lhsVar.Owner, GetFlowchart());
             if (varBelongsToSomethingElse)
@@ -91,66 +93,5 @@ namespace AtMycelia.Hyphlow
         {
             return new Color32(253, 253, 150, 255);
         }
-
-        #endregion
-
-        #region Editor caches
-#if UNITY_EDITOR
-        protected override void RefreshVariableCache()
-        {
-            base.RefreshVariableCache();
-
-            _anyVar ??= new AnyVariableAndDataPair();
-            _anyVar.RefreshVariableCacheHelper(GetFlowchart(), ref _referencedVariables);
-        }
-#endif
-        #endregion Editor caches
-
-        #region backwards compat
-
-        public override void UpgradeLegacyData()
-        {
-            base.UpgradeLegacyData();
-            if (Variable.CanBeLinkedTo(_oldVariable))
-            {
-                _anyVar.LhsVariable = _oldVariable;
-                _oldVariable = null;
-            }
-
-            // This can run before the pair's own queued move, which it depends on
-            _oldAnyVar?.Refresh();
-            if (_oldAnyVar != null && _oldAnyVar.LhsVariable != null)
-            {
-                _anyVar.LhsVariable = _oldAnyVar.LhsVariable;
-                _oldAnyVar = null;
-            }
-
-            _anyVar.Refresh();
-        }
-
-        [Tooltip("Variable to use in expression")]
-        [VariableProperty]
-        [FormerlySerializedAs("variable")]
-        [SerializeField] protected Variable _oldVariable;
-
-        [FormerlySerializedAs("anyVar")]
-        [HideInInspector]
-        [SerializeField] protected AnyVariableAndDataPair _oldAnyVar;
-
-        protected override void OnEnable()
-        {
-            base.OnEnable();
-            // We only want this check in the editor, not at runtime
-            if (_oldVariable == null || Application.isPlaying)
-            {
-                return;
-            }
-            else
-            {
-                UpgradeLegacyData();
-            }
-        }
-        #endregion
-    
     }
 }

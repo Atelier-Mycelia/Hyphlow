@@ -12,7 +12,7 @@ namespace AtMycelia.Hyphlow
     {
         [Tooltip("The object with the UI control to listen to")]
         [ContentTypeConstraint(typeof(GameObject), typeof(Transform), typeof(Component))]
-        [SerializeField] protected AnyVariableData _target = new AnyVariableData();
+        [SerializeField] protected internal AnyVariableData _target = new AnyVariableData();
 
         public virtual AnyVariableData Target => _target;
 

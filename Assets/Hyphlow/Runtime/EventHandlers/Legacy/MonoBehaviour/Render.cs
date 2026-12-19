@@ -12,6 +12,7 @@ namespace AtMycelia.Hyphlow.Legacy
                       "message for the Monobehaviour is received.",
                       showInMenu: false)]
     [AddComponentMenu("")]
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Render))]
     public class Render : EventHandler
     {
 
@@ -94,5 +95,20 @@ namespace AtMycelia.Hyphlow.Legacy
                 ExecuteBlock();
             }
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphandler successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Render)successor;
+            // The successor has no OnPreCull, OnPreRender or OnPostRender (Built-in pipeline
+            // only), so those bits would only linger in the data
+            RenderMessageFlags supported = RenderMessageFlags.OnRenderObject |
+                RenderMessageFlags.OnWillRenderObject |
+                RenderMessageFlags.OnBecameInvisible |
+                RenderMessageFlags.OnBecameVisible;
+            next._fireOn = (AtMycelia.Hyphlow.Render.RenderMessageFlags)(int)(FireOn & supported);
+        }
+#endif
     }
 }

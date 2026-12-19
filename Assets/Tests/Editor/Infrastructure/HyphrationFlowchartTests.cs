@@ -49,7 +49,7 @@ namespace VScriptingTests.Infrastructure
         }
 
         [Test]
-        public void FlowchartMigrators_RunHandlersBeforeVariables()
+        public void FlowchartMigrators_RunHandlersAndCommandsBeforeVariables()
         {
             var types = HyphrationMigrators.Of<IFlowchartMigrator>()
                 .Select(migrator => migrator.GetType())
@@ -58,6 +58,7 @@ namespace VScriptingTests.Infrastructure
             CollectionAssert.AreEqual(new[]
             {
                 typeof(HandlerMigrator),
+                typeof(CommandMigrator),
                 typeof(LegacyVariableMigrator),
                 typeof(NumberMigrator),
                 typeof(VectorMigrator)
@@ -131,7 +132,7 @@ namespace VScriptingTests.Infrastructure
             migrated.Key = "lives";
             var kept = _fcHolder.AddComponent<FloatVariable>();
             kept.Key = "rate";
-            var parse = _fcHolder.AddComponent<StringToFloat>();
+            var parse = _fcHolder.AddComponent<AtMycelia.Hyphlow.RuntimeTesting.LegacyDirectFloatUser>();
             Override(parse, "output", property => property.objectReferenceValue = kept);
             Override(flowchart, "_legacyVariables", property =>
             {
@@ -140,7 +141,7 @@ namespace VScriptingTests.Infrastructure
                 property.GetArrayElementAtIndex(1).objectReferenceValue = kept;
             });
 
-            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("StringToFloat"));
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("LegacyDirectFloatUser"));
             HyphrationMigrators.Migrate(flowchart, new HyphrationLogEntry());
 
             SerializedProperty list = new SerializedObject(flowchart).FindProperty("_legacyVariables");

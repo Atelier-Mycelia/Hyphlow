@@ -1,24 +1,20 @@
-using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
+using System;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Negate a float
     /// </summary>
+    [Serializable]
     [CommandInfo("Math",
                  "Negate",
-                 "Negate a float")]
-    [AddComponentMenu("")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Neg : BaseUnaryMathCommand
+                 "Negate a float",
+                 priority: 1)]
+    public class Neg : UnaryMathHyphommand
     {
-        public override void OnEnter()
+        protected override float Calculate(float value)
         {
-            _outValue.Value = -(_inValue.Value);
-
-            Continue();
+            return -value;
         }
     }
 }

@@ -1,51 +1,27 @@
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
-using UnityEngine.Serialization;
+using GetSet = AtMycelia.Hyphlow.BaseVariableProperty.GetSet;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Get or Set the x,y,z fields of a vector3 via floatvars
     /// </summary>
+    [Serializable]
     [CommandInfo("Vector3",
                  "Fields",
-                 "Get or Set the x,y,z fields of a vector3 via floatvars")]
-    [AddComponentMenu("")]
-    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Vector3Fields : Command
+                 "Get or Set the x,y,z fields of a vector3 via floatvars",
+                 priority: 1)]
+    public class Vector3Fields : Hyphommand
     {
-        public enum GetSet
-        {
-            Get,
-            Set,
-        }
+        [SerializeField] protected internal GetSet _getOrSet = GetSet.Get;
 
-        [SerializeField]
-        [FormerlySerializedAs("getOrSet")]
-        private GetSet _getOrSet = GetSet.Get;
-
-        public GetSet GetOrSet
-        {
-            get => _getOrSet;
-            set => _getOrSet = value;
-        }
-
-        [SerializeField]
         [ContentTypeConstraint(typeof(Vector3), typeof(Vector2))]
-        protected VariableReference _vec3Var;
+        [SerializeField] protected internal VariableReference _vec3Var = new VariableReference();
 
-        [SerializeField]
-        [FormerlySerializedAs("x")]
-        protected FloatData _x;
-
-        [SerializeField]
-        [FormerlySerializedAs("y")]
-        protected FloatData _y;
-
-        [SerializeField]
-        [FormerlySerializedAs("z")]
-        protected FloatData _z;
+        [SerializeField] protected internal FloatData _x = new FloatData();
+        [SerializeField] protected internal FloatData _y = new FloatData();
+        [SerializeField] protected internal FloatData _z = new FloatData();
 
         protected override void RefreshVariableDataCache()
         {
@@ -57,23 +33,25 @@ namespace AtMycelia.Hyphlow
 
         public override void OnEnter()
         {
-            switch (_getOrSet)
+            base.OnEnter();
+            if (_vec3Var.Variable == null)
             {
-                case GetSet.Get:
+                _logMessage = $"{LocationIdentifier}: no vector variable selected.";
+                Debug.LogWarning(_logMessage);
+                Continue();
+                return;
+            }
 
-                    var v = _vec3Var.GetValue<Vector3>();
-
-                    _x.Value = v.x;
-                    _y.Value = v.y;
-                    _z.Value = v.z;
-                    break;
-                case GetSet.Set:
-                    Vector3 newVal = new Vector3(_x.Value, _y.Value, _z.Value);
-                    Debug.Log($"Setting vector3 to {newVal}");
-                    _vec3Var.SetValue(newVal);
-                    break;
-                default:
-                    break;
+            if (_getOrSet == GetSet.Get)
+            {
+                var vector = _vec3Var.GetValue<Vector3>();
+                _x.Value = vector.x;
+                _y.Value = vector.y;
+                _z.Value = vector.z;
+            }
+            else
+            {
+                _vec3Var.SetValue(new Vector3(_x.Value, _y.Value, _z.Value));
             }
 
             Continue();
@@ -86,43 +64,20 @@ namespace AtMycelia.Hyphlow
                 return "Error: vec3 not set";
             }
 
-            return _getOrSet.ToString() + " (" + _vec3Var.Variable.Key + ")";
+            return $"{_getOrSet} ({_vec3Var.VarKey})";
+        }
+
+        public override bool HasReference(IVariable variable)
+        {
+            return ReferenceEquals(_vec3Var.Variable, variable) ||
+                ReferenceEquals(_x.VarRef, variable) ||
+                ReferenceEquals(_y.VarRef, variable) ||
+                ReferenceEquals(_z.VarRef, variable);
         }
 
         public override Color GetButtonColor()
         {
             return CommandColors.Flow;
         }
-
-        public override bool HasReference(IVariable variable)
-        {
-            if (ReferenceEquals(_vec3Var.Variable, variable) || 
-                ReferenceEquals(_x.VarRef, variable) || 
-                ReferenceEquals(_y.VarRef, variable) || 
-                ReferenceEquals(_z.VarRef, variable))
-                return true;
-
-            return false;
-        }
-
-        public override void UpgradeLegacyData()
-        {
-            base.UpgradeLegacyData();
-            _vec3?.CarryLegacyData();
-            if (_vec3 != null && !_vec3.HasWaitingLegacyLink)
-            {
-                if (_vec3.RepresentingVar)
-                {
-                    _vec3Var.Variable = _vec3.VarRef;
-                }
-
-                _vec3 = null;
-            }
-        }
-
-        [SerializeField]
-        [FormerlySerializedAs("vec3")]
-        [HideInInspector]
-        protected Vector3Data _vec3;
     }
 }

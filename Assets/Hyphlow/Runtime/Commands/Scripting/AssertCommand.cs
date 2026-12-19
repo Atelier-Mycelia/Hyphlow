@@ -1,55 +1,59 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
 using UnityEngine.Assertions;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
-    /// Assert on 2 Amanita variable values.
+    /// Asserts on 2 variable values.
     /// </summary>
+    [Serializable]
     [CommandInfo("Scripting",
                  "Assert",
-                 "Assert based on compared values.")]
-    [AddComponentMenu("")]
-    [MovedFrom("AtMycelia.Mycorrhiza.Commands")]
-    public class AssertCommand : Command
+                 "Assert based on compared values.",
+                 priority: 1)]
+    public class AssertCommand : Hyphommand
     {
-        [SerializeField]
-        [FormerlySerializedAs("message")]
-        protected StringData message;
-
-        [SerializeField]
-        [VariableProperty()]
-        [FormerlySerializedAs("a")]
-        [FormerlySerializedAs("b")]
-        protected Variable a, b;
-
         public enum Method
         {
             AreEqual,
             AreNotEqual,
         }
 
-        [SerializeField]
-[FormerlySerializedAs("method")]
-        protected Method method;
+        [Tooltip("Shown by Unity if the assertion fails")]
+        [SerializeField] protected internal StringData _message = new StringData("");
+
+        [SerializeField] protected internal VariableReference _a = new VariableReference();
+        [SerializeField] protected internal VariableReference _b = new VariableReference();
+        [SerializeField] protected internal Method _method;
+
+        protected override void RefreshVariableDataCache()
+        {
+            base.RefreshVariableDataCache();
+            _variableDataCache.Add(_message);
+        }
 
         public override void OnEnter()
         {
-            switch (method)
+            base.OnEnter();
+            if (_a.Variable == null || _b.Variable == null)
+            {
+                Debug.LogError($"{LocationIdentifier}: Assert needs both variables set");
+                Continue();
+                return;
+            }
+
+            object first = _a.Variable.BoxedValue,
+                second = _b.Variable.BoxedValue;
+            string message = _message.Value;
+            switch (_method)
             {
                 case Method.AreEqual:
-                    Assert.AreEqual(a.GetValue(), b.GetValue());
+                    Assert.AreEqual(first, second, message);
                     break;
-
                 case Method.AreNotEqual:
-                    Assert.AreNotEqual(a.GetValue(), b.GetValue());
+                    Assert.AreNotEqual(first, second, message);
                     break;
-
-                default:
-                break;
             }
 
             Continue();
@@ -57,18 +61,24 @@ namespace AtMycelia.Hyphlow
 
         public override string GetSummary()
         {
-            if (a == null)
+            if (_a.Variable == null)
+            {
                 return "Error: No A variable";
-            if (b == null)
-                return "Error: No B variable";
+            }
 
-            return a.Key + " " + method.ToString() + " " + b.Key;
+            if (_b.Variable == null)
+            {
+                return "Error: No B variable";
+            }
+
+            return $"{_a.VarKey} {_method} {_b.VarKey}";
         }
 
         public override bool HasReference(IVariable variable)
         {
-            return ReferenceEquals(variable, message.VarRef) ||
-                ReferenceEquals(variable, a) || ReferenceEquals(variable, b) ||
+            return ReferenceEquals(variable, _message.VarRef) ||
+                ReferenceEquals(variable, _a.Variable) ||
+                ReferenceEquals(variable, _b.Variable) ||
                 base.HasReference(variable);
         }
     }

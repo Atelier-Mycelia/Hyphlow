@@ -1,35 +1,30 @@
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
-using UnityEngine.Serialization;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Use comments to record design notes and reminders about your game.
     /// </summary>
-    [CommandInfo("", 
-                 "Comment", 
-                 "Use comments to record design notes and reminders about your game.")]
-    [AddComponentMenu("")]
-    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Comment : Command
-    {   
+    [Serializable]
+    [CommandInfo("",
+                 "Comment",
+                 "Use comments to record design notes and reminders about your game.",
+                 priority: 1)]
+    public class Comment : Hyphommand
+    {
         [Tooltip("Name of Commenter")]
-        [FormerlySerializedAs("commenterName")]
-        [SerializeField] protected string _commenterName = "";
+        [SerializeField] protected internal string _commenterName = "";
 
         [Tooltip("Text to display for this comment")]
-        [FormerlySerializedAs("commentText")]
-        [TextArea(2,4)]
-        [SerializeField] protected string _commentText = "";
+        [TextArea(2, 4)]
+        [SerializeField] protected internal string _commentText = "";
 
         public override bool SkipExecution => true;
 
-        #region Public members
-
         public override void OnEnter()
         {
+            base.OnEnter();
             Continue();
         }
 
@@ -46,7 +41,5 @@ namespace AtMycelia.Hyphlow
         {
             return new Color32(220, 220, 220, 255);
         }
-
-        #endregion
     }
 }

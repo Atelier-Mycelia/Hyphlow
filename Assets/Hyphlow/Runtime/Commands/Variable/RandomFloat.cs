@@ -1,30 +1,27 @@
+using System;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
-using UnityEngine.Serialization;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
-    /// Sets an float variable to a random value in the defined range.
+    /// Sets a float or double variable to a random value in the defined range.
     /// </summary>
-    [CommandInfo("Variable", 
-                 "Random Float", 
-                 "Sets an float or double variable to a random value in the defined range.")]
-    [AddComponentMenu("")]
-    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class RandomFloat : Command 
+    [Serializable]
+    [CommandInfo("Variable",
+                 "Random Float",
+                 "Sets a float or double variable to a random value in the defined range.",
+                 priority: 1)]
+    public class RandomFloat : Hyphommand
     {
         [Tooltip("The variable that will get its value set. Can be a float or a double.")]
         [ContentTypeConstraint(typeof(float), typeof(double))]
-        [SerializeField] protected VariableReference _variable;
+        [SerializeField] protected internal VariableReference _variable = new VariableReference();
 
         [Tooltip("Minimum value for random range")]
-        [FormerlySerializedAs("minValue")]
-        [SerializeField] protected FloatData _minValue;
+        [SerializeField] protected internal FloatData _minValue = new FloatData();
 
         [Tooltip("Maximum value for random range")]
-        [FormerlySerializedAs("maxValue")]
-        [SerializeField] protected FloatData _maxValue;
+        [SerializeField] protected internal FloatData _maxValue = new FloatData();
 
         protected override void RefreshVariableDataCache()
         {
@@ -33,34 +30,31 @@ namespace AtMycelia.Hyphlow
             _variableDataCache.Add(_maxValue);
         }
 
-        #region Public members
-
         public override void OnEnter()
         {
-            if (_variable != null)
+            base.OnEnter();
+            if (_variable != null && _variable.Variable != null)
             {
-                float val = Random.Range(_minValue.Value, _maxValue.Value);
+                float val = UnityEngine.Random.Range(_minValue.Value, _maxValue.Value);
                 _variable.SetValue(val);
             }
-
             Continue();
         }
 
         public override string GetSummary()
         {
-            string result = "Error: Variable not selected";
-            if (_variable.Variable != null)
+            if (_variable == null || _variable.Variable == null)
             {
-                result = $"Set {_variable.Variable.Key} between {_minValue.Value} and {_maxValue.Value}";
+                return "Error: Variable not selected";
             }
 
-            return result;
+            return $"Set {_variable.Variable.Key} between {_minValue.Value} and {_maxValue.Value}";
         }
 
         public override bool HasReference(IVariable variable)
         {
-            return ReferenceEquals(variable, this._oldVariable) || 
-                ReferenceEquals(_minValue.VarRef, variable) || 
+            return ReferenceEquals(_variable?.Variable, variable) ||
+                ReferenceEquals(_minValue.VarRef, variable) ||
                 ReferenceEquals(_maxValue.VarRef, variable);
         }
 
@@ -68,22 +62,5 @@ namespace AtMycelia.Hyphlow
         {
             return new Color32(253, 253, 150, 255);
         }
-
-        #endregion
-
-        public override void UpgradeLegacyData()
-        {
-            base.UpgradeLegacyData();
-            if (Variable.CanBeLinkedTo(_oldVariable))
-            {
-                _variable.Variable = _oldVariable;
-                _oldVariable = null;
-            }
-        }
-
-        [VariableProperty(typeof(FloatVariable))]
-        [FormerlySerializedAs("variable")]
-        [HideInInspector]
-        [SerializeField] protected FloatVariable _oldVariable;
     }
 }

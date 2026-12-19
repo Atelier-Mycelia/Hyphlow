@@ -1,19 +1,16 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
-using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Get or Set a property of a Color component
     /// </summary>
+    [Serializable]
     [CommandInfo("Property",
                  "Color",
-                 "Get or Set a property of a Color component")]
-    [AddComponentMenu("")]
-    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class ColorProperty : BaseInOutProperty
+                 "Get or Set a property of a Color component", priority: 1)]
+    public class ColorProperty : InOutPropertyHyphommand
     {
         // Serialized by value, in Fungus's order. Only append.
         public enum Property
@@ -29,22 +26,15 @@ namespace AtMycelia.Hyphlow
         }
 
         [SerializeField]
-        [FormerlySerializedAs("property")]
-        protected Property _property;
+        protected internal Property _property;
 
         [SerializeField]
-        protected ColorData _colorData = new ColorData();
+        protected internal ColorData _colorData = new ColorData();
 
         [Tooltip("Variable to read the new value from (Set), or to put the current value into (Get)")]
         [SerializeField]
         [ContentTypeConstraint(typeof(float), typeof(Color))]
-        protected VariableReference _inOutRef = new VariableReference();
-
-        // Used to be the target, as a legacy Variable component
-        [SerializeField]
-        [HideInInspector]
-        [FormerlySerializedAs("colorVar")]
-        protected ColorVariable _oldColorVar;
+        protected internal VariableReference _inOutRef = new VariableReference();
 
         protected override VariableReference InOutRef => _inOutRef;
         protected override VariableData TargetData => _colorData;
@@ -86,12 +76,6 @@ namespace AtMycelia.Hyphlow
             Color target = _colorData.Value;
             target[(int)_property] = (float)value;
             _colorData.Value = target;
-        }
-
-        public override void UpgradeLegacyData()
-        {
-            base.UpgradeLegacyData();
-            CarryOldTarget(ref _oldColorVar);
         }
     }
 }

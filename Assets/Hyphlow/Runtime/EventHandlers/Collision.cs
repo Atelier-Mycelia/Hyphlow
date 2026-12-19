@@ -20,7 +20,7 @@ namespace AtMycelia.Hyphlow
             "instead (without the contact data).")]
         [ContentTypeConstraint(typeof(UnityCollision), typeof(Collision2D), typeof(Collider),
             typeof(Collider2D), typeof(GameObject), typeof(Transform), typeof(Component))]
-        [SerializeField] protected VariableReference _output = new VariableReference();
+        [SerializeField] protected internal VariableReference _output = new VariableReference();
 
         public virtual VariableReference Output => _output;
 

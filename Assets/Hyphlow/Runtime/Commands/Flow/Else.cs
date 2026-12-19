@@ -1,38 +1,34 @@
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Marks the start of a command block to be executed when the preceding If statement is False.
     /// </summary>
-    [CommandInfo("Flow", 
-                 "Else", 
-                 "Marks the start of a command block to be executed when the preceding If statement is False.")]
-    [AddComponentMenu("")]
-    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Else : Command
+    [Serializable]
+    [CommandInfo("Flow",
+                 "Else",
+                 "Marks the start of a command block to be executed when the preceding If statement is False.",
+                 priority: 1)]
+    public class Else : Hyphommand
     {
-        #region Public members
-
         public override void OnEnter()
         {
-            // Find the next End command at the same indent level as this Else command
-            var matchingEnd = Condition.FindMatchingEndCommand(this);
+            base.OnEnter();
+            End matchingEnd = ConditionHyphommand.FindMatchingEndCommand(this);
             if (matchingEnd != null)
             {
-                // Execute command immediately after the EndIf command
-                Continue(matchingEnd.CommandIndex + 1);
+                int withWhateverIsNext = matchingEnd.CommandIndex + 1;
+                Continue(withWhateverIsNext);
+                return;
             }
-            else
-            {
-                // No End command found
-                string errorMessage = $"No matching End Command found for Else Command at index {CommandIndex}.";
-                Debug.LogError(errorMessage, this);
-                OnExit();
-                ParentBlock.Stop();
-            }
+
+            _logMessage = $"No matching End Command found for Else Command at " +
+            $"index {CommandIndex}.";
+            Debug.LogError(_logMessage);
+            OnExit();
+            ParentBlock.Stop();
         }
 
         public override bool OpenBlock()
@@ -49,7 +45,5 @@ namespace AtMycelia.Hyphlow
         {
             return CommandColors.ConditionalLogic;
         }
-
-        #endregion
     }
 }

@@ -1,78 +1,70 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Store Input.mousePosition and mouse screen conversions in a variable(s)
     /// </summary>
+    [Serializable]
     [CommandInfo("Input",
                  "Get Mouse Position",
-                 "Store various interpretations of Input.mousePosition")]
-    [AddComponentMenu("")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class GetMousePosition : Command
+                 "Store various interpretations of Input.mousePosition",
+                 priority: 1)]
+    public class GetMousePosition : Hyphommand
     {
-        [VariableProperty(typeof(Vector2Variable))]
-        [SerializeField]
-[FormerlySerializedAs("screenPosition")]
-        protected Vector2Variable screenPosition;
+        [ContentTypeConstraint(typeof(Vector2))]
+        [SerializeField] protected internal VariableReference _screenPosition = new VariableReference();
 
-        [Tooltip("If null, Camera.main is used")]
-        protected Camera castCamera;
+        [ContentTypeConstraint(typeof(Vector2))]
+        [SerializeField] protected internal VariableReference _viewPosition = new VariableReference();
 
-        [VariableProperty(typeof(Vector2Variable))]
-        [SerializeField]
-[FormerlySerializedAs("viewPosition")]
-        protected Vector2Variable viewPosition;
+        [ContentTypeConstraint(typeof(Vector3))]
+        [SerializeField] protected internal VariableReference _worldPosition = new VariableReference();
 
-        [VariableProperty(typeof(Vector3Variable))]
-        [SerializeField]
-[FormerlySerializedAs("worldPosition")]
-        protected Vector3Variable worldPosition;
-
-        [VariableProperty(typeof(Vector3Variable))]
-        [SerializeField]
-[FormerlySerializedAs("worldDirection")]
-        protected Vector3Variable worldDirection;
+        [ContentTypeConstraint(typeof(Vector3))]
+        [SerializeField] protected internal VariableReference _worldDirection = new VariableReference();
 
         public override void OnEnter()
         {
-            if (castCamera == null)
-            {
-                castCamera = Camera.main;
-            }
+            base.OnEnter();
+            Camera camera = Camera.main;
 
 #if ENABLE_INPUT_SYSTEM
-            var mousePos = UnityEngine.InputSystem.Mouse.current?.position.ReadValue() ?? Vector2.zero;
+            Vector2 mousePos = UnityEngine.InputSystem.Mouse.current?.position.ReadValue() ?? Vector2.zero;
 #else
-            var mousePos = Input.mousePosition;
+            Vector2 mousePos = Input.mousePosition;
 #endif
 
-            if (screenPosition != null)
+            if (_screenPosition.Variable != null)
             {
-                screenPosition.Value = mousePos;
+                _screenPosition.SetValue(mousePos);
             }
 
-            if (viewPosition != null)
+            // The rest need a camera to convert with
+            if (camera == null)
             {
-                viewPosition.Value = castCamera.ScreenToViewportPoint(mousePos);
+                Debug.LogWarning($"{LocationIdentifier}: There's no main Camera to convert the " +
+                    "mouse position with.");
+                Continue();
+                return;
             }
 
-            if (worldPosition != null)
+            if (_viewPosition.Variable != null)
             {
-                Vector3 screenWithZ = mousePos;
-                screenWithZ.z = castCamera.nearClipPlane;
-                worldPosition.Value = castCamera.ScreenToWorldPoint(screenWithZ);
+                _viewPosition.SetValue((Vector2)camera.ScreenToViewportPoint(mousePos));
             }
 
-            if (worldDirection != null)
+            Vector3 screenWithDepth = mousePos;
+            screenWithDepth.z = camera.nearClipPlane;
+            if (_worldPosition.Variable != null)
             {
-                Vector3 screenWithZ = mousePos;
-                screenWithZ.z = castCamera.nearClipPlane;
-                worldDirection.Value = castCamera.ScreenPointToRay(screenWithZ).direction;
+                _worldPosition.SetValue(camera.ScreenToWorldPoint(screenWithDepth));
+            }
+
+            if (_worldDirection.Variable != null)
+            {
+                _worldDirection.SetValue(camera.ScreenPointToRay(screenWithDepth).direction);
             }
 
             Continue();
@@ -80,24 +72,31 @@ namespace AtMycelia.Hyphlow
 
         public override string GetSummary()
         {
-            return (screenPosition != null ? screenPosition.Key + " " : "") +
-                    (castCamera != null ? castCamera.name + " " : "MainCam") +
-                    (viewPosition != null ? viewPosition.Key + " " : "") +
-                    (worldPosition != null ? worldPosition.Key + " " : "") +
-                    (worldDirection != null ? worldDirection.Key + " " : "");
+            string result = "";
+            foreach (VariableReference reference in new[]
+                { _screenPosition, _viewPosition, _worldPosition, _worldDirection })
+            {
+                if (reference.Variable != null)
+                {
+                    result += reference.Variable.Key + " ";
+                }
+            }
+
+            return result;
         }
 
-        public override Color GetButtonColor()//
+        public override Color GetButtonColor()
         {
             return CommandColors.Flow;
         }
 
         public override bool HasReference(IVariable variable)
         {
-            return ReferenceEquals(screenPosition, variable) || 
-                ReferenceEquals(viewPosition, variable) ||
-                ReferenceEquals(worldPosition, variable) ||
-                ReferenceEquals(worldDirection, variable);
+            return ReferenceEquals(_screenPosition.Variable, variable) ||
+                ReferenceEquals(_viewPosition.Variable, variable) ||
+                ReferenceEquals(_worldPosition.Variable, variable) ||
+                ReferenceEquals(_worldDirection.Variable, variable) ||
+                base.HasReference(variable);
         }
     }
 }

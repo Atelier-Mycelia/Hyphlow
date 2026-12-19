@@ -1,0 +1,101 @@
+using UnityEngine;
+using UnityEngine.Scripting.APIUpdating;
+using UnityEngine.Serialization;
+
+namespace AtMycelia.Hyphlow.Legacy
+{
+    /// <summary>
+    /// Sets an float variable to a random value in the defined range.
+    /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.RandomFloat))]
+    [CommandInfo("Variable", 
+                 "Random Float", 
+                 "Sets an float or double variable to a random value in the defined range.")]
+    [AddComponentMenu("")]
+    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
+    public class RandomFloat : Command 
+    {
+        [Tooltip("The variable that will get its value set. Can be a float or a double.")]
+        [ContentTypeConstraint(typeof(float), typeof(double))]
+        [SerializeField] protected VariableReference _variable;
+
+        [Tooltip("Minimum value for random range")]
+        [FormerlySerializedAs("minValue")]
+        [SerializeField] protected FloatData _minValue;
+
+        [Tooltip("Maximum value for random range")]
+        [FormerlySerializedAs("maxValue")]
+        [SerializeField] protected FloatData _maxValue;
+
+        protected override void RefreshVariableDataCache()
+        {
+            base.RefreshVariableDataCache();
+            _variableDataCache.Add(_minValue);
+            _variableDataCache.Add(_maxValue);
+        }
+
+        #region Public members
+
+        public override void OnEnter()
+        {
+            if (_variable != null)
+            {
+                float val = Random.Range(_minValue.Value, _maxValue.Value);
+                _variable.SetValue(val);
+            }
+
+            Continue();
+        }
+
+        public override string GetSummary()
+        {
+            string result = "Error: Variable not selected";
+            if (_variable.Variable != null)
+            {
+                result = $"Set {_variable.Variable.Key} between {_minValue.Value} and {_maxValue.Value}";
+            }
+
+            return result;
+        }
+
+        public override bool HasReference(IVariable variable)
+        {
+            return ReferenceEquals(variable, this._oldVariable) || 
+                ReferenceEquals(_minValue.VarRef, variable) || 
+                ReferenceEquals(_maxValue.VarRef, variable);
+        }
+
+        public override Color GetButtonColor()
+        {
+            return new Color32(253, 253, 150, 255);
+        }
+
+        #endregion
+
+        public override void UpgradeLegacyData()
+        {
+            base.UpgradeLegacyData();
+            if (Variable.CanBeLinkedTo(_oldVariable))
+            {
+                _variable.Variable = _oldVariable;
+                _oldVariable = null;
+            }
+        }
+
+        [VariableProperty(typeof(FloatVariable))]
+        [FormerlySerializedAs("variable")]
+        [HideInInspector]
+        [SerializeField] protected FloatVariable _oldVariable;
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.RandomFloat)successor;
+            next._variable = _variable;
+            next._minValue = _minValue;
+            next._maxValue = _maxValue;
+        }
+#endif
+    }
+}

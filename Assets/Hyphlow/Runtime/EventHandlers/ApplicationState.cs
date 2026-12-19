@@ -27,7 +27,7 @@ namespace AtMycelia.Hyphlow
         [Tooltip("Which of the Application messages to trigger on.")]
         [SerializeField]
         [EnumFlag("Fire On")]
-        protected ApplicationMessageFlags _fireOn = ApplicationMessageFlags.OnApplicationQuit;
+        protected internal ApplicationMessageFlags _fireOn = ApplicationMessageFlags.OnApplicationQuit;
 
         public virtual ApplicationMessageFlags FireOn
         {

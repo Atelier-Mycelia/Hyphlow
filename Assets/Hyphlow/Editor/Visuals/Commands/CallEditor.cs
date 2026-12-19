@@ -2,7 +2,7 @@ using UnityEditor;
 
 namespace AtMycelia.Hyphlow.EditorExt
 {
-    [CustomEditor (typeof(Call))]
+    [CustomEditor (typeof(Legacy.Call))]
     public class CallEditor : CommandEditor 
     {
         public override void OnEnable()
@@ -28,7 +28,7 @@ namespace AtMycelia.Hyphlow.EditorExt
         {
             serializedObject.Update();
 
-            Call commandTarg = target as Call;
+            Legacy.Call commandTarg = target as Legacy.Call;
             Flowchart commandFc = commandTarg.ParentBlock.ParentFlowchart;
             Flowchart targetFc;
             if (_targetFlowchartProp.objectReferenceValue == null)

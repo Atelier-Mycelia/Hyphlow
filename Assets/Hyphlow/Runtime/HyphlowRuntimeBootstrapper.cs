@@ -6,8 +6,10 @@ namespace AtMycelia.Hyphlow
 {
     public static class HyphlowRuntimeBootstrapper
     {
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        private static void BootstrapOnRuntimeLoad()
+        /// <summary>
+        /// Called by <see cref="HyphlowStartupModule"/> before the first scene loads.
+        /// </summary>
+        internal static void Bootstrap()
         {
             EnsureHyphlowReady();
             SceneManager.sceneLoaded -= OnSceneLoaded;

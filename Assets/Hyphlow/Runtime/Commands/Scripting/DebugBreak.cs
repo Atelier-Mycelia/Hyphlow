@@ -1,39 +1,46 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
-    /// Writes a log message to the debug console.
+    /// Calls Debug.Break if enabled. Also useful for putting a Visual Studio breakpoint within.
     /// </summary>
+    [Serializable]
     [CommandInfo("Scripting",
                  "Debug Break",
-                 "Calls Debug.Break if enabled. Also useful for putting a visual studio breakbpoint within.")]
-    [AddComponentMenu("")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class DebugBreak : Command
+                 "Calls Debug.Break if enabled. Also useful for putting a visual studio breakbpoint within.",
+                 priority: 1)]
+    public class DebugBreak : Hyphommand
     {
-        [SerializeField] [FormerlySerializedAs("enabled")]
-new protected BooleanData enabled = new BooleanData(true);
+        // Not just "_enabled": Hyphommand already has one for the Command itself
+        [SerializeField] protected internal BooleanData _breakEnabled = new BooleanData(true);
+
+        protected override void RefreshVariableDataCache()
+        {
+            base.RefreshVariableDataCache();
+            _variableDataCache.Add(_breakEnabled);
+        }
 
         public override void OnEnter()
         {
-            if (enabled.Value)
+            base.OnEnter();
+            if (_breakEnabled.Value)
+            {
                 Debug.Break();
+            }
 
             Continue();
         }
 
         public override string GetSummary()
         {
-            return enabled.Value ? "enabled" : "disabled";
+            return _breakEnabled.Value ? "enabled" : "disabled";
         }
 
         public override bool HasReference(IVariable variable)
         {
-            return ReferenceEquals(variable, enabled.VarRef);
+            return ReferenceEquals(variable, _breakEnabled.VarRef) || base.HasReference(variable);
         }
 
         public override Color GetButtonColor()

@@ -1,18 +1,16 @@
-using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
+using System;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// If the test expression is true, execute the following command block.
     /// </summary>
-    [CommandInfo("Flow", 
-                 "If", 
-                 "If the test expression is true, execute the following command block.")]
-    [AddComponentMenu("")]
-    [MovedFrom("AtMycelia.Mycorrhiza.Commands")]
-    public class If : VariableCondition
+    [Serializable]
+    [CommandInfo("Flow",
+                 "If",
+                 "If the test expression is true, execute the following command block.",
+                 priority: 1)]
+    public class If : VariableConditionHyphommand
     {
     }
 }

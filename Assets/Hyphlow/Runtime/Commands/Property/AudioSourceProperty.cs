@@ -1,20 +1,17 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
 using UnityEngine.Audio;
-using UnityEngine.Scripting.APIUpdating;
-using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
 	/// <summary>
 	/// Get or Set a property of a AudioSource component
 	/// </summary>
+	[Serializable]
 	[CommandInfo("Property",
 				 "AudioSource",
-				 "Get or Set a property of a AudioSource component")]
-	[AddComponentMenu("")]
-	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-	public class AudioSourceProperty : BaseInOutProperty
+				 "Get or Set a property of a AudioSource component", priority: 1)]
+	public class AudioSourceProperty : InOutPropertyHyphommand
 	{
 		// Serialized by value, in Fungus's order. Only append. Clip and OutputAudioMixerGroup
 		// used to sit after TimeSamples, which made Fungus projects load the wrong properties.
@@ -49,24 +46,16 @@ namespace AtMycelia.Hyphlow
 		}
 
 		[SerializeField]
-		[FormerlySerializedAs("property")]
-		protected Property _property;
+		protected internal Property _property;
 
 		[SerializeField]
-		[FormerlySerializedAs("audioSourceData")]
-		protected AudioSourceData _audioSourceData = new AudioSourceData();
+		protected internal AudioSourceData _audioSourceData = new AudioSourceData();
 
 		[Tooltip("Variable to read the new value from (Set), or to put the current value into (Get)")]
 		[SerializeField]
 		[ContentTypeConstraint(typeof(float), typeof(int), typeof(AudioClip), typeof(bool),
 			typeof(AudioMixerGroup))]
-		protected VariableReference _inOutRef = new VariableReference();
-
-		// Fungus's target, as a legacy Variable component
-		[SerializeField]
-		[HideInInspector]
-		[FormerlySerializedAs("audioSourceVar")]
-		protected AudioSourceVariable _oldAudioSourceVar;
+		protected internal VariableReference _inOutRef = new VariableReference();
 
 		protected override VariableReference InOutRef => _inOutRef;
 		protected override VariableData TargetData => _audioSourceData;
@@ -168,12 +157,6 @@ namespace AtMycelia.Hyphlow
 				case Property.MinDistance: target.minDistance = (float)value; break;
 				case Property.MaxDistance: target.maxDistance = (float)value; break;
 			}
-		}
-
-		public override void UpgradeLegacyData()
-		{
-			base.UpgradeLegacyData();
-			CarryOldTarget(ref _oldAudioSourceVar);
 		}
 	}
 }

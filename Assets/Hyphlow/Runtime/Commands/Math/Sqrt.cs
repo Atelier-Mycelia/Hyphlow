@@ -1,24 +1,21 @@
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Command to execute and store the result of a Sqrt
     /// </summary>
+    [Serializable]
     [CommandInfo("Math",
                  "Sqrt",
-                 "Command to execute and store the result of a Sqrt")]
-    [AddComponentMenu("")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Sqrt : BaseUnaryMathCommand
+                 "Command to execute and store the result of a Sqrt",
+                 priority: 1)]
+    public class Sqrt : UnaryMathHyphommand
     {
-        public override void OnEnter()
+        protected override float Calculate(float value)
         {
-            _outValue.Value = Mathf.Sqrt(_inValue.Value);
-
-            Continue();
+            return Mathf.Sqrt(value);
         }
     }
 }

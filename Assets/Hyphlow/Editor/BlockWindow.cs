@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
 using UitkLabel = UnityEngine.UIElements.Label;
@@ -9,8 +10,12 @@ namespace AtMycelia.Hyphlow.EditorExt
     /// <summary>
     /// RPG Maker event-window-style replacement for the BlockInspector. Meant to be used as a
     /// floating window locked to 1280x800 or 1280x1000; docking isn't supported.
+    ///
+    /// Unlike the old inspector, it handles plain C# <see cref="Hyphommand"/>s as well as
+    /// legacy Commands. Edits are staged: they're made on the Block as the user goes, inside an
+    /// Undo group of their own, which Cancel reverts and Apply starts afresh.
     /// </summary>
-    public class BlockWindow : EditorWindow
+    public partial class BlockWindow : EditorWindow
     {
         [MenuItem("Window/Atelier Mycelia/Hyphlow/Block Window", priority = 2)]
         public static void BringUp()
@@ -41,10 +46,34 @@ namespace AtMycelia.Hyphlow.EditorExt
         private static readonly Vector2 _shortSize = new Vector2(1280, 800);
 
         /// <summary>
+        /// Opens the window on the given Block.
+        /// </summary>
+        public static BlockWindow ShowFor(Block block)
+        {
+            BringUp();
+            BlockWindow window = S;
+            window._requestedBlock = block;
+            if (window._root != null)
+            {
+                window.SetTarget(block);
+            }
+
+            return window;
+        }
+
+        /// <summary>
         /// The open BlockWindow, or null if there isn't one.
         /// </summary>
         public static BlockWindow S => _s;
         private static BlockWindow _s;
+
+        /// <summary>
+        /// The Block being edited, or null if there isn't one.
+        /// </summary>
+        public Block TargetBlock => _block;
+        private Block _block;
+        private Block _requestedBlock;
+        private SerializedObject _serialized;
 
         /// <summary>
         /// Null when nothing is selected.
@@ -55,9 +84,36 @@ namespace AtMycelia.Hyphlow.EditorExt
         protected virtual void OnEnable()
         {
             _s = this;
+            SetSubs(true);
             BlockWindowSignals.Opened(this);
         }
 
+        protected virtual void SetSubs(bool wantsSubsActive)
+        {
+            Undo.undoRedoPerformed -= OnUndoRedo;
+            BlockSignals.BlockLeftClicked -= OnBlockLeftClicked;
+
+            if (wantsSubsActive)
+            {
+                Undo.undoRedoPerformed += OnUndoRedo;
+                BlockSignals.BlockLeftClicked += OnBlockLeftClicked;
+            }
+        }
+
+        /// <summary>
+        /// An open window follows the Block that was clicked, without grabbing focus or moving.
+        /// Opening one is up to <see cref="BlockWindowOpener"/>.
+        /// </summary>
+        protected virtual void OnBlockLeftClicked(IBlock block, Event evt)
+        {
+            // Not a cast: a Block that isn't the MonoBehaviour kind can't be shown yet
+            var clicked = block as Block;
+            if (clicked != null && _root != null)
+            {
+                SetTarget(clicked);
+            }
+        }
+//
         protected virtual void CreateGUI()
         {
             VisualTreeAsset shell = Resources.Load<VisualTreeAsset>(_shellPath);
@@ -78,7 +134,12 @@ namespace AtMycelia.Hyphlow.EditorExt
             QueryElements();
             InitFields();
             SetUpCommandList();
-            ShowPreviewContent();
+            SetUpButtons();
+
+            Block first = _requestedBlock != null ?
+                _requestedBlock :
+                EditorSelectionTracker.PrimaryBlock as Block;
+            SetTarget(first);
         }
 
         private const string _shellPath = "Editor/Uxml/BlockWindow/BlockWindow";
@@ -102,6 +163,13 @@ namespace AtMycelia.Hyphlow.EditorExt
             _inputHolderSlot = _root.Q("InputHolderSlot");
             _commandList = _root.Q<ListView>("CommandList");
             _itemIdLabel = _root.Q<UitkLabel>("ItemIdLabel");
+            _addButton = _root.Q<Button>("AddButton");
+            _deleteButton = _root.Q<Button>("DeleteButton");
+            _copyButton = _root.Q<Button>("CopyButton");
+            _pasteButton = _root.Q<Button>("PasteButton");
+            _okButton = _root.Q<Button>("OkButton");
+            _cancelButton = _root.Q<Button>("CancelButton");
+            _applyButton = _root.Q<Button>("ApplyButton");
         }
 
         private EnumField _scopeField;
@@ -115,12 +183,30 @@ namespace AtMycelia.Hyphlow.EditorExt
         private VisualElement _inputHolderSlot;
         private ListView _commandList;
         private UitkLabel _itemIdLabel;
+        private Button _addButton;
+        private Button _deleteButton;
+        private Button _copyButton;
+        private Button _pasteButton;
+        private Button _okButton;
+        private Button _cancelButton;
+        private Button _applyButton;
 
         private void InitFields()
         {
             _scopeField?.Init(AccessScope.Public);
 
-            _descriptionField?.RegisterValueChangedCallback(evt => RefreshDescriptionPreview(evt.newValue));
+            _descriptionField?.RegisterValueChangedCallback(evt =>
+            {
+                RefreshDescriptionPreview(evt.newValue);
+                RefreshPendingSoon();
+            });
+
+            // The bound header fields change the Block directly, so the window only has to notice.
+            // Binding sets them too, which is why this compares values instead of trusting the event
+            _root.Q<TextField>("BlockNameField")?.RegisterValueChangedCallback(_ => RefreshPendingSoon());
+            _scopeField?.RegisterValueChangedCallback(_ => RefreshPendingSoon());
+            _root.Q<IntegerField>("LoadPriorityField")?.RegisterValueChangedCallback(_ => RefreshPendingSoon());
+            _root.Q<Toggle>("IncludeInSavesToggle")?.RegisterValueChangedCallback(_ => RefreshPendingSoon());
         }
 
         private void RefreshDescriptionPreview(string description)
@@ -138,6 +224,133 @@ namespace AtMycelia.Hyphlow.EditorExt
                 $"Description: {firstLine}";
         }
 
+        #region Target
+
+        private void SetTarget(Block next)
+        {
+            bool alreadyShowing = ReferenceEquals(next, _block) && _serialized != null;
+            if (alreadyShowing)
+            {
+                RefreshAll();
+                return;
+            }
+
+            if (hasUnsavedChanges && !ResolveEditsBeforeLeaving())
+            {
+                return;
+            }
+
+            Block previous = _block;
+            ClearSelection();
+            _block = next;
+            _requestedBlock = null;
+
+            _root.Unbind();
+            if (_block == null)
+            {
+                _serialized = null;
+            }
+            else
+            {
+                _serialized = new SerializedObject(_block);
+                _root.Bind(_serialized);
+            }
+
+            StartNewEditGroup();
+            RefreshAll();
+            BlockWindowSignals.TargetBlockChanged(this, previous, _block);
+        }
+
+        private void RefreshAll()
+        {
+            bool hasBlock = !UnityNull.IsNullOrDestroyed(_block);
+            _root.SetEnabled(hasBlock);
+            if (!hasBlock)
+            {
+                _block = null;
+                titleContent = new GUIContent("Block Window");
+                _rows.Clear();
+                _commandList.Rebuild();
+                ShowCommandInInspector(null);
+                ShowTrigger();
+                return;
+            }
+
+            titleContent = new GUIContent($"Block: {_block.BlockName}");
+            RefreshDescriptionPreview(_block.Description);
+            if (_itemIdLabel != null)
+            {
+                _itemIdLabel.text = $"ItemId: {_block.ItemId}";
+            }
+
+            RefreshRows();
+            ShowTrigger();
+        }
+
+        private void ShowTrigger()
+        {
+            _triggerHolderSlot?.Clear();
+            IEventHandler handler = _block != null ?
+                _block.EventHandler :
+                null;
+            string name = handler != null ?
+                handler.DisplayNameAboveBlock :
+                "<None>";
+            string summary = handler?.GetSummary();
+
+            if (_eventHandlerButton != null)
+            {
+                _eventHandlerButton.text = name;
+            }
+
+            if (_triggerFoldout != null)
+            {
+                _triggerFoldout.text = string.IsNullOrEmpty(summary) ?
+                    $"Trigger: {name}" :
+                    $"Trigger: {name} ({summary})";
+            }
+
+            if (handler == null)
+            {
+                return;
+            }
+
+            if (handler is Hyphandler)
+            {
+                _triggerHolderSlot?.Add(MakeHolder(DrawHyphandlerFields));
+            }
+            else
+            {
+                _triggerHolderSlot?.Add(MakeHolder(() => EditorGUILayout.HelpBox(
+                    "This is a legacy Event Handler component. Edit it in the Inspector, " +
+                    "or convert it with Hyphration.", MessageType.Info)));
+            }
+        }
+
+        private void DrawHyphandlerFields()
+        {
+            if (_serialized == null || _serialized.targetObject == null)
+            {
+                return;
+            }
+
+            _serialized.Update();
+            SerializedProperty handler = _serialized.FindProperty("_hyphandler");
+            if (handler != null && handler.propertyType == SerializedPropertyType.ManagedReference)
+            {
+                DrawChildren(handler);
+            }
+
+            ApplyAndMarkIfChanged();
+        }
+
+        #endregion Target
+
+        #region Command list
+
+        internal IReadOnlyList<ICommand> Rows => _rows;
+        private readonly List<ICommand> _rows = new List<ICommand>();
+
         private void SetUpCommandList()
         {
             if (_commandList == null)
@@ -145,9 +358,69 @@ namespace AtMycelia.Hyphlow.EditorExt
                 return;
             }
 
+            _commandList.itemsSource = _rows;
             _commandList.makeItem = MakeEntry;
             _commandList.bindItem = BindEntry;
             _commandList.selectionChanged += OnSelectionChanged;
+            _commandList.itemIndexChanged += OnCommandReordered;
+            _commandList.AddManipulator(new ContextualMenuManipulator(BuildContextMenu));
+            _commandList.RegisterCallback<KeyDownEvent>(OnListKeyDown);
+
+            // Executing commands change while playing, and nothing tells the list
+            _commandList.schedule.Execute(RefreshWhileExecuting).Every(250);
+        }
+
+        private void RefreshWhileExecuting()
+        {
+            if (Application.isPlaying && _block != null)
+            {
+                _commandList.RefreshItems();
+            }
+        }
+
+        private void RefreshRows()
+        {
+            ICommand selected = _selectedCommand;
+
+            _rows.Clear();
+            if (_block != null)
+            {
+                IReadOnlyList<ICommand> commands = _block.CommandList;
+                for (int i = 0; i < commands.Count; i++)
+                {
+                    if (!UnityNull.IsNullOrDestroyed(commands[i]))
+                    {
+                        _rows.Add(commands[i]);
+                    }
+                }
+            }
+
+            _commandList.Rebuild();
+
+            int selectedIndex = selected != null ?
+                IndexOfReference(_rows, selected) :
+                -1;
+            if (selectedIndex >= 0)
+            {
+                _commandList.SetSelectionWithoutNotify(new[] { selectedIndex });
+            }
+            else if (selected != null)
+            {
+                ClearSelection();
+            }
+        }
+
+        private static int IndexOfReference(List<ICommand> commands, ICommand toFind)
+        {
+            for (int i = 0; i < commands.Count; i++)
+            {
+                if (ReferenceEquals(commands[i], toFind))
+                {
+                    return i;
+                }
+            }
+
+            return -1;
         }
 
         private VisualElement MakeEntry()
@@ -161,16 +434,20 @@ namespace AtMycelia.Hyphlow.EditorExt
 
         private void BindEntry(VisualElement entry, int index)
         {
-            if (index < 0 || index >= _previewCommands.Count)
+            if (index < 0 || index >= _rows.Count)
             {
                 return;
             }
 
-            PreviewCommand command = _previewCommands[index];
+            ICommand command = _rows[index];
+            bool hasError = !string.IsNullOrEmpty(command.ErrorMessage);
+            string summary = hasError ?
+                $"Error: {command.ErrorMessage}" :
+                command.GetSummary();
 
             SetLabel("IndexLabel", index.ToString());
-            SetLabel("NameLabel", command.Name);
-            entry.Q<TextField>("SummaryField")?.SetValueWithoutNotify(command.Summary);
+            SetLabel("NameLabel", DisplayNameOf(command));
+            entry.Q<TextField>("SummaryField")?.SetValueWithoutNotify(summary);
 
             VisualElement indentSpacer = entry.Q("IndentSpacer");
             if (indentSpacer != null)
@@ -182,13 +459,13 @@ namespace AtMycelia.Hyphlow.EditorExt
             VisualElement background = entry.Q("Background");
             if (background != null)
             {
-                background.style.backgroundColor = command.Color;
+                background.style.backgroundColor = command.GetButtonColor();
             }
 
             VisualElement entryRoot = entry.Q("CommandEntryRoot");
-            entryRoot?.EnableInClassList("command-entry--disabled", !command.IsEnabled);
+            entryRoot?.EnableInClassList("command-entry--disabled", !command.Enabled);
             entryRoot?.EnableInClassList("command-entry--executing", command.IsExecuting);
-            entryRoot?.EnableInClassList("command-entry--error", command.HasError);
+            entryRoot?.EnableInClassList("command-entry--error", hasError);
 
             void SetLabel(string name, string text)
             {
@@ -200,46 +477,92 @@ namespace AtMycelia.Hyphlow.EditorExt
             }
         }
 
+        private static string DisplayNameOf(ICommand command)
+        {
+            CommandInfoAttribute info = CommandEditor.GetCommandInfo(command.GetType());
+            return info != null ?
+                info.CommandName :
+                command.Name;
+        }
+
+        #endregion Command list
+
+        #region Selection and inspection
+
         private void OnSelectionChanged(IEnumerable<object> selection)
         {
-            PreviewCommand selected = null;
+            ICommand selected = null;
             foreach (object item in selection)
             {
-                selected = item as PreviewCommand;
+                selected = item as ICommand;
                 break;
             }
 
+            SetSelected(selected);
+        }
+
+        private void SetSelected(ICommand selected)
+        {
             ShowCommandInInspector(selected);
 
             ICommand previous = _selectedCommand;
-            _selectedCommand = selected?.Command;
+            _selectedCommand = selected;
+            UpdateButtonStates();
             BlockWindowSignals.CommandSelectionChanged(this, previous, _selectedCommand);
         }
 
-        private void ShowCommandInInspector(PreviewCommand command)
+        private void ClearSelection()
+        {
+            _commandList?.ClearSelection();
+            if (_selectedCommand != null)
+            {
+                SetSelected(null);
+            }
+        }
+
+        private void ShowCommandInInspector(ICommand command)
         {
             _root.EnableInClassList("block-window--no-selection", command == null);
             _inputHolderSlot?.Clear();
+            DisposeLegacyEditor();
 
             if (command == null)
             {
                 return;
             }
 
+            CommandInfoAttribute info = CommandEditor.GetCommandInfo(command.GetType());
             if (_commandNameLabel != null)
             {
-                _commandNameLabel.text = command.Name;
+                _commandNameLabel.text = DisplayNameOf(command);
             }
 
             if (_commandHelpLabel != null)
             {
-                _commandHelpLabel.text = command.HelpText;
+                string help = info != null ?
+                    info.HelpText :
+                    command.GetHelpText();
+                _commandHelpLabel.text = help;
             }
 
-            _inputHolderSlot?.Add(MakePlaceholderHolder($"{command.Name}'s serialized fields go here."));
+            Flowchart flowchart = _block != null ? _block.GetFlowchart() : null;
+            if (flowchart != null)
+            {
+                VariableRegistry.Rebuild(flowchart);
+            }
+
+            if (command is Command legacy)
+            {
+                _legacyEditor = UnityEditor.Editor.CreateEditor(legacy);
+                _inputHolderSlot?.Add(MakeHolder(DrawLegacyFields));
+            }
+            else
+            {
+                _inputHolderSlot?.Add(MakeHolder(DrawHyphommandFields));
+            }
         }
 
-        private VisualElement MakePlaceholderHolder(string message)
+        private VisualElement MakeHolder(System.Action draw)
         {
             if (_holderTemplate == null)
             {
@@ -250,15 +573,145 @@ namespace AtMycelia.Hyphlow.EditorExt
             IMGUIContainer imgui = holder.Q<IMGUIContainer>("ImguiFields");
             if (imgui != null)
             {
-                imgui.onGUIHandler = () => EditorGUILayout.HelpBox(message, MessageType.Info);
+                imgui.onGUIHandler = draw;
             }
 
             return holder;
         }
 
+        private UnityEditor.Editor _legacyEditor;
+
+        private void DisposeLegacyEditor()
+        {
+            if (_legacyEditor != null)
+            {
+                DestroyImmediate(_legacyEditor);
+                _legacyEditor = null;
+            }
+        }
+
+        private void DrawLegacyFields()
+        {
+            if (_legacyEditor == null || _legacyEditor.target == null)
+            {
+                return;
+            }
+
+            EditorGUI.BeginChangeCheck();
+            if (_legacyEditor is CommandEditor commandEditor)
+            {
+                commandEditor.DrawCommandGUI();
+            }
+            else
+            {
+                _legacyEditor.OnInspectorGUI();
+            }
+
+            if (EditorGUI.EndChangeCheck())
+            {
+                RefreshPending();
+                RefreshSelectedRow();
+            }
+        }
+
+        private void DrawHyphommandFields()
+        {
+            if (_serialized == null || _serialized.targetObject == null || _selectedCommand == null)
+            {
+                return;
+            }
+
+            int slot = HyphommandSlotOf(_selectedCommand);
+            _serialized.Update();
+            SerializedProperty list = _serialized.FindProperty("_hyphommands");
+            bool slotExists = slot >= 0 && list != null && slot < list.arraySize;
+            if (slotExists)
+            {
+                DrawChildren(list.GetArrayElementAtIndex(slot));
+            }
+
+            if (ApplyAndMarkIfChanged())
+            {
+                RefreshSelectedRow();
+            }
+        }
+
+        /// <summary>
+        /// Where the command sits among the Block's Hyphommands, which is its index in the
+        /// serialized list, or -1 if it isn't one.
+        /// </summary>
+        private int HyphommandSlotOf(ICommand command)
+        {
+            int slot = 0;
+            IReadOnlyList<ICommand> commands = _block.CommandList;
+            for (int i = 0; i < commands.Count; i++)
+            {
+                if (ReferenceEquals(commands[i], command))
+                {
+                    return command is Hyphommand ?
+                        slot :
+                        -1;
+                }
+
+                if (commands[i] is Hyphommand)
+                {
+                    slot++;
+                }
+            }
+
+            return -1;
+        }
+
+        private void DrawChildren(SerializedProperty parent)
+        {
+            var command = _selectedCommand as Hyphommand;
+            SerializedProperty end = parent.GetEndProperty();
+            SerializedProperty child = parent.Copy();
+            bool enterChildren = true;
+            while (child.NextVisible(enterChildren) && !SerializedProperty.EqualContents(child, end))
+            {
+                enterChildren = false;
+                bool visible = command == null || command.IsPropertyVisible(child.name);
+                if (visible)
+                {
+                    EditorGUILayout.PropertyField(child, true);
+                }
+            }
+        }
+
+        private bool ApplyAndMarkIfChanged()
+        {
+            bool changed = _serialized.ApplyModifiedProperties();
+            if (changed)
+            {
+                RefreshPending();
+            }
+
+            return changed;
+        }
+
+        private void RefreshSelectedRow()
+        {
+            if (_commandList == null)
+            {
+                return;
+            }
+
+            // Summaries depend on the fields that were just edited
+            _commandList.RefreshItems();
+        }
+
+        #endregion Selection and inspection
+
+        protected virtual void OnDisable()
+        {
+            SetSubs(false);
+        }
+
         // OnDestroy rather than OnDisable, since the latter also runs before every domain reload
         protected virtual void OnDestroy()
         {
+            DisposeLegacyEditor();
             if (_s == this)
             {
                 _s = null;
@@ -266,129 +719,5 @@ namespace AtMycelia.Hyphlow.EditorExt
 
             BlockWindowSignals.Closed(this);
         }
-
-        #region Preview
-        // Stand-in content so the layout can be judged in the editor before Blocks are wired up.
-        // Remove once the window binds to a real Block.
-
-        private List<PreviewCommand> _previewCommands = new List<PreviewCommand>();
-
-        private class PreviewCommand
-        {
-            /// <summary>
-            /// Always null in the preview; there for the selection signal until real Commands are bound.
-            /// </summary>
-            public ICommand Command;
-            public string Name;
-            public string Summary;
-            public string HelpText;
-            public Color Color;
-            public int IndentLevel;
-            public bool IsEnabled = true;
-            public bool IsExecuting;
-            public bool HasError;
-        }
-
-        private void ShowPreviewContent()
-        {
-            _previewCommands = new List<PreviewCommand>
-            {
-                new PreviewCommand
-                {
-                    Name = "Set Variable",
-                    Summary = "introSeen = true",
-                    HelpText = "Sets a Boolean, Integer, Float or String variable to a new value.",
-                    Color = CommandColors.Variables,
-                },
-                new PreviewCommand
-                {
-                    Name = "If",
-                    Summary = "trialVersion == true",
-                    HelpText = "If the test expression is true, execute the following command block.",
-                    Color = CommandColors.ConditionalLogic,
-                },
-                new PreviewCommand
-                {
-                    Name = "Play Sound",
-                    Summary = "Save (volume 0.9)",
-                    HelpText = "Plays a once-off sound effect.",
-                    Color = CommandColors.Audio,
-                    IndentLevel = 1,
-                },
-                new PreviewCommand
-                {
-                    Name = "Say",
-                    Summary = "This trial version has some limits:\n" +
-                        "  - You can only clear the first dungeon\n" +
-                        "  - Clearing it returns you to the title screen\n" +
-                        "Thanks for playing!\n" +
-                        "This fifth line should still show.\n" +
-                        "This sixth line should be cut off.",
-                    HelpText = "Writes text in a dialog box.",
-                    Color = CommandColors.Narrative,
-                    IndentLevel = 1,
-                    IsExecuting = true,
-                },
-                new PreviewCommand
-                {
-                    Name = "Wait",
-                    Summary = "2.5 seconds",
-                    HelpText = "Waits for period of time before executing the next command in the block.",
-                    Color = CommandColors.Flow,
-                    IndentLevel = 1,
-                },
-                new PreviewCommand
-                {
-                    Name = "End",
-                    Summary = "",
-                    HelpText = "Marks the end of a conditional block.",
-                    Color = CommandColors.ConditionalLogic,
-                },
-                new PreviewCommand
-                {
-                    Name = "Call",
-                    Summary = "Error: No target block selected",
-                    HelpText = "Execute another block in the same Flowchart as the command, or in a different Flowchart.",
-                    Color = CommandColors.Flow,
-                    HasError = true,
-                },
-                new PreviewCommand
-                {
-                    Name = "Load Scene",
-                    Summary = "Town",
-                    HelpText = "Loads a new Unity scene and displays an optional loading image.",
-                    Color = CommandColors.Scene,
-                    IsEnabled = false,
-                },
-            };
-
-            _commandList.itemsSource = _previewCommands;
-            _commandList.Rebuild();
-
-            ShowCommandInInspector(null);
-
-            if (_eventHandlerButton != null)
-            {
-                _eventHandlerButton.text = "Key Pressed";
-            }
-
-            if (_triggerFoldout != null)
-            {
-                _triggerFoldout.text = "Trigger: Key Pressed (Space)";
-            }
-
-            _triggerHolderSlot?.Add(MakePlaceholderHolder("The EventHandler's serialized fields go here."));
-
-            _descriptionField?.SetValueWithoutNotify("Opening cutscene; sets up the intro flags.\nSecond line of the description.");
-            RefreshDescriptionPreview(_descriptionField?.value);
-
-            if (_itemIdLabel != null)
-            {
-                _itemIdLabel.text = "ItemId: 12";
-            }
-            _root.AddToClassList("block-window--debug");
-        }
-
-        #endregion
     }
 }

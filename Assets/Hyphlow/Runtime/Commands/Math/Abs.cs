@@ -1,24 +1,21 @@
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Command to execute and store the result of a Abs
     /// </summary>
+    [Serializable]
     [CommandInfo("Math",
                  "Abs",
-                 "Command to execute and store the result of a Abs")]
-    [AddComponentMenu("")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Abs : BaseUnaryMathCommand
+                 "Command to execute and store the result of a Abs",
+                 priority: 1)]
+    public class Abs : UnaryMathHyphommand
     {
-        public override void OnEnter()
+        protected override float Calculate(float value)
         {
-            _outValue.Value = Mathf.Abs(_inValue.Value);
-
-            Continue();
+            return Mathf.Abs(value);
         }
     }
 }

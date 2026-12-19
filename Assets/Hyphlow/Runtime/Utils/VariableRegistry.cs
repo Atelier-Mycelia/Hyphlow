@@ -16,19 +16,29 @@ namespace AtMycelia.Hyphlow
     /// </summary>
     public static class VariableRegistry
     {
-        // The runtime one is what gets builds going, as the editor one only exists in the
-        // editor. In the editor, both run (the latter on entering Play Mode), which is fine:
-        // subscribing is reset first, and an extra rebuild does no harm.
 #if UNITY_EDITOR
         [InitializeOnLoadMethod]
+        private static void InitializeInEditor()
+        {
+            ResetSubs();
+            InitializeDelayed();
+        }
 #endif
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void InitializeRegistry()
+
+        /// <summary>
+        /// Called by <see cref="HyphlowStartupModule"/>. Rebuilds right away, since Flowcharts
+        /// may need the global variables as soon as they're instantiated.
+        /// </summary>
+        internal static void InitializeAtRuntime()
+        {
+            ResetSubs();
+            Rebuild();
+        }
+
+        private static void ResetSubs()
         {
             SetSubs(false);
             SetSubs(true);
-
-            InitializeDelayed();
         }
 
         private static void SetSubs(bool on)

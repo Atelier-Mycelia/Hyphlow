@@ -15,6 +15,7 @@ namespace AtMycelia.Hyphlow.Legacy
                       "The block will execute when the game starts playing.",
                       showInMenu: false)]
     [AddComponentMenu("")]
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.GameStarted))]
     public class GameStarted : EventHandler, IGameStartedHandler
     {
         [Tooltip("Wait for a number of frames after startup before executing the Block. Can help fix startup order issues.")]
@@ -46,5 +47,14 @@ namespace AtMycelia.Hyphlow.Legacy
                 _waitForFrames = 1;
             }
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphandler successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.GameStarted)successor;
+            next._waitForFrames = _waitForFrames;
+        }
+#endif
     }
 }

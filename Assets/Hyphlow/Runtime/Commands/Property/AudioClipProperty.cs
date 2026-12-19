@@ -1,19 +1,16 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
-using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
 	/// <summary>
 	/// Get or Set a property of a AudioClip component
 	/// </summary>
+	[Serializable]
 	[CommandInfo("Property",
 				 "AudioClip",
-				 "Get or Set a property of a AudioClip component")]
-	[AddComponentMenu("")]
-	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-	public class AudioClipProperty : BaseInOutProperty
+				 "Get or Set a property of a AudioClip component", priority: 1)]
+	public class AudioClipProperty : InOutPropertyHyphommand
 	{
 		// Serialized by value, in Fungus's order. Only append.
 		public enum Property
@@ -28,17 +25,15 @@ namespace AtMycelia.Hyphlow
 		}
 
 		[SerializeField]
-		[FormerlySerializedAs("property")]
-		protected Property _property;
+		protected internal Property _property;
 
 		[SerializeField]
-		[FormerlySerializedAs("audioClipData")]
-		protected AudioClipData _audioClipData = new AudioClipData();
+		protected internal AudioClipData _audioClipData = new AudioClipData();
 
 		[Tooltip("Variable to put the current value into")]
 		[SerializeField]
 		[ContentTypeConstraint(typeof(float), typeof(int), typeof(bool))]
-		protected VariableReference _inOutRef = new VariableReference();
+		protected internal VariableReference _inOutRef = new VariableReference();
 
 		protected override VariableReference InOutRef => _inOutRef;
 		protected override VariableData TargetData => _audioClipData;

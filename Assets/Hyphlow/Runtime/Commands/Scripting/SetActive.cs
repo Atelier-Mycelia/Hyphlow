@@ -1,27 +1,23 @@
+using System;
 using UnityEngine;
-using UnityEngine.Serialization;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Sets a game object in the scene to be active / inactive.
     /// </summary>
-    [CommandInfo("Scripting", 
-                 "Set Active", 
-                 "Sets a game object in the scene to be active / inactive.")]
-    [AddComponentMenu("")]
-    [ExecuteInEditMode]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class SetActive : Command
+    [Serializable]
+    [CommandInfo("Scripting",
+                 "Set Active",
+                 "Sets a game object in the scene to be active / inactive.",
+                 priority: 1)]
+    public class SetActive : Hyphommand
     {
         [Tooltip("Reference to game object to enable / disable")]
-        [SerializeField] protected GameObjectData _targetGameObject = new GameObjectData();
+        [SerializeField] protected internal GameObjectData _targetGameObject = new GameObjectData();
 
         [Tooltip("Set to true to enable the game object")]
-        [FormerlySerializedAs("activeState")]
-        [SerializeField] protected BooleanData _activeState = new BooleanData();
+        [SerializeField] protected internal BooleanData _activeState = new BooleanData();
 
         protected override void RefreshVariableDataCache()
         {
@@ -32,9 +28,11 @@ namespace AtMycelia.Hyphlow
 
         public override void OnEnter()
         {
-            if (_targetGameObject.Value != null)
+            base.OnEnter();
+            GameObject target = _targetGameObject.Value;
+            if (target != null)
             {
-                _targetGameObject.Value.SetActive(_activeState.Value);
+                target.SetActive(_activeState.Value);
             }
 
             Continue();
@@ -42,25 +40,15 @@ namespace AtMycelia.Hyphlow
 
         public override string GetSummary()
         {
-            if (_targetGameObject.Value == null)
+            if (_targetGameObject.Value == null && !_targetGameObject.RepresentingVar)
             {
                 return "Error: No game object selected";
             }
 
-            string result = "";
-
-            if (_targetGameObject.RepresentingVar)
-            {
-                result += $"{_targetGameObject.VarRef.Key} ";
-            }
-            else
-            {
-                GameObject targGo = _targetGameObject.Value;
-                result += $"{targGo.name} ";
-            }
-
-            result += $"= {_activeState.GetDescription()}";
-            return result;
+            string targetName = _targetGameObject.RepresentingVar ?
+                _targetGameObject.VarRef.Key :
+                _targetGameObject.Value.name;
+            return $"{targetName} = {_activeState.GetDescription()}";
         }
 
         public override Color GetButtonColor()
@@ -70,31 +58,9 @@ namespace AtMycelia.Hyphlow
 
         public override bool HasReference(IVariable variable)
         {
-            return ReferenceEquals(_targetGameObject.VarRef, variable) || 
-                ReferenceEquals(_activeState.VarRef, variable) || 
+            return ReferenceEquals(_targetGameObject.VarRef, variable) ||
+                ReferenceEquals(_activeState.VarRef, variable) ||
                 base.HasReference(variable);
         }
-
-
-        #region Backwards compatibility
-
-        [HideInInspector] [FormerlySerializedAs("targetGameObject")] public GameObject targetGameObjectOLD;
-
-        protected override void OnEnable()
-        {
-            base.OnEnable();
-        }
-
-        public override void UpgradeLegacyData()
-        {
-            base.UpgradeLegacyData();
-            if (targetGameObjectOLD != null)
-            {
-                _targetGameObject.Value = targetGameObjectOLD;
-                targetGameObjectOLD = null;
-            }
-        }
-
-        #endregion
     }
 }

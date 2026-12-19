@@ -1,23 +1,20 @@
+using System;
 using UnityEngine;
-using UnityEngine.Serialization;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Move execution to a specific Label command in the same block.
     /// </summary>
-    [CommandInfo("Flow", 
-                 "Jump", 
-                 "Move execution to a specific Label command in the same block")]
-    [AddComponentMenu("")]
-    [ExecuteInEditMode]
-    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Jump : Command
+    [Serializable]
+    [CommandInfo("Flow",
+                 "Jump",
+                 "Move execution to a specific Label command in the same block",
+                 priority: 1)]
+    public class Jump : Hyphommand
     {
         [Tooltip("Name of a label in this block to jump to")]
-        [SerializeField] protected StringData _targetLabel = new StringData("");
+        [SerializeField] protected internal StringData _targetLabel = new StringData("");
 
         protected override void RefreshVariableDataCache()
         {
@@ -25,46 +22,54 @@ namespace AtMycelia.Hyphlow
             _variableDataCache.Add(_targetLabel);
         }
 
-        #region Public members
-
         public override void OnEnter()
         {
+            base.OnEnter();
             if (_targetLabel.Value == "")
             {
                 Continue();
                 return;
             }
 
+            ILabel label = FindTargetLabel();
+            if (label != null)
+            {
+                Continue(label.CommandIndex + 1);
+                return;
+            }
+
+            _logMessage = "Label not found: " + _targetLabel.Value;
+            Debug.LogWarning(_logMessage);
+            Continue();
+        }
+
+        private ILabel FindTargetLabel()
+        {
             var commandList = ParentBlock.CommandList;
             for (int i = 0; i < commandList.Count; i++)
             {
-                var command = commandList[i];
-                Label label = command as Label;
-                if (label != null && label.Key == _targetLabel.Value)
+                if (commandList[i] is ILabel label &&
+                    label.Key == _targetLabel.Value)
                 {
-                    Continue(label.CommandIndex + 1);
-                    return;
+                    return label;
                 }
             }
 
-            // Label not found
-            Debug.LogWarning("Label not found: " + _targetLabel.Value);
-            Continue();
+            return null;
         }
 
         public override string GetSummary()
         {
-            string result = "To " + _targetLabel.Value;
             if (_targetLabel.Value == "")
             {
                 return "Error: No label selected";
             }
 
+            string result = "To " + _targetLabel.Value;
             if (_targetLabel.RepresentingVar)
             {
                 result += $" ({_targetLabel.VarRef.Key})";
             }
-
             return result;
         }
 
@@ -78,23 +83,5 @@ namespace AtMycelia.Hyphlow
             return ReferenceEquals(_targetLabel.VarRef, variable) ||
                 base.HasReference(variable);
         }
-
-        #endregion
-
-        #region Backwards compatibility
-
-        [HideInInspector] [FormerlySerializedAs("targetLabel")] public Label targetLabelOLD;
-
-        protected override void OnEnable()
-        {
-            base.OnEnable();
-            if (targetLabelOLD != null)
-            {
-                _targetLabel.Value = targetLabelOLD.Key;
-                targetLabelOLD = null;
-            }
-        }
-
-        #endregion
     }
 }

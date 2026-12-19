@@ -1,31 +1,26 @@
+using System;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
-using UnityEngine.Serialization;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Store Input.GetAxis in a variable
     /// </summary>
+    [Serializable]
     [CommandInfo("Input",
                  "GetAxis",
-                 "Store Input.GetAxis in a variable")]
-    [AddComponentMenu("")]
-    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class GetAxis : Command
+                 "Store Input.GetAxis in a variable",
+                 priority: 1)]
+    public class GetAxis : Hyphommand
     {
-        [SerializeField]
-        [FormerlySerializedAs("axisName")]
-        protected StringData _axisName;
+        [SerializeField] protected internal StringData _axisName = new StringData("");
 
         [Tooltip("If true, calls GetAxisRaw instead of GetAxis")]
-        [SerializeField]
-        protected BooleanData _useRaw = new BooleanData(false);
+        [SerializeField] protected internal BooleanData _useRaw = new BooleanData(false);
 
         [Tooltip("Float to store the value of the GetAxis")]
-        [SerializeField]
         [ContentTypeConstraint(typeof(float), typeof(double))]
-        protected VariableReference _outValueRef;
+        [SerializeField] protected internal VariableReference _outValue = new VariableReference();
 
         protected override void RefreshVariableDataCache()
         {
@@ -36,31 +31,25 @@ namespace AtMycelia.Hyphlow
 
         public override void OnEnter()
         {
-            if (_outValueRef.Variable == null)
+            base.OnEnter();
+            if (_outValue.Variable == null)
             {
-                string warningMessage = $"No variable selected to store the result of GetAxis for axis {_axisName.Value}";
-                Debug.LogWarning(warningMessage);
+                Debug.LogWarning($"No variable selected to store the result of GetAxis for axis {_axisName.Value}");
                 Continue();
+                return;
             }
 
-            float val;
-            if (_useRaw)
-            {
-                val = Input.GetAxisRaw(_axisName.Value);
-            }
-            else
-            {
-                val = Input.GetAxis(_axisName.Value);
-            }
-
-            _outValueRef.SetValue(val);
+            float value = _useRaw.Value ?
+                Input.GetAxisRaw(_axisName.Value) :
+                Input.GetAxis(_axisName.Value);
+            _outValue.SetValue(value);
 
             Continue();
         }
 
         public override string GetSummary()
         {
-            return _axisName + (_useRaw.Value ? " Raw" : "");
+            return _axisName.Value + (_useRaw.Value ? " Raw" : "");
         }
 
         public override Color GetButtonColor()
@@ -70,41 +59,10 @@ namespace AtMycelia.Hyphlow
 
         public override bool HasReference(IVariable variable)
         {
-            bool result = ReferenceEquals(_axisName.VarRef, variable) ||
+            return ReferenceEquals(_axisName.VarRef, variable) ||
                 ReferenceEquals(_useRaw.VarRef, variable) ||
-                ReferenceEquals(_outValue.VarRef, variable);
-
-            return result;
+                ReferenceEquals(_outValue.Variable, variable) ||
+                base.HasReference(variable);
         }
-
-        public override void UpgradeLegacyData()
-        {
-            base.UpgradeLegacyData();
-            _outValue?.CarryLegacyData();
-            if (_oldAxisRaw)
-            {
-                _useRaw.Value = true;
-                _oldAxisRaw = false;
-            }
-
-            if (_outValue != null && !_outValue.HasWaitingLegacyLink)
-            {
-                if (_outValue.RepresentingVar)
-                {
-                    _outValueRef.Variable = _outValue.VarRef;
-                }
-
-                _outValue = null;
-            }
-        }
-
-        [SerializeField]
-        [FormerlySerializedAs("axisRaw")]
-        [HideInInspector]
-        protected bool _oldAxisRaw = false;
-
-        [FormerlySerializedAs("outValue")]
-        [SerializeField]
-        protected FloatData _outValue;
     }
 }

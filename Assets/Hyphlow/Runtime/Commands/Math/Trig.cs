@@ -1,19 +1,17 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Command to execute and store the result of basic trigonometry
     /// </summary>
+    [Serializable]
     [CommandInfo("Math",
                  "Trig",
-                 "Command to execute and store the result of basic trigonometry")]
-    [AddComponentMenu("")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Trig : BaseUnaryMathCommand
+                 "Command to execute and store the result of basic trigonometry",
+                 priority: 1)]
+    public class Trig : UnaryMathHyphommand
     {
         public enum Function
         {
@@ -26,50 +24,38 @@ namespace AtMycelia.Hyphlow
             Sin,
             Tan
         }
-        
+
         [Tooltip("Trigonometric function to run.")]
-        [SerializeField]
-[FormerlySerializedAs("function")]
-        protected Function function = Function.Sin;
-        
-        public override void OnEnter()
+        [SerializeField] protected internal Function _function = Function.Sin;
+
+        protected override float Calculate(float value)
         {
-            switch (function)
+            switch (_function)
             {
                 case Function.Rad2Deg:
-                    _outValue.Value = _inValue.Value * Mathf.Rad2Deg;
-                    break;
+                    return value * Mathf.Rad2Deg;
                 case Function.Deg2Rad:
-                    _outValue.Value = _inValue.Value * Mathf.Deg2Rad;
-                    break;
+                    return value * Mathf.Deg2Rad;
                 case Function.ACos:
-                    _outValue.Value = Mathf.Acos(_inValue.Value);
-                    break;
+                    return Mathf.Acos(value);
                 case Function.ASin:
-                    _outValue.Value = Mathf.Asin(_inValue.Value);
-                    break;
+                    return Mathf.Asin(value);
                 case Function.ATan:
-                    _outValue.Value = Mathf.Atan(_inValue.Value);
-                    break;
+                    return Mathf.Atan(value);
                 case Function.Cos:
-                    _outValue.Value = Mathf.Cos(_inValue.Value);
-                    break;
+                    return Mathf.Cos(value);
                 case Function.Sin:
-                    _outValue.Value = Mathf.Sin(_inValue.Value);
-                    break;
+                    return Mathf.Sin(value);
                 case Function.Tan:
-                    _outValue.Value = Mathf.Tan(_inValue.Value);
-                    break;
+                    return Mathf.Tan(value);
                 default:
-                    break;
+                    return value;
             }
-            
-            Continue();
         }
 
         public override string GetSummary()
         {
-            return function.ToString() + " " + base.GetSummary();
+            return $"{_function} {base.GetSummary()}";
         }
     }
 }

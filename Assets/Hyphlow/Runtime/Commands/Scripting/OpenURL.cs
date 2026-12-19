@@ -1,41 +1,37 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Opens the specified URL in the browser.
     /// </summary>
+    [Serializable]
     [CommandInfo("Scripting",
                  "Open URL",
-                 "Opens the specified URL in the browser.")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class OpenURL : Command
+                 "Opens the specified URL in the browser.",
+                 priority: 1)]
+    public class OpenURL : Hyphommand
     {
         [Tooltip("URL to open in the browser")]
-        [SerializeField] [FormerlySerializedAs("url")]
-protected StringData url = new StringData();
+        [SerializeField] protected internal StringData _url = new StringData("");
 
         protected override void RefreshVariableDataCache()
         {
             base.RefreshVariableDataCache();
-            _variableDataCache.Add(url);
+            _variableDataCache.Add(_url);
         }
-
-        #region Public members
 
         public override void OnEnter()
         {
-            Application.OpenURL(url.Value);
-
+            base.OnEnter();
+            Application.OpenURL(_url.Value);
             Continue();
         }
 
         public override string GetSummary()
         {
-            return url.Value;
+            return _url.Value;
         }
 
         public override Color GetButtonColor()
@@ -45,9 +41,7 @@ protected StringData url = new StringData();
 
         public override bool HasReference(IVariable variable)
         {
-            return ReferenceEquals(url.VarRef, variable) || base.HasReference(variable);
+            return ReferenceEquals(_url.VarRef, variable) || base.HasReference(variable);
         }
-
-        #endregion
     }
 }

@@ -1,0 +1,62 @@
+// Copy into an Editor folder as BuildFlowchartExample.cs (the .txt keeps it from compiling
+// inside the package). Throwaway: delete it once it has run, unless you want to keep it.
+//
+// Builds: a Flowchart with an int variable and one Block that starts when the game starts,
+// waits two seconds, then waits for one more frame.
+
+using System;
+using System.Reflection;
+using AtMycelia.Hyphlow;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+public static class BuildFlowchartExample
+{
+    [MenuItem("Tools/Build Flowchart Example")]
+    public static void Build()
+    {
+        var go = new GameObject("Intro Flowchart");
+        var flowchart = go.AddComponent<Flowchart>();
+
+        flowchart.AddNewVariable<int>("score", 0, AccessScope.Private);
+
+        var block = flowchart.CreateBlock(Vector2.zero) as Block;
+        block.BlockName = "Intro";
+        block.EventHandler = new GameStarted();
+
+        var wait = new Wait();
+        SetField(wait, "_duration", new FloatData(2f));
+        block.Add(wait);
+        wait.Refresh();
+
+        block.Add(new WaitFrames());
+
+        flowchart.Refresh();
+        EditorUtility.SetDirty(go);
+        EditorSceneManager.MarkSceneDirty(go.scene);
+        EditorSceneManager.SaveScene(go.scene);
+
+        Debug.Log($"Built '{go.name}': {flowchart.GetBlock("Intro")?.CommandList.Count} " +
+            "commands in Intro.");
+    }
+
+    // Walks up the type hierarchy, since the field may be declared on a base class
+    private static void SetField(object target, string fieldName, object value)
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic |
+            BindingFlags.Public;
+
+        for (Type t = target.GetType(); t != null; t = t.BaseType)
+        {
+            FieldInfo field = t.GetField(fieldName, flags);
+            if (field != null)
+            {
+                field.SetValue(target, value);
+                return;
+            }
+        }
+
+        Debug.LogError($"{target.GetType().Name} has no field '{fieldName}'.");
+    }
+}

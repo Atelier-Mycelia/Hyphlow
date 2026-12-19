@@ -12,6 +12,7 @@ namespace AtMycelia.Hyphlow.Legacy
         "Called when any buttons parented to specified GameObjects are clicked.",
         showInMenu: false)]
     [MovedFrom("AtMycelia.Hyphlow")]
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.ButtonClicked))]
     public class ButtonInGroupClicked : EventHandler
     {
         [Tooltip("The buttons parented to any of these will be responded to.")]
@@ -80,5 +81,23 @@ private GameObject[] parents;
             ExecuteBlock();
         }
 
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphandler successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.ButtonClicked)successor;
+            if (parents == null || parents.Length == 0)
+            {
+                return;
+            }
+
+            // This handler responded to every button under each parent
+            next._includeChildren = true;
+            foreach (GameObject parent in parents)
+            {
+                next._targets.Add(AnyVariableData.Holding(new GameObjectData(parent)));
+            }
+        }
+#endif
     }
 }

@@ -26,7 +26,7 @@ namespace AtMycelia.Hyphlow
         [Tooltip("Which of the OnTransformChanged messages to trigger on.")]
         [SerializeField]
         [EnumFlag("Fire On")]
-        protected TransformMessageFlags _fireOn = TransformMessageFlags.OnTransformChildrenChanged |
+        protected internal TransformMessageFlags _fireOn = TransformMessageFlags.OnTransformChildrenChanged |
             TransformMessageFlags.OnTransformParentChanged;
 
         public virtual TransformMessageFlags FireOn

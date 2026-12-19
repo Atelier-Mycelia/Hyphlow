@@ -1,53 +1,53 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Force a loop to terminate immediately.
     /// </summary>
+    [Serializable]
     [CommandInfo("Flow",
                  "Break",
-                 "Force a loop to terminate immediately.")]
-    [AddComponentMenu("")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Break : Command
+                 "Force a loop to terminate immediately.",
+                 priority: 1)]
+    public class Break : Hyphommand
     {
-        #region Public members
-
-        //located the containing loop and tell it to end
         public override void OnEnter()
         {
-            Condition loopingCond = null;
-            // Find index of previous looping command
+            base.OnEnter();
+            ConditionHyphommand loop = FindEnclosingLoop();
+            if (loop == null)
+            {
+                _logMessage = $"Break called but found no enclosing looping construct. " +
+                $"{LocationIdentifier}";
+                Debug.LogError(_logMessage);
+                Continue();
+                return;
+            }
+
+            loop.MoveToEnd();
+        }
+
+        private ConditionHyphommand FindEnclosingLoop()
+        {
+            IReadOnlyList<ICommand> cmdList = ParentBlock.CommandList;
             for (int i = CommandIndex - 1; i >= 0; --i)
             {
-                Condition cond = ParentBlock.CommandList[i] as Condition;
-                if (cond != null && cond.IsLooping)
+                ICommand command = cmdList[i];
+                if (command is ConditionHyphommand { IsLooping: true } candidate)
                 {
-                    loopingCond = cond;
-                    break;
+                    return candidate;
                 }
             }
 
-            if (loopingCond == null)
-            {
-                // No enclosing loop command found, just continue
-                Debug.LogError("Break called but found no enclosing looping construct." + LocationIdentifier);
-                Continue();
-            }
-            else
-            {
-                loopingCond.MoveToEnd();
-            }
+            return null;
         }
 
         public override Color GetButtonColor()
         {
             return CommandColors.Flow;
         }
-
-        #endregion
-    }    
+    }
 }

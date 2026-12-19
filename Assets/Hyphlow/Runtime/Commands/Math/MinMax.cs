@@ -1,79 +1,62 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Command to store the min or max of 2 values
     /// </summary>
+    [Serializable]
     [CommandInfo("Math",
                  "MinMax",
-                 "Command to store the min or max of 2 values")]
-    [AddComponentMenu("")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class MinMax : Command
+                 "Command to store the min or max of 2 values",
+                 priority: 1)]
+    public class MinMax : Hyphommand
     {
         public enum Function
         {
-           Min,
-           Max
+            Min,
+            Max
         }
 
         [Tooltip("Min Or Max")]
-        [SerializeField]
-[FormerlySerializedAs("function")]
-        protected Function function = Function.Min;
+        [SerializeField] protected internal Function _function = Function.Min;
 
-        //[Tooltip("LHS Value ")]
-        [SerializeField]
-[FormerlySerializedAs("inLHSValue")]
-[FormerlySerializedAs("inRHSValue")]
-        protected FloatData inLHSValue, inRHSValue;
+        [SerializeField] protected internal FloatData _inLhsValue = new FloatData();
+        [SerializeField] protected internal FloatData _inRhsValue = new FloatData();
 
-        //[Tooltip("Where the result of the function is stored.")]
-        [SerializeField]
-[FormerlySerializedAs("outValue")]
-        protected FloatData outValue;
+        [Tooltip("Where the result of the function is stored.")]
+        [SerializeField] protected internal FloatData _outValue = new FloatData();
 
         protected override void RefreshVariableDataCache()
         {
             base.RefreshVariableDataCache();
-            _variableDataCache.Add(inLHSValue);
-            _variableDataCache.Add(inRHSValue);
-            _variableDataCache.Add(outValue);
+            _variableDataCache.Add(_inLhsValue);
+            _variableDataCache.Add(_inRhsValue);
+            _variableDataCache.Add(_outValue);
         }
 
         public override void OnEnter()
         {
-            switch (function)
-            {
-                case Function.Min:
-                    outValue.Value = Mathf.Min(inLHSValue.Value, inRHSValue.Value);
-                    break;
-                case Function.Max:
-                    outValue.Value = Mathf.Max(inLHSValue.Value, inRHSValue.Value);
-                    break;
-                default:
-                    break;
-            }
+            base.OnEnter();
+            _outValue.Value = _function == Function.Min ?
+                Mathf.Min(_inLhsValue.Value, _inRhsValue.Value) :
+                Mathf.Max(_inLhsValue.Value, _inRhsValue.Value);
 
             Continue();
         }
 
         public override string GetSummary()
         {
-            return function.ToString() + " " +
-                "out: " + (outValue.floatRef != null ? outValue.floatRef.Key : outValue.Value.ToString()) +
-                " [" + inLHSValue.Value.ToString() + " - " + inRHSValue.Value.ToString() + "]";
+            return $"{_function} out: {_outValue.GetDescription()} " +
+                $"[{_inLhsValue.GetDescription()} - {_inRhsValue.GetDescription()}]";
         }
 
         public override bool HasReference(IVariable variable)
         {
-            return ReferenceEquals(inLHSValue.VarRef, variable) || 
-                ReferenceEquals(inRHSValue.VarRef, variable) || 
-                ReferenceEquals(outValue.VarRef, variable);
+            return ReferenceEquals(_inLhsValue.VarRef, variable) ||
+                ReferenceEquals(_inRhsValue.VarRef, variable) ||
+                ReferenceEquals(_outValue.VarRef, variable);
         }
 
         public override Color GetButtonColor()

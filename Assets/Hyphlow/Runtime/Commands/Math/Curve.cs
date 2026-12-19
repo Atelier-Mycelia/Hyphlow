@@ -1,29 +1,23 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Pass a value through an AnimationCurve
     /// </summary>
+    [Serializable]
     [CommandInfo("Math",
                  "Curve",
-                 "Pass a value through an AnimationCurve")]
-    [AddComponentMenu("")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Curve : BaseUnaryMathCommand
+                 "Pass a value through an AnimationCurve",
+                 priority: 1)]
+    public class Curve : UnaryMathHyphommand
     {
-        [SerializeField]
-[FormerlySerializedAs("curve")]
-        protected AnimationCurve curve = AnimationCurve.Linear(0, 0, 1, 1);
+        [SerializeField] protected internal AnimationCurve _curve = AnimationCurve.Linear(0, 0, 1, 1);
 
-        public override void OnEnter()
+        protected override float Calculate(float value)
         {
-            _outValue.Value = curve.Evaluate(_inValue.Value);
-
-            Continue();
+            return _curve.Evaluate(value);
         }
     }
 }

@@ -12,6 +12,7 @@ namespace AtMycelia.Hyphlow.Legacy
                       "message for the Monobehaviour is received.",
                       showInMenu: false)]
     [AddComponentMenu("")]
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.AnimatorState))]
     public class AnimatorState : EventHandler
     {
 
@@ -49,5 +50,15 @@ namespace AtMycelia.Hyphlow.Legacy
                 ExecuteBlock();
             }
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphandler successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.AnimatorState)successor;
+            next._fireOn = (AtMycelia.Hyphlow.AnimatorState.AnimatorMessageFlags)(int)FireOn;
+            next._ikLayer = IKLayer;
+        }
+#endif
     }
 }

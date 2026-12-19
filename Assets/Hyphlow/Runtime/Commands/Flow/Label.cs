@@ -1,22 +1,20 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Marks a position in the command list for execution to jump to.
     /// </summary>
-    [CommandInfo("Flow", 
-                 "Label", 
-                 "Marks a position in the command list for execution to jump to.")]
-    [AddComponentMenu("")]
-    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Label : Command, IHasKey
+    [Serializable]
+    [CommandInfo("Flow",
+                 "Label",
+                 "Marks a position in the command list for execution to jump to.",
+                 priority: 1)]
+    public class Label : Hyphommand, ILabel
     {
         [Tooltip("Display name for the label")]
-        [SerializeField] protected StringData _key = new StringData("");
+        [SerializeField] protected internal StringData _key = new StringData("");
 
         public virtual string Key
         {
@@ -26,8 +24,15 @@ namespace AtMycelia.Hyphlow
 
         public override bool SkipExecution => true;
 
+        protected override void RefreshVariableDataCache()
+        {
+            base.RefreshVariableDataCache();
+            _variableDataCache.Add(_key);
+        }
+
         public override void OnEnter()
         {
+            base.OnEnter();
             Continue();
         }
 
@@ -45,19 +50,5 @@ namespace AtMycelia.Hyphlow
         {
             return CommandColors.Label;
         }
-
-        public override void UpgradeLegacyData()
-        {
-            base.UpgradeLegacyData();
-            if (!string.IsNullOrEmpty(key))
-            {
-                _key.Value = key;
-                key = "";
-            }
-        }
-
-        [HideInInspector]
-        [SerializeField] [FormerlySerializedAs("key")]
-protected string key = "";
     }
 }

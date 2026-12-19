@@ -12,6 +12,7 @@ namespace AtMycelia.Hyphlow.Legacy
                       "message for the Monobehaviour is received.",
                       showInMenu: false)]
     [AddComponentMenu("")]
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Particle))]
     public class Particle : TagFilteredEventHandler
     {
 
@@ -57,5 +58,20 @@ protected GameObjectVariable GOcolliderVar;
                 ExecuteBlock();
             }
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphandler successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Particle)successor;
+            next._fireOn = (AtMycelia.Hyphlow.Particle.ParticleMessageFlags)(int)FireOn;
+            // Read from the saved strings, as the runtime copy of them is never serialized
+            if (tagFilter != null && tagFilter.Length > 0)
+            {
+                next._tagFilter = new VarDataTagFilter(tagFilter);
+            }
+            LinkLegacyVariable(next._output, GOcolliderVar);
+        }
+#endif
     }
 }

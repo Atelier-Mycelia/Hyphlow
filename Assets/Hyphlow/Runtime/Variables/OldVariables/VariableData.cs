@@ -14,6 +14,8 @@ namespace AtMycelia.Hyphlow
         [FormerlySerializedAs("backingVarRef")]
         protected VariableReference _backingVarRef = new VariableReference();
 
+        internal VariableReference BackingVarRef => _backingVarRef;
+
         public IVariableSource VarOwner
         {
             get

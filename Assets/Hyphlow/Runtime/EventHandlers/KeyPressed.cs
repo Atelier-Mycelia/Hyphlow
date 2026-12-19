@@ -14,10 +14,10 @@ namespace AtMycelia.Hyphlow
     public class KeyPressed : Hyphandler
     {
         [Tooltip("The type of keypress to activate on")]
-        [SerializeField] protected KeyPressType _keyPressType;
+        [SerializeField] protected internal KeyPressType _keyPressType;
 
         [Tooltip("Keycode of the key to activate on")]
-        [SerializeField] protected KeyCode _keyCode;
+        [SerializeField] protected internal KeyCode _keyCode;
 
         public virtual KeyPressType PressType
         {

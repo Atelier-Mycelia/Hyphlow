@@ -11,6 +11,7 @@ namespace AtMycelia.Hyphlow.Legacy
 					  "The block will execute when a 2d or 3d physics trigger matching some basic conditions is met.",
 					  showInMenu: false)]
 	[AddComponentMenu("")]
+	[PassesTorchTo(typeof(AtMycelia.Hyphlow.Trigger))]
 	public class Trigger : BasePhysicsEventHandler
 	{
 		[Tooltip("Optional variable to store the collider that caused the trigger to occur.")]
@@ -83,15 +84,28 @@ namespace AtMycelia.Hyphlow.Legacy
 
 		#endregion
 
-		protected override void OnAfterDeserializeBackwardsCompat()
+		public override void UpgradeLegacyData()
 		{
-			base.OnAfterDeserializeBackwardsCompat();
-			if (colliderVar != null)
+			base.UpgradeLegacyData();
+			if (Variable.CanBeLinkedTo(colliderVar))
 			{
 				_colliderVar.Variable = colliderVar;
 				colliderVar = null;
 			}
 		}
+
+#if UNITY_EDITOR
+		protected override void FillSuccessor(Hyphandler successor)
+		{
+			base.FillSuccessor(successor);
+			var next = (AtMycelia.Hyphlow.Trigger)successor;
+			next._output = _colliderVar;
+			if (colliderVar != null)
+			{
+				WarnAboutUnlinkable(colliderVar);
+			}
+		}
+#endif
 
 		[SerializeField] [HideInInspector] [FormerlySerializedAs("colliderVar")]
 protected ColliderVariable colliderVar;

@@ -96,6 +96,54 @@ namespace VScriptingTests.Variables
             Assert.AreEqual("{$hiddenNumber}", result);
         }
 
+        [Test]
+        public void SubstituteVariables_LocalVarAndPublicVarInOtherFlowchart_LocalWins()
+        {
+            _localFc.AddNewVariable<int>("shadowed", 1);
+            _otherFc.AddNewVariable<int>("shadowed", 2, AccessScope.Public);
+
+            string result = _service.SubstituteVariables("{$shadowed}", _localFc);
+
+            Assert.AreEqual("1", result);
+        }
+
+        [Test]
+        public void SubstituteVariables_PublicVarInOtherFlowchartAndInVariableSet_FlowchartWins()
+        {
+            _otherFc.AddNewVariable<int>("inBoth", 2, AccessScope.Public);
+            VariableSet set = CreateVariableSet();
+            set.AddNewVariableOfContentType<int>("inBoth", 3);
+            UseRegisteredSources(set);
+
+            string result = _service.SubstituteVariables("{$inBoth}", _localFc);
+
+            Assert.AreEqual("2", result);
+        }
+
+        [Test]
+        public void SubstituteVariables_KeyPublicInTwoOtherFlowcharts_UsesTheFirstAndWarnsOnce()
+        {
+            Flowchart thirdFc = CreateFlowchart("SubstitutionTests_Third");
+            _otherFc.AddNewVariable<int>("ambiguous", 2, AccessScope.Public);
+            thirdFc.AddNewVariable<int>("ambiguous", 3, AccessScope.Public);
+            IReadOnlyList<Flowchart> inRegistryOrder = FlowchartRegistry.GetSceneFlowcharts();
+            Flowchart expectedWinner = null;
+            for (int i = 0; i < inRegistryOrder.Count && expectedWinner == null; i++)
+            {
+                bool isOneOfThem = inRegistryOrder[i] == _otherFc || inRegistryOrder[i] == thirdFc;
+                expectedWinner = isOneOfThem ? inRegistryOrder[i] : null;
+            }
+            string expected = expectedWinner == _otherFc ? "2" : "3";
+            LogAssert.Expect(LogType.Warning, new Regex("ambiguous"));
+
+            string first = _service.SubstituteVariables("{$ambiguous}", _localFc);
+            string second = _service.SubstituteVariables("{$ambiguous}", _localFc);
+
+            Assert.AreEqual(expected, first);
+            Assert.AreEqual(expected, second);
+            // A second warning would fail the test as an unexpected log
+        }
+
         private VariableSet CreateVariableSet()
         {
             VariableSet set = ScriptableObject.CreateInstance<VariableSet>();

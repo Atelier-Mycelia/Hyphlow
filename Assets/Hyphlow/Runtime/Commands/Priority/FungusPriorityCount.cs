@@ -1,38 +1,40 @@
-using UnityEngine.Scripting.APIUpdating;
+using System;
+using UnityEngine;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Copy the value of the Priority Count to a local IntegerVariable, intended primarily to assist with debugging use of Priority.
     /// </summary>
+    [Serializable]
     [CommandInfo("PrioritySignals",
                  "Get Priority Count",
-                 "Copy the value of the Priority Count to a local IntegerVariable, intended primarily to assist with debugging use of Priority.")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class FungusPriorityCount : Command
+                 "Copy the value of the Priority Count to a local IntegerVariable, intended primarily to assist with debugging use of Priority.",
+                 priority: 1)]
+    public class FungusPriorityCount : Hyphommand
     {
-        [VariableProperty(typeof(IntegerVariable))]
-        public IntegerVariable outVar;
+        [ContentTypeConstraint(typeof(int))]
+        [SerializeField] protected internal VariableReference _outVar = new VariableReference();
 
         public override void OnEnter()
         {
-            outVar.Value = FungusPrioritySignals.CurrentPriorityDepth;
+            base.OnEnter();
+            if (_outVar.Variable != null)
+            {
+                _outVar.SetValue(FungusPrioritySignals.CurrentPriorityDepth);
+            }
 
             Continue();
         }
 
         public override string GetSummary()
         {
-            if(outVar == null)
-            {
-                return "Error: No out var supplied";
-            }
-            return outVar.Key;
+            return _outVar.Variable == null ? "Error: No out var supplied" : _outVar.Variable.Key;
         }
 
         public override bool HasReference(IVariable variable)
         {
-            return ReferenceEquals(outVar, variable);
+            return ReferenceEquals(_outVar.Variable, variable) || base.HasReference(variable);
         }
     }
 }

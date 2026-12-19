@@ -1,19 +1,16 @@
+using System;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
-using UnityEngine.Serialization;
-using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Get or Set a property of a Matrix4x4 component
     /// </summary>
+    [Serializable]
     [CommandInfo("Property",
                  "Matrix4x4",
-                 "Get or Set a property of a Matrix4x4 component")]
-    [AddComponentMenu("")]
-    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Matrix4x4Property : BaseInOutProperty
+                 "Get or Set a property of a Matrix4x4 component", priority: 1)]
+    public class Matrix4x4Property : InOutPropertyHyphommand
     {
         // Serialized by value, in Fungus's order. The elements are in the order of
         // Matrix4x4's indexer. Only append.
@@ -44,18 +41,16 @@ namespace AtMycelia.Hyphlow
         }
 
         [SerializeField]
-        [FormerlySerializedAs("property")]
-        protected Property _property;
+        protected internal Property _property;
 
         [SerializeField]
-        [FormerlySerializedAs("matrix4x4Data")]
-        protected Matrix4x4Data _matrix4x4Data = new Matrix4x4Data();
+        protected internal Matrix4x4Data _matrix4x4Data = new Matrix4x4Data();
 
         [Tooltip("Variable to read the new value from (Set), or to put the current value into (Get)")]
         [SerializeField]
         [ContentTypeConstraint(typeof(float), typeof(bool), typeof(Vector3),
             typeof(Quaternion), typeof(Matrix4x4))]
-        protected VariableReference _inOutRef = new VariableReference();
+        protected internal VariableReference _inOutRef = new VariableReference();
 
         protected override VariableReference InOutRef => _inOutRef;
         protected override VariableData TargetData => _matrix4x4Data;

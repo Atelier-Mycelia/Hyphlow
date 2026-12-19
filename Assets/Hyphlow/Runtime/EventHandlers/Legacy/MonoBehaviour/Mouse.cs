@@ -12,6 +12,7 @@ namespace AtMycelia.Hyphlow.Legacy
                       "message for the Monobehaviour is received.",
                       showInMenu: false)]
     [AddComponentMenu("")]
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Mouse))]
     public class Mouse : EventHandler
     {
 
@@ -75,5 +76,14 @@ namespace AtMycelia.Hyphlow.Legacy
                 ExecuteBlock();
             }
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphandler successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Mouse)successor;
+            next._fireOn = (AtMycelia.Hyphlow.Mouse.MouseMessageFlags)(int)FireOn;
+        }
+#endif
     }
 }

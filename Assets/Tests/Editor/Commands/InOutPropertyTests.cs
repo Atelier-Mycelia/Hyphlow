@@ -12,6 +12,27 @@ using MonoScript = UnityEditor.MonoScript;
 using PrefabUtility = UnityEditor.PrefabUtility;
 using UnityObj = UnityEngine.Object;
 using GetSet = AtMycelia.Hyphlow.BaseVariableProperty.GetSet;
+using TransformProperty = AtMycelia.Hyphlow.Legacy.TransformProperty;
+using AnimatorProperty = AtMycelia.Hyphlow.Legacy.AnimatorProperty;
+using AudioClipProperty = AtMycelia.Hyphlow.Legacy.AudioClipProperty;
+using AudioSourceProperty = AtMycelia.Hyphlow.Legacy.AudioSourceProperty;
+using Collider2DProperty = AtMycelia.Hyphlow.Legacy.Collider2DProperty;
+using ColliderProperty = AtMycelia.Hyphlow.Legacy.ColliderProperty;
+using Collision2DProperty = AtMycelia.Hyphlow.Legacy.Collision2DProperty;
+using CollisionProperty = AtMycelia.Hyphlow.Legacy.CollisionProperty;
+using ColorProperty = AtMycelia.Hyphlow.Legacy.ColorProperty;
+using ControllerColliderHitProperty = AtMycelia.Hyphlow.Legacy.ControllerColliderHitProperty;
+using GameObjectProperty = AtMycelia.Hyphlow.Legacy.GameObjectProperty;
+using MaterialProperty = AtMycelia.Hyphlow.Legacy.MaterialProperty;
+using Matrix4x4Property = AtMycelia.Hyphlow.Legacy.Matrix4x4Property;
+using QuaternionProperty = AtMycelia.Hyphlow.Legacy.QuaternionProperty;
+using SpriteProperty = AtMycelia.Hyphlow.Legacy.SpriteProperty;
+using TextureProperty = AtMycelia.Hyphlow.Legacy.TextureProperty;
+using Vector2Property = AtMycelia.Hyphlow.Legacy.Vector2Property;
+using Vector3Property = AtMycelia.Hyphlow.Legacy.Vector3Property;
+using Vector4Property = AtMycelia.Hyphlow.Legacy.Vector4Property;
+using RigidbodyProperty = AtMycelia.Hyphlow.Legacy.RigidbodyProperty;
+using Rigidbody2DProperty = AtMycelia.Hyphlow.Legacy.Rigidbody2DProperty;
 
 namespace VScriptingTests.Commands
 {

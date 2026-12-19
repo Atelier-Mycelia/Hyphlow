@@ -27,15 +27,15 @@ namespace AtMycelia.Hyphlow
         [Tooltip("Which of the Particle messages to trigger on.")]
         [SerializeField]
         [EnumFlag("Fire On")]
-        protected ParticleMessageFlags _fireOn = ParticleMessageFlags.OnParticleCollision;
+        protected internal ParticleMessageFlags _fireOn = ParticleMessageFlags.OnParticleCollision;
 
         [Tooltip("Only fire a collision if the tag of what the particles hit matches. Empty " +
             "means any will fire.")]
-        [SerializeField] protected VarDataTagFilter _tagFilter = new VarDataTagFilter();
+        [SerializeField] protected internal VarDataTagFilter _tagFilter = new VarDataTagFilter();
 
         [Tooltip("Optional variable to store the GameObject that the particles collided with.")]
         [ContentTypeConstraint(typeof(GameObject))]
-        [SerializeField] protected VariableReference _output = new VariableReference();
+        [SerializeField] protected internal VariableReference _output = new VariableReference();
 
         public virtual ParticleMessageFlags FireOn
         {

@@ -14,7 +14,7 @@ namespace AtMycelia.Hyphlow
     {
         [Tooltip("The object to watch. If left empty, the Flowchart's GameObject is watched.")]
         [ContentTypeConstraint(typeof(GameObject), typeof(Transform), typeof(Component))]
-        [SerializeField] protected AnyVariableData _toWatch = new AnyVariableData();
+        [SerializeField] protected internal AnyVariableData _toWatch = new AnyVariableData();
 
         public virtual AnyVariableData ToWatch => _toWatch;
 

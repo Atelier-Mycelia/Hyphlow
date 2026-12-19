@@ -1,74 +1,64 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Map a value that exists in 1 range of numbers to another.
     /// </summary>
+    [Serializable]
     [CommandInfo("Math",
                  "Map",
-                 "Map a value that exists in 1 range of numbers to another.")]
-    [AddComponentMenu("")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Map : Command
+                 "Map a value that exists in 1 range of numbers to another.",
+                 priority: 1)]
+    public class Map : Hyphommand
     {
-        //[Tooltip("LHS Value ")]
-        [SerializeField]
-[FormerlySerializedAs("initialRangeLower")]
-[FormerlySerializedAs("initialRangeUpper")]
-[FormerlySerializedAs("value")]
-        protected FloatData initialRangeLower = new FloatData(0), initialRangeUpper = new FloatData(1), value;
-        
-        [SerializeField]
-[FormerlySerializedAs("newRangeLower")]
-[FormerlySerializedAs("newRangeUpper")]
-        protected FloatData newRangeLower = new FloatData(0), newRangeUpper = new FloatData(1);
-        
-        [SerializeField]
-[FormerlySerializedAs("outValue")]
-        protected FloatData outValue;
+        [SerializeField] protected internal FloatData _initialRangeLower = new FloatData(0);
+        [SerializeField] protected internal FloatData _initialRangeUpper = new FloatData(1);
+        [SerializeField] protected internal FloatData _value = new FloatData();
+
+        [SerializeField] protected internal FloatData _newRangeLower = new FloatData(0);
+        [SerializeField] protected internal FloatData _newRangeUpper = new FloatData(1);
+
+        [SerializeField] protected internal FloatData _outValue = new FloatData();
 
         protected override void RefreshVariableDataCache()
         {
             base.RefreshVariableDataCache();
-            _variableDataCache.Add(initialRangeLower);
-            _variableDataCache.Add(initialRangeUpper);
-            _variableDataCache.Add(value);
-            _variableDataCache.Add(newRangeLower);
-            _variableDataCache.Add(newRangeUpper);
-            _variableDataCache.Add(outValue);
+            _variableDataCache.Add(_initialRangeLower);
+            _variableDataCache.Add(_initialRangeUpper);
+            _variableDataCache.Add(_value);
+            _variableDataCache.Add(_newRangeLower);
+            _variableDataCache.Add(_newRangeUpper);
+            _variableDataCache.Add(_outValue);
         }
 
         public override void OnEnter()
         {
-            var p = value.Value - initialRangeLower.Value;
-            p /= initialRangeUpper.Value - initialRangeLower.Value;
+            base.OnEnter();
+            float initialSize = _initialRangeUpper.Value - _initialRangeLower.Value;
+            float percentage = (_value.Value - _initialRangeLower.Value) / initialSize;
 
-            var res = p * (newRangeUpper.Value - newRangeLower.Value);
-            res += newRangeLower.Value;
-
-            outValue.Value = res;
+            float newSize = _newRangeUpper.Value - _newRangeLower.Value;
+            _outValue.Value = percentage * newSize + _newRangeLower.Value;
 
             Continue();
         }
 
         public override string GetSummary()
         {
-            return "Map [" + initialRangeLower.Value.ToString() + "-" + initialRangeUpper.Value.ToString() + "] to [" +
-                newRangeLower.Value.ToString() + "-" + newRangeUpper.Value.ToString() + "]";
+            return $"Map [{_initialRangeLower.GetDescription()}-{_initialRangeUpper.GetDescription()}]" +
+                $" to [{_newRangeLower.GetDescription()}-{_newRangeUpper.GetDescription()}]";
         }
 
         public override bool HasReference(IVariable variable)
         {
-            return ReferenceEquals(initialRangeLower.VarRef, variable) || 
-                ReferenceEquals(initialRangeUpper.VarRef, variable) || 
-                ReferenceEquals(value.VarRef, variable) ||
-                   ReferenceEquals(newRangeLower.VarRef, variable) || 
-                   ReferenceEquals(newRangeUpper.VarRef, variable) ||
-                   ReferenceEquals(outValue.VarRef, variable);
+            return ReferenceEquals(_initialRangeLower.VarRef, variable) ||
+                ReferenceEquals(_initialRangeUpper.VarRef, variable) ||
+                ReferenceEquals(_value.VarRef, variable) ||
+                ReferenceEquals(_newRangeLower.VarRef, variable) ||
+                ReferenceEquals(_newRangeUpper.VarRef, variable) ||
+                ReferenceEquals(_outValue.VarRef, variable);
         }
 
         public override Color GetButtonColor()

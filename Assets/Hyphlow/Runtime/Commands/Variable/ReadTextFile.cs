@@ -1,69 +1,59 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Reads in a text file and stores the contents in a string variable.
     /// </summary>
+    [Serializable]
     [CommandInfo("Variable",
                  "Read Text File",
-                 "Reads in a text file and stores the contents in a string variable")]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class ReadTextFile : Command
+                 "Reads in a text file and stores the contents in a string variable",
+                 priority: 1)]
+    public class ReadTextFile : Hyphommand
     {
         [Tooltip("Text file to read into the string variable")]
-        [SerializeField] [FormerlySerializedAs("textFile")]
-protected TextAsset textFile;
+        [SerializeField] protected internal TextAsset _textFile;
 
         [Tooltip("String variable to store the tex file contents in")]
-        [VariableProperty(typeof(StringVariable))]
-        [SerializeField] [FormerlySerializedAs("stringVariable")]
-protected StringVariable stringVariable;
+        [ContentTypeConstraint(typeof(string))]
+        [SerializeField] protected internal VariableReference _stringVariable = new VariableReference();
 
-        #region Public members
-
-        public override void OnEnter() 
+        public override void OnEnter()
         {
-            if (textFile == null || 
-                stringVariable == null) 
+            base.OnEnter();
+            if (_textFile != null && _stringVariable.Variable != null)
             {
-                Continue();
-                return;
+                _stringVariable.SetValue(_textFile.text);
             }
-
-            stringVariable.Value = textFile.text;
 
             Continue();
         }
 
         public override string GetSummary()
         {
-            if (stringVariable == null)
+            if (_stringVariable.Variable == null)
             {
                 return "Error: Variable not selected";
             }
 
-            if (textFile == null)
+            if (_textFile == null)
             {
                 return "Error: Text file not selected";
             }
 
-            return stringVariable.Key;
+            return _stringVariable.VarKey;
         }
-        
+
         public override bool HasReference(IVariable variable)
         {
-            return ReferenceEquals(variable, stringVariable);
+            return ReferenceEquals(variable, _stringVariable.Variable);
         }
-        
+
         public override Color GetButtonColor()
         {
             return new Color32(253, 253, 150, 255);
         }
-
-        #endregion
     }
 }

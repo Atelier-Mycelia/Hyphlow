@@ -1,0 +1,106 @@
+// Copy into an Editor folder as VariableLinkedCommandsExample.cs (the .txt keeps it from
+// compiling inside the package). Throwaway: delete it once it has run.
+//
+// Builds a Flowchart with a score and a speed variable, and a Block that:
+//   1. adds 5 to score                         (SetVariable)
+//   2. waits as many seconds as speed says     (Wait, duration bound to a variable)
+//   3. if score >= 10, waits a frame           (If ... End)
+
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using AtMycelia.Hyphlow;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+public static class VariableLinkedCommandsExample
+{
+    [MenuItem("Tools/Build Variable-Linked Commands Example")]
+    public static void Build()
+    {
+        var go = new GameObject("Variables Example Flowchart");
+        var flowchart = go.AddComponent<Flowchart>();
+
+        IVariable<int> score = flowchart.AddNewVariable<int>("score", 0, AccessScope.Public);
+        IVariable<float> speed = flowchart.AddNewVariable<float>("speed", 1.5f);
+
+        var block = flowchart.CreateBlock(Vector2.zero) as Block;
+        block.BlockName = "Main";
+        block.EventHandler = new GameStarted();
+
+        // 1. SetVariable: score += 5
+        var setCmd = new SetVariable();
+        var setPair = (AnyVariableAndDataPair)GetField(setCmd, "_anyVar");
+        setPair.LhsVariable = score;
+        setPair.Data.SetFor(score.ContentType);
+        setPair.Data.BoxedValue = 5;
+        SetField(setCmd, "_setOperator", SetOperator.Add);
+        block.Add(setCmd);
+        setCmd.Refresh();
+
+        // 2. Wait with its duration bound to the speed variable
+        var wait = new Wait();
+        var duration = (FloatData)GetField(wait, "_duration");
+        duration.VarRef = speed;
+        block.Add(wait);
+        wait.Refresh();
+
+        // 3. If score >= 10 ... End
+        var condition = new AnyVariableAndDataPair { LhsVariable = score };
+        condition.Data.SetFor(score.ContentType);
+        condition.Data.BoxedValue = 10;
+
+        var ifCmd = new If();
+        SetField(ifCmd, "_conditions", new List<ConditionExpression>
+        {
+            new ConditionExpression(CompareOperator.GreaterThanOrEquals, condition)
+        });
+        block.Add(ifCmd);
+        block.Add(new WaitFrames());
+        block.Add(new End());
+        ifCmd.Refresh();
+
+        flowchart.Refresh();
+
+        // Quickest check that the wiring took: unset variables read as "Error: ..."
+        foreach (ICommand cmd in block.CommandList)
+        {
+            Debug.Log($"{cmd.GetType().Name}: {cmd.GetSummary()}");
+        }
+
+        EditorUtility.SetDirty(go);
+        EditorSceneManager.MarkSceneDirty(go.scene);
+        EditorSceneManager.SaveScene(go.scene);
+    }
+
+    private static object GetField(object target, string fieldName)
+    {
+        return FindField(target, fieldName)?.GetValue(target);
+    }
+
+    private static void SetField(object target, string fieldName, object value)
+    {
+        FindField(target, fieldName)?.SetValue(target, value);
+    }
+
+    // Walks up the type hierarchy, since the field may be declared on a base class. Logs and
+    // returns null if it isn't found, which means Hyphlow renamed it: check the command's source.
+    private static FieldInfo FindField(object target, string fieldName)
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic |
+            BindingFlags.Public;
+
+        for (Type t = target.GetType(); t != null; t = t.BaseType)
+        {
+            FieldInfo field = t.GetField(fieldName, flags);
+            if (field != null)
+            {
+                return field;
+            }
+        }
+
+        Debug.LogError($"{target.GetType().Name} has no field '{fieldName}'.");
+        return null;
+    }
+}

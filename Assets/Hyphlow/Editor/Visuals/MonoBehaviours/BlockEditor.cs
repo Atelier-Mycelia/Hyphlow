@@ -62,7 +62,17 @@ namespace AtMycelia.Hyphlow.EditorExt
 				return;
 			}
 
-			var targetBlock = target as Block;
+			List<string> callerNames = FindCallerNames(target as Block);
+
+			_callersString = callerNames.Count > 0 ? string.Join("\n", callerNames) : "None";
+		}
+
+		/// <summary>
+		/// Lists what may call the given Block: MonoBehaviours (which include the legacy
+		/// Commands), and the plain C# Commands inside each Block, which no component scan sees.
+		/// </summary>
+		public static List<string> FindCallerNames(Block targetBlock)
+		{
 			var monoBehaviours = FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None);
 			var callerNames = new List<string>();
 
@@ -73,9 +83,29 @@ namespace AtMycelia.Hyphlow.EditorExt
 				{
 					callerNames.Add(blockCaller.LocationIdentifier);
 				}
+
+				if (monoBehaviours[i] is Block block)
+				{
+					AddHyphommandCallers(block, targetBlock, callerNames);
+				}
 			}
 
-			_callersString = callerNames.Count > 0 ? string.Join("\n", callerNames) : "None";
+			return callerNames;
+		}
+
+		private static void AddHyphommandCallers(Block block, Block targetBlock, List<string> callerNames)
+		{
+			IReadOnlyList<ICommand> commands = block.Commands;
+			for (int i = 0; i < commands.Count; i++)
+			{
+				// Legacy Commands are MonoBehaviours, so the caller scan has them already.
+				if (commands[i] is Hyphommand hyphommand &&
+					hyphommand is IBlockCaller blockCaller &&
+					blockCaller.MayCallBlock(targetBlock))
+				{
+					callerNames.Add(blockCaller.LocationIdentifier);
+				}
+			}
 		}
 
 		public virtual void DrawBlockName(Flowchart flowchart)
@@ -1033,6 +1063,16 @@ namespace AtMycelia.Hyphlow.EditorExt
 		private static int CompareBlocksByName(IBlock left, IBlock right)
 		{
 			return string.Compare(left.BlockName, right.BlockName, StringComparison.Ordinal);
+		}
+
+		/// <summary>
+		/// False for what the Add Command menus leave out: whatever says it's not for users, and
+		/// legacy Commands that pass the torch to a Hyphommand, which is offered under the same name.
+		/// </summary>
+		public static bool IsListedForUser(Type commandType, CommandInfoAttribute info)
+		{
+			return info.VisibleToUser &&
+				!Attribute.IsDefined(commandType, typeof(PassesTorchToAttribute), inherit: false);
 		}
 
 		public static IList<KeyValuePair<Type, CommandInfoAttribute>> GetFilteredCommandInfoAttribute(IList<Type> menuTypes)

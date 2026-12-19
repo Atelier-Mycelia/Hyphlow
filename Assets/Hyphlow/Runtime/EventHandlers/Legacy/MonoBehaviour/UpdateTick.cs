@@ -11,6 +11,7 @@ namespace AtMycelia.Hyphlow.Legacy
                       "The block will execute every chosen Update, or FixedUpdate or LateUpdate.",
                       showInMenu: false)]
     [AddComponentMenu("")]
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.UpdateTick))]
     public class UpdateTick : EventHandler
     {
         [System.Flags]
@@ -56,5 +57,15 @@ namespace AtMycelia.Hyphlow.Legacy
                 ExecuteBlock();
             }
         }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphandler successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.UpdateTick)successor;
+            // The values of the two enums match, here and in the other handlers
+            next._fireOn = (AtMycelia.Hyphlow.UpdateTick.UpdateMessageFlags)(int)_fireOn;
+        }
+#endif
     }
 }

@@ -1,0 +1,98 @@
+using UnityEngine.Serialization;
+using UnityEngine;
+
+using UnityEngine.Scripting.APIUpdating;
+
+namespace AtMycelia.Hyphlow.Legacy
+{
+    /// <summary>
+    /// Command to execute and store the result of a float to int conversion
+    /// </summary>
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.ToInt))]
+    [CommandInfo("Math",
+                 "ToInt",
+                 "Command to execute and store the result of a float to int conversion")]
+    [AddComponentMenu("")]
+[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
+    public class ToInt : Command
+    {
+        public enum Mode
+        {
+            RoundToInt,
+            FloorToInt,
+            CeilToInt,
+        }
+
+
+        [Tooltip("To integer mode; round, floor or ceil.")]
+        [SerializeField]
+[FormerlySerializedAs("function")]
+        protected Mode function = Mode.RoundToInt;
+
+        [Tooltip("Value to be passed in to the function.")]
+        [SerializeField]
+[FormerlySerializedAs("inValue")]
+        protected FloatData inValue;
+
+        [Tooltip("Where the result of the function is stored.")]
+        [SerializeField]
+[FormerlySerializedAs("outValue")]
+        protected IntegerData outValue;
+
+        protected override void RefreshVariableDataCache()
+        {
+            base.RefreshVariableDataCache();
+            _variableDataCache.Add(inValue);
+            _variableDataCache.Add(outValue);
+        }
+
+        public override void OnEnter()
+        {
+            switch (function)
+            {
+            case Mode.RoundToInt:
+                outValue.Value = Mathf.RoundToInt(inValue.Value);
+                break;
+            case Mode.FloorToInt:
+                outValue.Value = Mathf.FloorToInt(inValue.Value);
+                break;
+            case Mode.CeilToInt:
+                outValue.Value = Mathf.CeilToInt(inValue.Value);
+                break;
+            default:
+                break;
+            }
+
+            Continue();
+        }
+
+        public override string GetSummary()
+        {
+            return function.ToString() + 
+                   " in: " + (inValue.floatRef != null ? inValue.floatRef.Key : inValue.Value.ToString()) + 
+                   ", out: " + (outValue.integerRef != null ? outValue.integerRef.Key : outValue.Value.ToString()); ;
+        }
+
+        public override Color GetButtonColor()
+        {
+            return CommandColors.Flow;
+        }
+
+        public override bool HasReference(IVariable variable)
+        {
+            return ReferenceEquals(variable, inValue.VarRef) || 
+                ReferenceEquals(variable, outValue.VarRef);
+        }
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphommand successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.ToInt)successor;
+            next._inValue = inValue;
+            next._outValue = outValue;
+            next._function = (AtMycelia.Hyphlow.ToInt.Mode)(int)function;
+        }
+#endif
+    }
+}

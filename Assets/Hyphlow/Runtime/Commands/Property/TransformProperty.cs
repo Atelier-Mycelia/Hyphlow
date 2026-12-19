@@ -1,19 +1,17 @@
+using System;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
-using UnityEngine.Serialization;
-using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
 	/// <summary>
 	/// Get or Set a property of a Transform component
 	/// </summary>
+	[Serializable]
 	[CommandInfo("Property",
 				 "Transform",
-				 "Get or Set a property of a Transform component")]
-	[AddComponentMenu("")]
-	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-	public class TransformProperty : BaseInOutProperty
+				 "Get or Set a property of a Transform component",
+				 priority: 1)]
+	public class TransformProperty : InOutPropertyHyphommand
 	{
 		// Serialized by value, in Fungus's order. Only append.
 		public enum Property
@@ -40,29 +38,16 @@ namespace AtMycelia.Hyphlow
 		}
 
 		[SerializeField]
-		[FormerlySerializedAs("property")]
-		protected Property _property = Property.Position;
+		protected internal Property _property = Property.Position;
 
 		[SerializeField]
-		[FormerlySerializedAs("transformData")]
-		protected TransformData _transformData = new TransformData();
+		protected internal TransformData _transformData = new TransformData();
 
-		// Unlike the other commands' _inOutRef, this kept the name it had before
-		// BaseInOutProperty, so that scenes saved since then still load it.
 		[Tooltip("Variable to read the new value from (Set), or to put the current value into (Get)")]
 		[SerializeField]
 		[ContentTypeConstraint(typeof(Vector3), typeof(Vector4), typeof(Quaternion), typeof(Transform),
 			typeof(Matrix4x4), typeof(int), typeof(bool))]
-		protected VariableReference _inOutVar = new VariableReference();
-
-		// Where this kept the legacy in/out Variable until BaseInOutProperty. The base class's
-		// field can't take this name over: saved data that has _inOutVar too would load
-		// nothing into it.
-		[SerializeField]
-		[HideInInspector]
-		[FormerlySerializedAs("inOutVarOld")]
-		[FormerlySerializedAs("_inOutVarOld")]
-		protected Variable _oldInOutVarOfTransform;
+		protected internal VariableReference _inOutVar = new VariableReference();
 
 		protected override VariableReference InOutRef => _inOutVar;
 		protected override VariableData TargetData => _transformData;
@@ -162,17 +147,6 @@ namespace AtMycelia.Hyphlow
 				case Property.Rotation: target.rotation = (Quaternion)value; break;
 				case Property.LocalRotation: target.localRotation = (Quaternion)value; break;
 			}
-		}
-
-		public override void UpgradeLegacyData()
-		{
-			if (_oldInOutVarOfTransform != null)
-			{
-				_oldInOutVar = _oldInOutVarOfTransform;
-				_oldInOutVarOfTransform = null;
-			}
-
-			base.UpgradeLegacyData();
 		}
 	}
 }

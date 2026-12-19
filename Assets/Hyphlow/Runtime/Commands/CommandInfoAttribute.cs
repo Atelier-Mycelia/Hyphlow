@@ -3,7 +3,7 @@ using System;
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
-    /// Attribute class for Fungus commands.
+    /// Attribute class for Hyphlow commands.
     /// </summary>
     /// 
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = true)]

@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 ## Purpose
-Hyphlow ("Alchemic Logic Engine", package `com.ateliermycelia.hyphlow`, v0.7.x, open beta) is the
+Hyphlow ("Alchemic Logic Engine", package `com.ateliermycelia.hyphlow`, v0.8.x, open beta) is the
 successor to the visual scripting system of [Fungus](https://github.com/snozbot/fungus/). It is
 **not a drop-in replacement**: the core keeps Fungus's workflow (Flowchart → Blocks → Commands, Event
 Handlers, Variables) but modernizes the architecture and editor. Dialogue, localization, etc. are meant to
@@ -29,7 +29,7 @@ care) because users migrate existing Fungus/Amanita projects.
 
 ## Unity / packages
 - Unity 2022.3.30f1 minimum and Unity 6 (6000.0.67f1) both supported – avoid APIs unavailable in 2022.3. Project uses URP + Input System + TextMeshPro.
-- Atelier Mycelia dependencies (Git UPM packages, see `Packages/manifest.json`): **CommonLib** (`AtMycelia.Common.*`; utilities, signals, `RootBootstrapper`), **HyphaTween**, **Myceliarium** (editor "control panel" framework). Sibling checkouts of these live in `E:\Github\_AtelierMycelia\`. Also `com.coplaydev.unity-mcp` (Unity MCP) is installed for editor automation.
+- Atelier Mycelia dependencies (Git UPM packages, see `Packages/manifest.json`): **CommonLib** (`AtMycelia.Common.*`; utilities, signals, `RootBootstrapper`), **HyphaTween**, **Myceliarium** (editor "control panel" framework). Sibling checkouts of these live in `E:\Github\_AtelierMycelia\`. Release tags are `v{version}` (e.g. `v0.8.0`), with no suffix; the `...Dev` tags the dev project's manifest pins are for development only. Hyphlow itself needs no particular render pipeline (the samples, which are meant to become a separate package, may). Also `com.coplaydev.unity-mcp` (Unity MCP) is installed for editor automation.
 - The shippable package is **only `Assets/Hyphlow`** (has `package.json`). Everything else in the repo is dev scaffolding.
 
 ## Repository layout
@@ -39,6 +39,7 @@ Assets/Hyphlow/                 UPM package root
   Runtime/                        Flowchart, Block, Command, EventHandler, Variables, Signals, System
   Editor/                         AtMycelia.Hyphlow.Editor.asmdef (Editor-only)
   Resources/{Editor,Runtime}      UXML/USS, icons, manager prefab, HyphlowStandard_IA.inputactions
+  Skills~/                        Agent Skills for people using Hyphlow in their own projects (the `~` hides it from Unity). Not for working on Hyphlow itself; those live in .claude/skills
 Assets/Tests/                   HyphlowTests.asmdef (Editor), PlayMode/ (AmanitaPlayModeTests.asmdef), Editor/ (HyphlowEditorTests.asmdef)
 Assets/HyphlowSamples/          Sample scenes (Conditions, HyphaTween, Playground, PreTitleScreen)
 Assets/_DevOnlyTools/           Internal migration/cleanup helpers – not shipped

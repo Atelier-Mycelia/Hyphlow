@@ -1,19 +1,16 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
-using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
 	/// <summary>
 	/// Get or Set a property of a Sprite component
 	/// </summary>
+	[Serializable]
 	[CommandInfo("Property",
 				 "Sprite",
-				 "Get or Set a property of a Sprite component")]
-	[AddComponentMenu("")]
-	[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-	public class SpriteProperty : BaseInOutProperty
+				 "Get or Set a property of a Sprite component", priority: 1)]
+	public class SpriteProperty : InOutPropertyHyphommand
 	{
 		// Serialized by value, in Fungus's order. Only append.
 		public enum Property
@@ -26,23 +23,15 @@ namespace AtMycelia.Hyphlow
 		}
 
 		[SerializeField]
-		[FormerlySerializedAs("property")]
-		protected Property _property;
+		protected internal Property _property;
 
 		[SerializeField]
-		protected SpriteData _spriteData = new SpriteData();
+		protected internal SpriteData _spriteData = new SpriteData();
 
 		[Tooltip("Variable to put the current value into")]
 		[SerializeField]
 		[ContentTypeConstraint(typeof(float), typeof(Vector2), typeof(Vector4), typeof(bool))]
-		protected VariableReference _inOutRef = new VariableReference();
-
-		// Used to be the target, as a legacy Variable component
-		[SerializeField]
-		[HideInInspector]
-		[FormerlySerializedAs("spriteVar")]
-		[FormerlySerializedAs("_spriteVar")]
-		protected SpriteVariable _oldSpriteVar;
+		protected internal VariableReference _inOutRef = new VariableReference();
 
 		protected override VariableReference InOutRef => _inOutRef;
 		protected override VariableData TargetData => _spriteData;
@@ -82,12 +71,6 @@ namespace AtMycelia.Hyphlow
 
 		protected override void WriteProperty(object value)
 		{
-		}
-
-		public override void UpgradeLegacyData()
-		{
-			base.UpgradeLegacyData();
-			CarryOldTarget(ref _oldSpriteVar);
 		}
 	}
 }

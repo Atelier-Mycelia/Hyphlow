@@ -1,19 +1,16 @@
+using System;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
-using UnityEngine.Serialization;
-using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Get or Set a property of a Collider2D component
     /// </summary>
+    [Serializable]
     [CommandInfo("Property",
                  "Collider2D",
-                 "Get or Set a property of a Collider2D component")]
-    [AddComponentMenu("")]
-    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Collider2DProperty : BaseInOutProperty
+                 "Get or Set a property of a Collider2D component", priority: 1)]
+    public class Collider2DProperty : InOutPropertyHyphommand
     {
         // Serialized by value, in Fungus's order. Only append.
         public enum Property
@@ -30,18 +27,16 @@ namespace AtMycelia.Hyphlow
         }
 
         [SerializeField]
-        [FormerlySerializedAs("property")]
-        protected Property _property;
+        protected internal Property _property;
 
         [SerializeField]
-        [FormerlySerializedAs("collider2DData")]
-        protected ColliderTwoDData _collider2DData = new ColliderTwoDData();
+        protected internal ColliderTwoDData _collider2DData = new ColliderTwoDData();
 
         [Tooltip("Variable to read the new value from (Set), or to put the current value into (Get)")]
         [SerializeField]
         [ContentTypeConstraint(typeof(float), typeof(bool), typeof(int), typeof(Vector2),
             typeof(Rigidbody2D))]
-        protected VariableReference _inOutRef = new VariableReference();
+        protected internal VariableReference _inOutRef = new VariableReference();
 
         protected override VariableReference InOutRef => _inOutRef;
         protected override VariableData TargetData => _collider2DData;

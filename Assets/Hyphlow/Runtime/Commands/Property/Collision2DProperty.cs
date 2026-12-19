@@ -1,7 +1,5 @@
+using System;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
-using UnityEngine.Serialization;
-using Type = System.Type;
 
 namespace AtMycelia.Hyphlow
 {
@@ -9,12 +7,11 @@ namespace AtMycelia.Hyphlow
     /// Get a property of a Collision2D, such as the one a Collision event handler puts into a
     /// variable
     /// </summary>
+    [Serializable]
     [CommandInfo("Property",
                  "Collision2D",
-                 "Get or Set a property of a Collision2D component")]
-    [AddComponentMenu("")]
-    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Collision2DProperty : BaseInOutProperty
+                 "Get or Set a property of a Collision2D component", priority: 1)]
+    public class Collision2DProperty : InOutPropertyHyphommand
     {
         // Serialized by value, in Fungus's order. Only append.
         public enum Property
@@ -31,23 +28,16 @@ namespace AtMycelia.Hyphlow
         }
 
         [SerializeField]
-        [FormerlySerializedAs("property")]
-        protected Property _property;
+        protected internal Property _property;
 
         [SerializeField]
-        protected Collision2DData _collision2DData = new Collision2DData();
+        protected internal Collision2DData _collision2DData = new Collision2DData();
 
         [Tooltip("Variable to put the current value into")]
         [SerializeField]
         [ContentTypeConstraint(typeof(Collider2D), typeof(Rigidbody2D), typeof(Transform),
             typeof(GameObject), typeof(Vector2), typeof(bool), typeof(int))]
-        protected VariableReference _inOutRef = new VariableReference();
-
-        // Used to be the target, as a legacy Variable component
-        [SerializeField]
-        [HideInInspector]
-        [FormerlySerializedAs("collision2DVar")]
-        protected Collision2DVariable _oldCollision2DVar;
+        protected internal VariableReference _inOutRef = new VariableReference();
 
         protected override VariableReference InOutRef => _inOutRef;
         protected override VariableData TargetData => _collision2DData;
@@ -103,12 +93,6 @@ namespace AtMycelia.Hyphlow
         public override Color GetButtonColor()
         {
             return CommandColors.Physics;
-        }
-
-        public override void UpgradeLegacyData()
-        {
-            base.UpgradeLegacyData();
-            CarryOldTarget(ref _oldCollision2DVar);
         }
     }
 }

@@ -45,7 +45,7 @@ namespace VScriptingTests.FlowchartLifecycle
             var block = _flowchart.CreateBlock(Vector2.zero) as Block;
 
             // A Block with no Commands refuses to execute, so give it something harmless to run
-            Label label = _fcHolder.AddComponent<Label>();
+            AtMycelia.Hyphlow.Legacy.Label label = _fcHolder.AddComponent<AtMycelia.Hyphlow.Legacy.Label>();
             block.Add(label, triggerSignals: false);
             block.ExecStarted += _ => _execStartedCount++;
             block.EventHandler = new UpdateTick();

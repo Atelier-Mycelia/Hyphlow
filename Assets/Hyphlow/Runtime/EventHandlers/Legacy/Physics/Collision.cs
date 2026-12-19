@@ -13,6 +13,7 @@ namespace AtMycelia.Hyphlow.Legacy
                       "The block will execute when a 2d or 3d physics collision matching some basic conditions is met.",
                       showInMenu: false)]
     [AddComponentMenu("")]
+    [PassesTorchTo(typeof(AtMycelia.Hyphlow.Collision))]
     public class Collision : BasePhysicsEventHandler
     {
         [Tooltip("Optional variable to store the collision that caused the collision to occur.")]
@@ -113,10 +114,10 @@ namespace AtMycelia.Hyphlow.Legacy
             _notifier = toAttachTo.GetOrAddComponent<PhysicsEventNotifier>();
         }
 
-        protected override void OnAfterDeserializeBackwardsCompat()
+        public override void UpgradeLegacyData()
         {
-            base.OnAfterDeserializeBackwardsCompat();
-            if (collisionVar != null)
+            base.UpgradeLegacyData();
+            if (Variable.CanBeLinkedTo(collisionVar))
             {
                 _collisionVar.Variable = collisionVar;
                 collisionVar = null;
@@ -126,5 +127,18 @@ namespace AtMycelia.Hyphlow.Legacy
 
         [SerializeField] [HideInInspector] [FormerlySerializedAs("collisionVar")]
 protected CollisionVariable collisionVar;
+
+#if UNITY_EDITOR
+        protected override void FillSuccessor(Hyphandler successor)
+        {
+            base.FillSuccessor(successor);
+            var next = (AtMycelia.Hyphlow.Collision)successor;
+            next._output = _collisionVar;
+            if (collisionVar != null)
+            {
+                WarnAboutUnlinkable(collisionVar);
+            }
+        }
+#endif
     }
 }

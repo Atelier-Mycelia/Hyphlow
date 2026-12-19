@@ -1,21 +1,19 @@
-﻿using UnityEngine;
-using UnityEngine.Serialization;
+using System;
+using UnityEngine;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Stop velocity and angular velocity on a Rigidbody2D
     /// </summary>
+    [Serializable]
     [CommandInfo("Physics/Rigidbody2D",
                  "StopMotion2D",
-                 "Stop velocity and angular velocity on a Rigidbody2D")]
-    [AddComponentMenu("")]
-    public class StopMotionRigidBody2D : Command
+                 "Stop velocity and angular velocity on a Rigidbody2D",
+                 priority: 1)]
+    public class StopMotionRigidBody2D : Hyphommand
     {
-        [SerializeField]
-        [FormerlySerializedAs("rb")]
-        protected RigidbodyTwoDData _rb;
-
+        // Serialized by value, in Fungus's order. Only append.
         public enum Motion
         {
             Velocity,
@@ -23,92 +21,54 @@ namespace AtMycelia.Hyphlow
             AngularAndLinearVelocity
         }
 
-        [SerializeField]
-        [FormerlySerializedAs("motionToStop")]
-        protected Motion _motionToStop = Motion.AngularAndLinearVelocity;
+        [SerializeField] protected internal RigidbodyTwoDData _rb = new RigidbodyTwoDData();
+
+        [SerializeField] protected internal Motion _motionToStop = Motion.AngularAndLinearVelocity;
+
+        protected override void RefreshVariableDataCache()
+        {
+            base.RefreshVariableDataCache();
+            _variableDataCache.Add(_rb);
+        }
 
         public override void OnEnter()
         {
-            switch (_motionToStop)
+            base.OnEnter();
+            Rigidbody2D body = _rb.Value;
+            if (body == null)
             {
-                case Motion.Velocity:
-                    Velocity = Vector2.zero;
-                    break;
-                case Motion.AngularVelocity:
-                    AngularVelocity = 0;
-                    break;
-                case Motion.AngularAndLinearVelocity:
-                    AngularVelocity = 0;
-                    Velocity = Vector2.zero;
-                    break;
-                default:
-                    break;
+                Debug.LogError($"{LocationIdentifier}: No Rigidbody2D to stop.");
+                Continue();
+                return;
+            }
+
+            if (_motionToStop != Motion.AngularVelocity)
+            {
+#if UNITY_6000_0_OR_NEWER
+                body.linearVelocity = Vector2.zero;
+#else
+                body.velocity = Vector2.zero;
+#endif
+            }
+
+            if (_motionToStop != Motion.Velocity)
+            {
+                body.angularVelocity = 0;
             }
 
             Continue();
         }
 
-        private Vector2 Velocity
-        {
-            get
-            {
-                #if UNITY_6000
-                    return _rb.Value.linearVelocity;
-                #else
-                    return _rb.Value.velocity;
-                #endif
-            }
-            set
-            {
-                #if UNITY_6000
-                    _rb.Value.linearVelocity = value;
-                #else
-                    _rb.Value.velocity = value;
-                #endif
-            }
-        }
-
-        private float AngularVelocity
-        {
-            get => _rb.Value.angularVelocity;
-            set => _rb.Value.angularVelocity = value;
-        }
-
         public override string GetSummary()
         {
-            string result;
-            bool weHaveRb = _rb.rigidbody2DRef != null;
-            if (!weHaveRb)
+            if (_rb.VarRef != null)
             {
-                result = "Error: No Rigidbody2D referenced";
-            }
-            else
-            {
-                result = $"{_motionToStop} on {GetRbTwoDSummary()}";
-            }
-            return _motionToStop.ToString();
-        }
-
-        private string GetRbTwoDSummary()
-        {
-            string result;
-            if (_rb.rigidbody2DRef == null)
-            {
-                result = "No Rigidbody2D referenced";
-            }
-            else
-            {
-                if (_rb.RepresentingVar)
-                {
-                    result = $"{_rb.VarRef.Key}";
-                }
-                else
-                {
-                    result = $"{_rb.Value.name}"; 
-                }
+                return $"{_motionToStop} on {_rb.VarRef.Key}";
             }
 
-            return result;
+            return _rb.Value != null ?
+                $"{_motionToStop} on {_rb.Value.name}" :
+                "Error: No Rigidbody2D referenced";
         }
 
         public override Color GetButtonColor()
@@ -118,11 +78,7 @@ namespace AtMycelia.Hyphlow
 
         public override bool HasReference(IVariable variable)
         {
-            if (ReferenceEquals(_rb.rigidbody2DRef, variable))
-                return true;
-
-            return false;
+            return ReferenceEquals(_rb.VarRef, variable) || base.HasReference(variable);
         }
-
     }
 }
