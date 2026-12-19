@@ -1,7 +1,6 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
-
-using UnityEngine.Scripting.APIUpdating;
-using UnityEngine.Serialization;
 
 namespace AtMycelia.Hyphlow
 {
@@ -21,31 +20,33 @@ namespace AtMycelia.Hyphlow
     /// <summary>
     /// Writes a log message to the debug console.
     /// </summary>
-    [CommandInfo("Scripting", 
-                 "Debug Log", 
-                 "Writes a log message to the debug console.")]
-    [AddComponentMenu("")]
-    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class DebugLog : Command 
+    [Serializable]
+    [CommandInfo("Scripting",
+                 "Debug Log",
+                 "Writes a log message to the debug console.",
+                 priority: 1)]
+    public class DebugLog : Hyphommand
     {
         [Tooltip("Display type of debug log info")]
-        [FormerlySerializedAs("logType")]
-        [SerializeField] protected DebugLogType _logType;
+        [SerializeField] protected internal DebugLogType _logType;
 
         [Tooltip("Text to write to the debug log. Supports variable substitution, e.g. {$Myvar}")]
-        [FormerlySerializedAs("logMessage")]
-        [SerializeField] protected StringDataMulti _logMessage = new StringDataMulti();
+        [SerializeField] protected internal StringDataMulti _logMessage = new StringDataMulti();
 
-        #region Public members
+        protected override void RefreshVariableDataCache()
+        {
+            base.RefreshVariableDataCache();
+            _variableDataCache.Add(_logMessage);
+        }
 
         public override void OnEnter()
         {
-            var flowchart = GetFlowchart();
+            base.OnEnter();
             string message = _logMessage.Value;
-
+            Flowchart flowchart = GetFlowchart();
             if (flowchart != null)
             {
-                message = StringVarSubstituter.SubstituteVariables(message, flowchart);
+                message = StringVarSubstitutionService.Shared.SubstituteVariables(message, flowchart);
             }
 
             switch (_logType)
@@ -76,31 +77,23 @@ namespace AtMycelia.Hyphlow
 
         public override bool HasReference(IVariable variable)
         {
-            return ReferenceEquals(_logMessage.VarRef, variable) || base.HasReference(variable);
+            return ReferenceEquals(_logMessage.VarRef, variable) ||
+                IsSubstituted(variable) ||
+                base.HasReference(variable);
         }
 
-        #endregion
-
-        #region Editor caches
-#if UNITY_EDITOR
-        protected override void RefreshVariableCache()
+        private bool IsSubstituted(IVariable variable)
         {
-            base.RefreshVariableCache();
-            if (UnityNull.IsNullOrDestroyed(ParentBlock))
+            Flowchart flowchart = GetFlowchart();
+            if (flowchart == null)
             {
-                return;
+                return false;
             }
 
-            var fc = ParentBlock.ParentFlowchart;
-            if (fc == null)
-            {
-                return;
-            }
-
-            StringVarSubstituter.DetermineSubstitutionVariables(_logMessage.Value, fc, _referencedVariables);
+            var substituted = new List<IVariable>();
+            StringVarSubstitutionService.Shared.DetermineSubstitutionVariables(
+                _logMessage.Value, flowchart, substituted);
+            return substituted.Contains(variable);
         }
-#endif
-        #endregion Editor caches
-
     }
 }

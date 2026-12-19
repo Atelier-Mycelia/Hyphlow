@@ -1,13 +1,12 @@
-using UnityEngine.Serialization;
+using System;
 using UnityEngine;
-
 using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
-    [System.Serializable]
-[MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class FungusException : System.Exception
+    [Serializable]
+    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
+    public class FungusException : Exception
     {
         public FungusException()
         {
@@ -17,7 +16,7 @@ namespace AtMycelia.Hyphlow
         {
         }
 
-        public FungusException(string message, System.Exception inner) : base(message, inner)
+        public FungusException(string message, Exception inner) : base(message, inner)
         {
         }
 
@@ -27,35 +26,37 @@ namespace AtMycelia.Hyphlow
     }
 
     /// <summary>
-    /// Throw a Amanita.Exception
+    /// Throws a <see cref="FungusException"/>.
     /// </summary>
+    [Serializable]
     [CommandInfo("Scripting",
                  "Throw Exception",
-                 "Throw a fungus exception")]
-    [AddComponentMenu("")]
-    public class ThrowException : Command
+                 "Throw a fungus exception",
+                 priority: 1)]
+    public class ThrowException : Hyphommand
     {
-        [SerializeField]
-[FormerlySerializedAs("message")]
-        protected StringData message;
+        [SerializeField] protected internal StringData _message = new StringData("");
+
+        protected override void RefreshVariableDataCache()
+        {
+            base.RefreshVariableDataCache();
+            _variableDataCache.Add(_message);
+        }
 
         public override void OnEnter()
         {
-            throw new FungusException(LocationIdentifier + " " + message.Value);
-
-#pragma warning disable CS0162 // Unreachable code detected
-            Continue();
-#pragma warning restore CS0162 // Unreachable code detected
+            base.OnEnter();
+            throw new FungusException(LocationIdentifier + " " + _message.Value);
         }
 
         public override string GetSummary()
         {
-            return message.Value;
+            return _message.Value;
         }
 
         public override bool HasReference(IVariable variable)
         {
-            return ReferenceEquals(variable, message.VarRef) || base.HasReference(variable);
+            return ReferenceEquals(variable, _message.VarRef) || base.HasReference(variable);
         }
     }
 }

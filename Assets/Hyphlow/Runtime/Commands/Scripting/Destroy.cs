@@ -1,28 +1,23 @@
+using System;
 using UnityEngine;
-using UnityEngine.Serialization;
-
-using UnityEngine.Scripting.APIUpdating;
 
 namespace AtMycelia.Hyphlow
 {
     /// <summary>
     /// Destroys a specified game object in the scene.
     /// </summary>
+    [Serializable]
     [CommandInfo("Scripting",
                  "Destroy",
-                 "Destroys a specified game object in the scene.")]
-    [AddComponentMenu("")]
-    [ExecuteInEditMode]
-    [MovedFrom(true, sourceNamespace: "Fungus", sourceAssembly: "Fungus")]
-    public class Destroy : Command, ISerializationCallbackReceiver
+                 "Destroys a specified game object in the scene.",
+                 priority: 1)]
+    public class Destroy : Hyphommand
     {
         [Tooltip("Reference to game object to destroy")]
-        [SerializeField] protected GameObjectData _targetGameObject;
+        [SerializeField] protected internal GameObjectData _targetGameObject = new GameObjectData();
 
         [Tooltip("Optional delay given to destroy")]
-        [FormerlySerializedAs("destroyInXSeconds")]
-        [SerializeField]
-        protected FloatData _destroyInXSeconds = new FloatData(0);
+        [SerializeField] protected internal FloatData _destroyInXSeconds = new FloatData(0);
 
         protected override void RefreshVariableDataCache()
         {
@@ -31,20 +26,13 @@ namespace AtMycelia.Hyphlow
             _variableDataCache.Add(_destroyInXSeconds);
         }
 
-        #region Public members
-
         public override void OnEnter()
         {
-            if (_targetGameObject.Value != null)
+            base.OnEnter();
+            GameObject target = _targetGameObject.Value;
+            if (target != null)
             {
-                if (_destroyInXSeconds.Value != 0)
-                {
-                    Destroy(_targetGameObject, _destroyInXSeconds.Value);
-                }
-                else
-                {
-                    Destroy(_targetGameObject.Value);
-                }
+                UnityEngine.Object.Destroy(target, _destroyInXSeconds.Value);
             }
 
             Continue();
@@ -52,20 +40,17 @@ namespace AtMycelia.Hyphlow
 
         public override string GetSummary()
         {
-            string result;
             if (_targetGameObject.Value == null && !_targetGameObject.RepresentingVar)
             {
-                result = "Error: No game object selected";
+                return "Error: No game object selected";
             }
-            else
+
+            string result = _targetGameObject.RepresentingVar ?
+                _targetGameObject.VarRef.Key :
+                _targetGameObject.Value.name;
+            if (_destroyInXSeconds.Value != 0)
             {
-                result = _targetGameObject.RepresentingVar ? 
-                    $"{_targetGameObject.VarRef.Key}" : 
-                    $"{_targetGameObject.Value.name}";
-                if (_destroyInXSeconds.Value != 0)
-                {
-                    result += $" in {_destroyInXSeconds.Value} seconds";
-                }
+                result += $" in {_destroyInXSeconds.Value} seconds";
             }
 
             return result;
@@ -78,38 +63,9 @@ namespace AtMycelia.Hyphlow
 
         public override bool HasReference(IVariable variable)
         {
-            if (ReferenceEquals(_targetGameObject.VarRef, variable) || ReferenceEquals(_destroyInXSeconds.VarRef, variable))
-                return true;
-
-            return false;
+            return ReferenceEquals(_targetGameObject.VarRef, variable) ||
+                ReferenceEquals(_destroyInXSeconds.VarRef, variable) ||
+                base.HasReference(variable);
         }
-
-        protected virtual void OnDestroy()
-        {
-            CancelInvoke();
-            StopAllCoroutines();
-        }
-
-        #endregion
-
-        #region Backwards compatibility
-
-
-        public override void UpgradeLegacyData()
-        {
-            base.UpgradeLegacyData();
-            _destroyInXSeconds ??= new FloatData(0);
-            if (targetGameObjectOLD != null)
-            {
-                _targetGameObject.Value = targetGameObjectOLD;
-                targetGameObjectOLD = null;
-            }
-        }
-
-        [HideInInspector][FormerlySerializedAs("targetGameObject")] public GameObject targetGameObjectOLD;
-
-
-
-        #endregion
     }
 }
