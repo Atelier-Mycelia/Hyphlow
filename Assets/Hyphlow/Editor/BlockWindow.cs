@@ -76,10 +76,17 @@ namespace AtMycelia.Hyphlow.EditorExt
         private SerializedObject _serialized;
 
         /// <summary>
-        /// Null when nothing is selected.
+        /// Null unless exactly one Command is selected.
         /// </summary>
-        public ICommand SelectedCommand => _selectedCommand;
-        private ICommand _selectedCommand;
+        public ICommand SelectedCommand => _selected.Count == 1 ?
+            _selected[0] :
+            null;
+
+        /// <summary>
+        /// In the order they're in on the Block.
+        /// </summary>
+        public IReadOnlyList<ICommand> SelectedCommands => _selected;
+        private readonly List<ICommand> _selected = new List<ICommand>();
 
         protected virtual void OnEnable()
         {
@@ -161,6 +168,7 @@ namespace AtMycelia.Hyphlow.EditorExt
             _commandNameLabel = _root.Q<UitkLabel>("CommandNameLabel");
             _commandHelpLabel = _root.Q<UitkLabel>("CommandHelpLabel");
             _inputHolderSlot = _root.Q("InputHolderSlot");
+            _noSelectionLabel = _root.Q<UitkLabel>("NoSelectionLabel");
             _commandList = _root.Q<ListView>("CommandList");
             _itemIdLabel = _root.Q<UitkLabel>("ItemIdLabel");
             _addButton = _root.Q<Button>("AddButton");
@@ -181,6 +189,7 @@ namespace AtMycelia.Hyphlow.EditorExt
         private UitkLabel _commandNameLabel;
         private UitkLabel _commandHelpLabel;
         private VisualElement _inputHolderSlot;
+        private UitkLabel _noSelectionLabel;
         private ListView _commandList;
         private UitkLabel _itemIdLabel;
         private Button _addButton;
@@ -271,7 +280,7 @@ namespace AtMycelia.Hyphlow.EditorExt
                 titleContent = new GUIContent("Block Window");
                 _rows.Clear();
                 _commandList.Rebuild();
-                ShowCommandInInspector(null);
+                ShowSelectionInInspector();
                 ShowTrigger();
                 return;
             }
@@ -365,6 +374,8 @@ namespace AtMycelia.Hyphlow.EditorExt
             _commandList.itemIndexChanged += OnCommandReordered;
             _commandList.AddManipulator(new ContextualMenuManipulator(BuildContextMenu));
             _commandList.RegisterCallback<KeyDownEvent>(OnListKeyDown);
+            _commandList.RegisterCallback<ValidateCommandEvent>(OnValidateListCommand);
+            _commandList.RegisterCallback<ExecuteCommandEvent>(OnExecuteListCommand);
 
             // Executing commands change while playing, and nothing tells the list
             _commandList.schedule.Execute(RefreshWhileExecuting).Every(250);
@@ -378,10 +389,12 @@ namespace AtMycelia.Hyphlow.EditorExt
             }
         }
 
-        private void RefreshRows()
+        /// <param name="rebuild">
+        /// False while the list is in the middle of reordering itself, which it keeps its own
+        /// track of the selection through.
+        /// </param>
+        private void RefreshRows(bool rebuild = true)
         {
-            ICommand selected = _selectedCommand;
-
             _rows.Clear();
             if (_block != null)
             {
@@ -395,19 +408,45 @@ namespace AtMycelia.Hyphlow.EditorExt
                 }
             }
 
+            if (!rebuild)
+            {
+                _commandList.RefreshItems();
+                SortByRow(_selected);
+                return;
+            }
+
             _commandList.Rebuild();
 
-            int selectedIndex = selected != null ?
-                IndexOfReference(_rows, selected) :
-                -1;
-            if (selectedIndex >= 0)
+            // Keeps whichever of the selected Commands are still there
+            var stillThere = new List<ICommand>(_selected);
+            stillThere.RemoveAll(command => IndexOfReference(_rows, command) < 0);
+            SortByRow(stillThere);
+            _commandList.SetSelectionWithoutNotify(RowsOf(stillThere));
+            if (stillThere.Count != _selected.Count)
             {
-                _commandList.SetSelectionWithoutNotify(new[] { selectedIndex });
+                SetSelected(stillThere);
             }
-            else if (selected != null)
+        }
+
+        private void SortByRow(List<ICommand> commands)
+        {
+            commands.Sort((first, second) =>
+                IndexOfReference(_rows, first).CompareTo(IndexOfReference(_rows, second)));
+        }
+
+        private List<int> RowsOf(IReadOnlyList<ICommand> commands)
+        {
+            var result = new List<int>();
+            for (int i = 0; i < commands.Count; i++)
             {
-                ClearSelection();
+                int row = IndexOfReference(_rows, commands[i]);
+                if (row >= 0)
+                {
+                    result.Add(row);
+                }
             }
+
+            return result;
         }
 
         private static int IndexOfReference(List<ICommand> commands, ICommand toFind)
@@ -425,9 +464,24 @@ namespace AtMycelia.Hyphlow.EditorExt
 
         private VisualElement MakeEntry()
         {
-            return _entryTemplate != null ?
+            VisualElement entry = _entryTemplate != null ?
                 _entryTemplate.CloneTree() :
                 new UitkLabel("No entry template");
+            LetClicksThrough(entry);
+            return entry;
+        }
+
+        // Text fields take the clicks on them for themselves, so the row never got selected
+        private static void LetClicksThrough(VisualElement entry)
+        {
+            entry.Query<TextField>().ForEach(field =>
+            {
+                field.Query<VisualElement>().ForEach(part =>
+                {
+                    part.pickingMode = PickingMode.Ignore;
+                    part.focusable = false;
+                });
+            });
         }
 
         private const float _indentStep = 16f;
@@ -491,40 +545,52 @@ namespace AtMycelia.Hyphlow.EditorExt
 
         private void OnSelectionChanged(IEnumerable<object> selection)
         {
-            ICommand selected = null;
+            var selected = new List<ICommand>();
             foreach (object item in selection)
             {
-                selected = item as ICommand;
-                break;
+                if (item is ICommand command)
+                {
+                    selected.Add(command);
+                }
             }
 
+            SortByRow(selected);
             SetSelected(selected);
         }
 
-        private void SetSelected(ICommand selected)
+        private void SetSelected(List<ICommand> selected)
         {
-            ShowCommandInInspector(selected);
+            ICommand previous = SelectedCommand;
+            _selected.Clear();
+            _selected.AddRange(selected);
 
-            ICommand previous = _selectedCommand;
-            _selectedCommand = selected;
+            ShowSelectionInInspector();
             UpdateButtonStates();
-            BlockWindowSignals.CommandSelectionChanged(this, previous, _selectedCommand);
+            BlockWindowSignals.CommandSelectionChanged(this, previous, SelectedCommand);
         }
 
         private void ClearSelection()
         {
             _commandList?.ClearSelection();
-            if (_selectedCommand != null)
+            if (_selected.Count > 0)
             {
-                SetSelected(null);
+                SetSelected(new List<ICommand>());
             }
         }
 
-        private void ShowCommandInInspector(ICommand command)
+        private void ShowSelectionInInspector()
         {
+            ICommand command = SelectedCommand;
             _root.EnableInClassList("block-window--no-selection", command == null);
             _inputHolderSlot?.Clear();
             DisposeLegacyEditor();
+
+            if (_noSelectionLabel != null)
+            {
+                _noSelectionLabel.text = _selected.Count > 1 ?
+                    $"{_selected.Count} Commands selected." :
+                    "Select a Command to edit it.";
+            }
 
             if (command == null)
             {
@@ -616,12 +682,12 @@ namespace AtMycelia.Hyphlow.EditorExt
 
         private void DrawHyphommandFields()
         {
-            if (_serialized == null || _serialized.targetObject == null || _selectedCommand == null)
+            if (_serialized == null || _serialized.targetObject == null || SelectedCommand == null)
             {
                 return;
             }
 
-            int slot = HyphommandSlotOf(_selectedCommand);
+            int slot = HyphommandSlotOf(SelectedCommand);
             _serialized.Update();
             SerializedProperty list = _serialized.FindProperty("_hyphommands");
             bool slotExists = slot >= 0 && list != null && slot < list.arraySize;
@@ -664,7 +730,7 @@ namespace AtMycelia.Hyphlow.EditorExt
 
         private void DrawChildren(SerializedProperty parent)
         {
-            var command = _selectedCommand as Hyphommand;
+            var command = SelectedCommand as Hyphommand;
             SerializedProperty end = parent.GetEndProperty();
             SerializedProperty child = parent.Copy();
             bool enterChildren = true;
