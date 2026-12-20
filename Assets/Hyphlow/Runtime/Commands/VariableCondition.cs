@@ -47,6 +47,8 @@ namespace AtMycelia.Hyphlow
             {
                 _conditions.Add(new ConditionExpression());
             }
+
+            ConditionExpression.SeparateSharedData(_conditions);
         }
 
         protected override bool EvaluateCondition()

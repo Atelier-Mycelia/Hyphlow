@@ -178,6 +178,20 @@ namespace AtMycelia.Hyphlow
             return _data != null && ReferenceEquals(_data, other?._data);
         }
 
+        /// <summary>
+        /// If this holds the very same data object as the other one, swaps it for a copy.
+        /// </summary>
+        internal void SeparateFrom(AnyVariableData other)
+        {
+            if (!SharesDataWith(other))
+            {
+                return;
+            }
+
+            string asJson = JsonUtility.ToJson(_data);
+            _data = (IVariableData)JsonUtility.FromJson(asJson, _data.GetType());
+        }
+
         public bool HasReference(IVariable var)
         {
             bool result = false;
