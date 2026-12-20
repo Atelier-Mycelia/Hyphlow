@@ -168,9 +168,8 @@ namespace AtMycelia.Hyphlow.EditorExt
             });
             Wire(_applyButton, Apply);
 
-            // Command copying comes later; the clipboard doesn't know POCO commands yet
-            _copyButton?.SetEnabled(false);
-            _pasteButton?.SetEnabled(false);
+            Wire(_copyButton, CopySelected);
+            Wire(_pasteButton, Paste);
 
             void Wire(Button button, Action onClick)
             {
@@ -184,7 +183,9 @@ namespace AtMycelia.Hyphlow.EditorExt
         private void UpdateButtonStates()
         {
             _applyButton?.SetEnabled(hasUnsavedChanges);
-            _deleteButton?.SetEnabled(_selectedCommand != null);
+            _deleteButton?.SetEnabled(_selected.Count > 0);
+            _copyButton?.SetEnabled(_selected.Count > 0);
+            _pasteButton?.SetEnabled(_block != null && BlockWindowClipboard.instance.HasCommands);
             _addButton?.SetEnabled(_block != null);
         }
 
@@ -237,7 +238,7 @@ namespace AtMycelia.Hyphlow.EditorExt
         /// <summary>
         /// Runs a change to the Block with Undo recording it, then brings the window up to date.
         /// </summary>
-        private void Edit(string undoName, Action<Block> change)
+        private void Edit(string undoName, Action<Block> change, bool rebuildList = true)
         {
             if (_block == null)
             {
@@ -246,11 +247,28 @@ namespace AtMycelia.Hyphlow.EditorExt
 
             Undo.RecordObject(_block, undoName);
             change(_block);
+            UpdateIndents(_block);
             EditorUtility.SetDirty(_block);
             PrefabUtility.RecordPrefabInstancePropertyModifications(_block);
             _serialized.Update();
             RefreshPending();
-            RefreshRows();
+            RefreshRows(rebuildList);
+        }
+
+        // Adding, deleting, pasting and moving can all change what's nested inside what, and the
+        // Ifs and Ends find each other by indent
+        private static void UpdateIndents(Block block)
+        {
+            // Legacy Commands keep their own indent, so Undo has to hear about each of them
+            Command[] legacy = block.CommandList.OfType<Command>()
+                .Where(command => command != null)
+                .ToArray();
+            Undo.RecordObjects(legacy, "Update Indents");
+            block.UpdateIndentLevels();
+            foreach (Command command in legacy)
+            {
+                PrefabUtility.RecordPrefabInstancePropertyModifications(command);
+            }
         }
 
         internal void AddCommandOfType(Type commandType, int index)
@@ -283,64 +301,201 @@ namespace AtMycelia.Hyphlow.EditorExt
 
         internal void DeleteSelected()
         {
-            ICommand toDelete = _selectedCommand;
-            if (toDelete == null)
+            var toDelete = new List<ICommand>(_selected);
+            if (toDelete.Count == 0)
             {
                 return;
             }
 
-            int row = IndexOfReference(_rows, toDelete);
+            int firstRow = IndexOfReference(_rows, toDelete[0]);
             Edit("Delete Command", block =>
             {
-                block.Remove(toDelete, true);
-                if (toDelete is Command legacy)
+                foreach (ICommand command in toDelete)
                 {
-                    Undo.DestroyObjectImmediate(legacy);
+                    block.Remove(command, true);
+                    if (command is Command legacy)
+                    {
+                        Undo.DestroyObjectImmediate(legacy);
+                    }
                 }
             });
 
             ClearSelection();
             if (_rows.Count > 0)
             {
-                _commandList.SetSelection(Mathf.Min(row, _rows.Count - 1));
+                _commandList.SetSelection(Mathf.Min(firstRow, _rows.Count - 1));
             }
         }
 
+        #region Clipboard
+
+        internal void CopySelected()
+        {
+            if (_selected.Count == 0)
+            {
+                return;
+            }
+
+            _serialized.ApplyModifiedProperties();
+            foreach (ICommand command in _selected)
+            {
+                (command as IRefreshable)?.Refresh();
+            }
+
+            BlockWindowClipboard.instance.Copy(_selected);
+            UpdateButtonStates();
+            foreach (ICommand command in _selected)
+            {
+                BlockWindowSignals.CommandCopied(this, command);
+            }
+        }
+
+        internal void CutSelected()
+        {
+            foreach (ICommand command in _selected)
+            {
+                (command as IOnPreCutHandler)?.OnPreCut();
+            }
+
+            CopySelected();
+            DeleteSelected();
+        }
+
+        /// <summary>
+        /// Inserts the clipboard's Commands after the selection, or at the bottom when there is none.
+        /// </summary>
+        internal void Paste()
+        {
+            InsertCopies("Paste Command", BlockWindowClipboard.instance.Commands);
+        }
+
+        /// <summary>
+        /// Copy and paste in one, leaving the clipboard as it was.
+        /// </summary>
+        internal void DuplicateSelected()
+        {
+            InsertCopies("Duplicate Command", new List<ICommand>(_selected));
+        }
+
+        private void InsertCopies(string undoName, IReadOnlyList<ICommand> sources)
+        {
+            if (_block == null || sources.Count == 0)
+            {
+                return;
+            }
+
+            _serialized.ApplyModifiedProperties();
+            int insertAt = InsertionIndex();
+            var added = new List<ICommand>();
+            Edit(undoName, block =>
+            {
+                for (int i = 0; i < sources.Count; i++)
+                {
+                    ICommand copy = BlockWindowClipboard.Clone(sources[i], block.gameObject);
+                    int index = Mathf.Clamp(insertAt + i, 0, block.CommandList.Count);
+                    // No OnCommandAdded: that sets up a brand new Command, and some add
+                    // empty entries to their lists there
+                    CommandSignals.PreCommandAdded(copy, block);
+                    block.Insert(copy, (sbyte)index, false);
+                    CommandSignals.CommandAdded(copy, block);
+                    added.Add(copy);
+                }
+            });
+
+            List<int> rows = RowsOf(added);
+            if (rows.Count > 0)
+            {
+                _commandList.SetSelection(rows);
+                _commandList.ScrollToItem(rows[rows.Count - 1]);
+            }
+        }
+
+        #endregion Clipboard
+
         internal void ToggleEnabled(ICommand command)
+        {
+            SetEnabled(new[] { command }, !command.Enabled);
+        }
+
+        /// <summary>
+        /// Disables the selected Commands, or enables them all if every one is disabled already.
+        /// </summary>
+        internal void ToggleSelectedEnabled()
+        {
+            SetEnabled(_selected.ToArray(), !_selected.Any(command => command.Enabled));
+        }
+
+        private void SetEnabled(IReadOnlyList<ICommand> commands, bool enabled)
         {
             Edit("Toggle Command Enabled", block =>
             {
-                if (command is Command legacy)
+                foreach (ICommand command in commands)
                 {
-                    Undo.RecordObject(legacy, "Toggle Command Enabled");
-                }
+                    if (command is Command legacy)
+                    {
+                        Undo.RecordObject(legacy, "Toggle Command Enabled");
+                    }
 
-                command.Enabled = !command.Enabled;
+                    command.Enabled = enabled;
+                }
             });
         }
 
         internal void OnCommandReordered(int fromIndex, int toIndex)
         {
-            // The list has already moved the row; this makes the Block match it
-            Edit("Move Command", block => block.MoveCommand(fromIndex, toIndex));
+            // The list has already moved the row; this makes the Block match it. When several
+            // rows are dragged, this comes once for each, so the list mustn't be rebuilt yet
+            Edit("Move Command", block => block.MoveCommand(fromIndex, toIndex), false);
         }
 
         private int InsertionIndex()
         {
-            int selectedRow = _selectedCommand != null ?
-                IndexOfReference(_rows, _selectedCommand) :
+            int lastSelectedRow = _selected.Count > 0 ?
+                IndexOfReference(_rows, _selected[_selected.Count - 1]) :
                 -1;
-            return selectedRow >= 0 ?
-                selectedRow + 1 :
+            return lastSelectedRow >= 0 ?
+                lastSelectedRow + 1 :
                 _rows.Count;
         }
 
         private void OnListKeyDown(KeyDownEvent evt)
         {
-            if (evt.keyCode == KeyCode.Delete && _selectedCommand != null)
+            if (evt.keyCode == KeyCode.Delete && _selected.Count > 0)
             {
                 DeleteSelected();
                 evt.StopPropagation();
+            }
+        }
+
+        // Ctrl/Cmd + X, C, V and D reach the focused element as these, not as key presses
+        private void OnValidateListCommand(ValidateCommandEvent evt)
+        {
+            if (ActionFor(evt.commandName) != null)
+            {
+                evt.StopPropagation();
+                evt.imguiEvent?.Use();
+            }
+        }
+
+        private void OnExecuteListCommand(ExecuteCommandEvent evt)
+        {
+            Action action = ActionFor(evt.commandName);
+            if (action != null)
+            {
+                action();
+                evt.StopPropagation();
+            }
+        }
+
+        private Action ActionFor(string commandName)
+        {
+            switch (commandName)
+            {
+                case "Copy": return CopySelected;
+                case "Cut": return CutSelected;
+                case "Paste": return Paste;
+                case "Duplicate": return DuplicateSelected;
+                default: return null;
             }
         }
 
@@ -359,14 +514,23 @@ namespace AtMycelia.Hyphlow.EditorExt
                     _ => AddCommandOfType(type, insertAt));
             }
 
-            if (_selectedCommand == null)
+            var pasteStatus = BlockWindowClipboard.instance.HasCommands ?
+                DropdownMenuAction.Status.Normal :
+                DropdownMenuAction.Status.Disabled;
+            evt.menu.AppendSeparator();
+            if (_selected.Count == 0)
             {
+                evt.menu.AppendAction("Paste", _ => Paste(), pasteStatus);
                 return;
             }
 
-            ICommand target = _selectedCommand;
+            evt.menu.AppendAction("Cut", _ => CutSelected());
+            evt.menu.AppendAction("Copy", _ => CopySelected());
+            evt.menu.AppendAction("Paste", _ => Paste(), pasteStatus);
+            evt.menu.AppendAction("Duplicate", _ => DuplicateSelected());
             evt.menu.AppendSeparator();
-            evt.menu.AppendAction(target.Enabled ? "Disable" : "Enable", _ => ToggleEnabled(target));
+            bool anyEnabled = _selected.Any(command => command.Enabled);
+            evt.menu.AppendAction(anyEnabled ? "Disable" : "Enable", _ => ToggleSelectedEnabled());
             evt.menu.AppendAction("Delete", _ => DeleteSelected());
         }
 

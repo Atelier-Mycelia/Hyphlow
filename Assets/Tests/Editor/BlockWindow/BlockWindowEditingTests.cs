@@ -1,10 +1,13 @@
+using System.Collections;
 using System.Collections.Generic;
 using AtMycelia.Hyphlow;
 using AtMycelia.Hyphlow.EditorExt;
 using AtMycelia.Hyphlow.RuntimeTesting;
 using NUnit.Framework;
+using UnityEngine.TestTools;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UIElements;
 using UnityObj = UnityEngine.Object;
 
 namespace VScriptingTests.BlockWindowTests
@@ -23,6 +26,7 @@ namespace VScriptingTests.BlockWindowTests
         [SetUp]
         public void SetUp()
         {
+            BlockWindowClipboard.instance.Clear();
             _fcHolder = new GameObject("BlockWindowEditingTests_Flowchart");
             _flowchart = _fcHolder.AddComponent<Flowchart>();
             _block = _flowchart.CreateBlock(Vector2.zero) as Block;
@@ -37,6 +41,8 @@ namespace VScriptingTests.BlockWindowTests
                 _window.Discard();
                 _window.Close();
             }
+
+            BlockWindowClipboard.instance.Clear();
 
             if (_fcHolder != null)
             {
@@ -260,6 +266,216 @@ namespace VScriptingTests.BlockWindowTests
 
             _window.Discard();
             Assert.IsTrue(_block.CommandList[0].Enabled);
+        }
+
+        private void Select(params int[] rows)
+        {
+            _window.rootVisualElement.Q<ListView>("CommandList").SetSelection(rows);
+        }
+
+        [Test]
+        public void SelectingSeveral_ListsThemInRowOrder_WithNoSingleSelection()
+        {
+            AddPoco("a");
+            AddLegacy("b");
+            AddPoco("c");
+            OpenWindow();
+
+            Select(2, 0);
+
+            Assert.IsNull(_window.SelectedCommand);
+            CollectionAssert.AreEqual(new[] { _block.CommandList[0], _block.CommandList[2] },
+                _window.SelectedCommands);
+        }
+
+        [Test]
+        public void DeletingSeveral_RemovesBothKinds()
+        {
+            AddPoco("a");
+            AddLegacy("b");
+            AddPoco("c");
+            OpenWindow();
+            Select(0, 1);
+
+            _window.DeleteSelected();
+
+            Assert.AreEqual("c", RowOrder());
+            Assert.AreEqual(0, _fcHolder.GetComponents<RecordingCommand>().Length);
+        }
+
+        [Test]
+        public void CopyAndPaste_PutsSeparateCopiesAfterTheSelection()
+        {
+            AddPoco("a");
+            AddLegacy("b");
+            AddPoco("c");
+            OpenWindow();
+            Select(0, 1);
+            _window.CopySelected();
+            Select(2);
+
+            _window.Paste();
+
+            Assert.AreEqual("a,b,c,a,b", RowOrder());
+            Assert.AreNotSame(_block.CommandList[0], _block.CommandList[3]);
+            Assert.AreNotSame(_block.CommandList[1], _block.CommandList[4]);
+            var ids = new HashSet<byte>();
+            foreach (ICommand command in _block.CommandList)
+            {
+                Assert.IsTrue(ids.Add(command.ItemId), "Every Command needs its own id");
+            }
+
+            Assert.AreEqual(2, _window.SelectedCommands.Count, "The pasted ones get selected");
+            Assert.AreEqual(2, _fcHolder.GetComponents<RecordingCommand>().Length);
+        }
+
+        [Test]
+        public void Paste_UsesTheCommandsAsTheyWereWhenCopied()
+        {
+            AddPoco("a");
+            AddLegacy("b");
+            OpenWindow();
+            Select(0, 1);
+            _window.CopySelected();
+            ((RecordingHyphommand)_block.CommandList[0]).label = "changed";
+            ((RecordingCommand)_block.CommandList[1]).label = "changed";
+            _window.DeleteSelected();
+
+            _window.Paste();
+
+            Assert.AreEqual("a,b", RowOrder());
+        }
+
+        [Test]
+        public void CutThenPasteIntoAnotherBlock_MovesTheCommands()
+        {
+            AddPoco("a");
+            AddLegacy("b");
+            var other = _flowchart.CreateBlock(Vector2.zero) as Block;
+            other.BlockName = "OtherBlock";
+            OpenWindow();
+            Select(0, 1);
+
+            _window.CutSelected();
+            Assert.AreEqual(0, _block.CommandList.Count);
+            _window.Apply();
+            BlockSignals.BlockLeftClicked(other, new Event());
+            _window.Paste();
+
+            Assert.AreEqual("a,b", RowOrder());
+            Assert.AreSame(other, _window.TargetBlock);
+            Assert.AreSame(other, other.CommandList[0].ParentBlock);
+        }
+
+        [Test]
+        public void Duplicate_LeavesTheClipboardAlone_AndDiscardRemovesTheCopies()
+        {
+            AddPoco("a");
+            AddLegacy("b");
+            OpenWindow();
+            Select(0, 1);
+
+            _window.DuplicateSelected();
+
+            Assert.AreEqual("a,b,a,b", RowOrder());
+            Assert.IsFalse(BlockWindowClipboard.instance.HasCommands);
+            _window.Discard();
+            Assert.AreEqual("a,b", RowOrder());
+            Assert.AreEqual(1, _fcHolder.GetComponents<RecordingCommand>().Length);
+        }
+
+        [Test]
+        public void TogglingAMixedSelection_DisablesAll_ThenEnablesAll()
+        {
+            AddPoco("a");
+            AddLegacy("b");
+            _block.CommandList[0].Enabled = false;
+            OpenWindow();
+            Select(0, 1);
+
+            _window.ToggleSelectedEnabled();
+            Assert.IsFalse(_block.CommandList[1].Enabled);
+
+            _window.ToggleSelectedEnabled();
+            Assert.IsTrue(_block.CommandList[0].Enabled);
+            Assert.IsTrue(_block.CommandList[1].Enabled);
+        }
+
+        [UnityTest]
+        public IEnumerator ClickingARowsSummary_LandsOnTheRow()
+        {
+            AddPoco("a summary to click on");
+            OpenWindow();
+            var list = _window.rootVisualElement.Q<ListView>("CommandList");
+            TextField summary = null;
+            for (int i = 0; i < 20 && (summary == null || summary.worldBound.width <= 0); i++)
+            {
+                _window.Repaint();
+                yield return null;
+                summary = list.Q<TextField>("SummaryField");
+            }
+
+            VisualElement picked = summary.panel.Pick(summary.worldBound.center);
+
+            Assert.IsNotNull(picked);
+            Assert.IsFalse(picked == summary || summary.Contains(picked),
+                "The summary field mustn't take the click");
+            Assert.IsTrue(list.Contains(picked));
+        }
+
+        [UnityTest]
+        public IEnumerator CopyAndPasteShortcuts_ReachTheList()
+        {
+            AddPoco("a");
+            OpenWindow();
+            var list = _window.rootVisualElement.Q<ListView>("CommandList");
+            yield return null;
+            _window.Focus();
+            list.Focus();
+            Select(0);
+            yield return null;
+
+            _window.SendEvent(EditorGUIUtility.CommandEvent("Copy"));
+            yield return null;
+            _window.SendEvent(EditorGUIUtility.CommandEvent("Paste"));
+            yield return null;
+
+            Assert.AreEqual("a,a", RowOrder());
+        }
+
+        [Test]
+        public void PastingANestedCommandOutsideAnIf_DropsItsIndent()
+        {
+            AddPoco("a");
+            AddLegacy("b");
+            _block.CommandList[0].IndentLevel = 1;
+            _block.CommandList[1].IndentLevel = 1;
+            var other = _flowchart.CreateBlock(Vector2.zero) as Block;
+            other.BlockName = "OtherBlock";
+            OpenWindow();
+            Select(0, 1);
+            _window.CopySelected();
+            BlockSignals.BlockLeftClicked(other, new Event());
+
+            _window.Paste();
+
+            Assert.AreEqual(0, other.CommandList[0].IndentLevel);
+            Assert.AreEqual(0, other.CommandList[1].IndentLevel);
+        }
+
+        [Test]
+        public void PuttingCommandsBetweenAnIfAndItsEnd_IndentsThem()
+        {
+            OpenWindow();
+            _window.AddCommandOfType(typeof(If), 0);
+            _window.AddCommandOfType(typeof(End), 1);
+
+            _window.AddCommandOfType(typeof(RecordingHyphommand), 1);
+            _window.AddCommandOfType(typeof(RecordingCommand), 2);
+
+            Assert.AreEqual(1, _block.CommandList[1].IndentLevel);
+            Assert.AreEqual(1, _block.CommandList[2].IndentLevel);
+            Assert.AreEqual(0, _block.CommandList[3].IndentLevel);
         }
 
         [Test]
