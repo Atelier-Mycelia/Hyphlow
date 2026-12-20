@@ -308,6 +308,9 @@ namespace VScriptingTests.FlowchartStructure
             var block = _holder.AddComponent<Block>();
             var command = new If();
             block.Insert(command, 0, false);
+            // One made in code has no pair until Unity has serialized it
+            command._conditions[0] = new ConditionExpression(CompareOperator.Equals,
+                new AnyVariableAndDataPair());
             command._conditions[0].AnyVar.Data.SetFor(typeof(string));
             command._conditions[0].AnyVar.Data.BoxedValue = "first";
 
