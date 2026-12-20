@@ -1006,6 +1006,10 @@ namespace AtMycelia.Hyphlow
         {
             hideFlags = HideFlags.HideInInspector;
             _hyphandler?.Validate();
+            for (int i = 0; i < _hyphommands.Count; i++)
+            {
+                _hyphommands[i]?.Validate();
+            }
 #if UNITY_EDITOR
             if (_owner == null)
             {

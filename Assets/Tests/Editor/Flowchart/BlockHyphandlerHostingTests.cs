@@ -285,6 +285,53 @@ namespace VScriptingTests.FlowchartStructure
         #endregion
     }
 
+    public class ConditionSharedDataTests
+    {
+        private GameObject _holder;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _holder = new GameObject("ConditionHolder");
+            _holder.AddComponent<Flowchart>();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            UnityObj.DestroyImmediate(_holder);
+        }
+
+        [Test]
+        public void AddingAConditionThroughTheInspectorGivesItItsOwnData()
+        {
+            var block = _holder.AddComponent<Block>();
+            var command = new If();
+            block.Insert(command, 0, false);
+            // One made in code has no pair until Unity has serialized it
+            command._conditions[0] = new ConditionExpression(CompareOperator.Equals,
+                new AnyVariableAndDataPair());
+            command._conditions[0].AnyVar.Data.SetFor(typeof(string));
+            command._conditions[0].AnyVar.Data.BoxedValue = "first";
+
+            var serialized = new SerializedObject(block);
+            SerializedProperty conditions = serialized.FindProperty("_hyphommands")
+                .GetArrayElementAtIndex(0)
+                .FindPropertyRelative("_conditions");
+            // What the list's + button does
+            conditions.InsertArrayElementAtIndex(1);
+            serialized.ApplyModifiedProperties();
+
+            var added = (If)block.CommandList[0];
+            AnyVariableData original = added._conditions[0].AnyVar.Data;
+            AnyVariableData copy = added._conditions[1].AnyVar.Data;
+            Assert.AreEqual("first", copy.BoxedValue, "The copy should start with the same value.");
+
+            copy.BoxedValue = "second";
+            Assert.AreEqual("first", original.BoxedValue);
+        }
+    }
+
     [EventHandlerInfo("TestOnly", "Counting Hyphandler", "", showInMenu: false, isTest: true)]
     [Serializable]
     public class CountingHyphandler : Hyphandler

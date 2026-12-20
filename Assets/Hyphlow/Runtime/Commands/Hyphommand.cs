@@ -385,6 +385,13 @@ namespace AtMycelia.Hyphlow
         #region Variable datas
 
         /// <summary>
+        /// Called by the Block when its serialized data changes, such as through the inspector.
+        /// </summary>
+        public virtual void Validate()
+        {
+        }
+
+        /// <summary>
         /// Keeps the command's VariableDatas stable. Called by the Block whenever it refreshes.
         /// </summary>
         public virtual void Refresh()

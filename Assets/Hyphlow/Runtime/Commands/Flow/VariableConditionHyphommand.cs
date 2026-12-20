@@ -26,6 +26,12 @@ namespace AtMycelia.Hyphlow
             new ConditionExpression()
         };
 
+        public override void Validate()
+        {
+            base.Validate();
+            ConditionExpression.SeparateSharedData(_conditions);
+        }
+
         public override void Refresh()
         {
             base.Refresh();

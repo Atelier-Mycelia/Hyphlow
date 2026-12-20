@@ -20,6 +20,7 @@ namespace AtMycelia.Hyphlow.EditorExt
             void DisplayLeftHandSideVar()
             {
                 lhsVarRefProp = holdsVarAndDataPair.FindPropertyRelative("_varRef");
+                position.height = EditorGUIUtility.singleLineHeight;
                 EditorGUI.PropertyField(position, lhsVarRefProp, label);
                 lhsVarRefProp.serializedObject.ApplyModifiedProperties();
             }
@@ -28,7 +29,7 @@ namespace AtMycelia.Hyphlow.EditorExt
             IVariable currentLeftHandSideVar = pairInstance.LhsVariable;
 
             AnyVariableData anyVarData = pairInstance.Data;
-            position.y += EditorGUIUtility.singleLineHeight;
+            position.y += EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
 
             HandleInnerDataField();
             void HandleInnerDataField()
@@ -62,7 +63,8 @@ namespace AtMycelia.Hyphlow.EditorExt
                     SerializedProperty innerDataProp = holdsVarAndDataPair.FindPropertyRelative("_data._data");
                     if (currentLeftHandSideVar != null && innerDataProp != null)
                     {
-                        EditorGUI.PropertyField(position, innerDataProp, new GUIContent("Data"), includeChildren: true);
+                        position.height = EditorGUI.GetPropertyHeight(innerDataProp, _dataLabel, true);
+                        EditorGUI.PropertyField(position, innerDataProp, _dataLabel, includeChildren: true);
                     }
                     else
                     {
@@ -71,8 +73,19 @@ namespace AtMycelia.Hyphlow.EditorExt
                 }
             }
 
-            GUILayout.Space(20);
             holdsVarAndDataPair.serializedObject.ApplyModifiedProperties();
+        }
+
+        private static readonly GUIContent _dataLabel = new GUIContent("Data");
+
+        public override float GetPropertyHeight(SerializedProperty holdsVarAndDataPair, GUIContent label)
+        {
+            SerializedProperty innerDataProp = holdsVarAndDataPair.FindPropertyRelative("_data._data");
+            float dataHeight = innerDataProp != null ?
+                EditorGUI.GetPropertyHeight(innerDataProp, _dataLabel, true) :
+                EditorGUIUtility.singleLineHeight;
+
+            return EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing + dataHeight;
         }
 
         private static Type GetEffectiveVarType(IVariable var)
